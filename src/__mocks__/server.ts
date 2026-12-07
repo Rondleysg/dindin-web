@@ -19,32 +19,74 @@ function toUrl(path: string): string {
   return `${env.VITE_API_URL}${path}`;
 }
 
-function mockRequest(method: Method, path: string, body: JsonBodyType, status: number): void {
+export interface IMockOptions {
+  /**
+   * Responde só à próxima chamada e depois sai da frente, devolvendo a vez ao
+   * registro anterior. Serve para "primeiro 401, depois 200".
+   */
+  readonly once?: boolean;
+}
+
+function mockRequest(
+  method: Method,
+  path: string,
+  body: JsonBodyType,
+  status: number,
+  options: IMockOptions,
+): void {
   server.use(
-    http[method](toUrl(path), () =>
-      status === 204 ? new HttpResponse(null, { status }) : HttpResponse.json(body, { status }),
+    http[method](
+      toUrl(path),
+      () =>
+        status === 204 ? new HttpResponse(null, { status }) : HttpResponse.json(body, { status }),
+      { once: options.once ?? false },
     ),
   );
 }
 
-export function mockGetRequest(path: string, body: JsonBodyType = null, status = 200): void {
-  mockRequest('get', path, body, status);
+export function mockGetRequest(
+  path: string,
+  body: JsonBodyType = null,
+  status = 200,
+  options: IMockOptions = {},
+): void {
+  mockRequest('get', path, body, status, options);
 }
 
-export function mockPostRequest(path: string, body: JsonBodyType = null, status = 200): void {
-  mockRequest('post', path, body, status);
+export function mockPostRequest(
+  path: string,
+  body: JsonBodyType = null,
+  status = 200,
+  options: IMockOptions = {},
+): void {
+  mockRequest('post', path, body, status, options);
 }
 
-export function mockPutRequest(path: string, body: JsonBodyType = null, status = 200): void {
-  mockRequest('put', path, body, status);
+export function mockPutRequest(
+  path: string,
+  body: JsonBodyType = null,
+  status = 200,
+  options: IMockOptions = {},
+): void {
+  mockRequest('put', path, body, status, options);
 }
 
-export function mockPatchRequest(path: string, body: JsonBodyType = null, status = 200): void {
-  mockRequest('patch', path, body, status);
+export function mockPatchRequest(
+  path: string,
+  body: JsonBodyType = null,
+  status = 200,
+  options: IMockOptions = {},
+): void {
+  mockRequest('patch', path, body, status, options);
 }
 
-export function mockDeleteRequest(path: string, body: JsonBodyType = null, status = 204): void {
-  mockRequest('delete', path, body, status);
+export function mockDeleteRequest(
+  path: string,
+  body: JsonBodyType = null,
+  status = 204,
+  options: IMockOptions = {},
+): void {
+  mockRequest('delete', path, body, status, options);
 }
 
 /** A API não responde: simula servidor fora do ar ou rede caída. */

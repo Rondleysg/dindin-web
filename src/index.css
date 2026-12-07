@@ -1,27 +1,60 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/sora';
 
 /**
- * Tokens do Dindin. Componentes usam estes nomes, nunca uma cor crua, para
- * que o tema escuro seja só a troca dos valores abaixo.
+ * Tokens do Dindin.
+ *
+ * Linguagem visual: amarelo vibrante como marca, preto quase puro, cantos bem
+ * arredondados e tipografia geométrica pesada. Componentes usam só estes
+ * nomes, nunca uma cor crua: o tema escuro é a troca dos valores no fim do
+ * arquivo.
+ *
+ * Regra do amarelo: texto em cima dele é sempre `on-brand` (quase preto).
+ * Branco sobre amarelo não tem contraste.
  */
 @theme {
-  --color-brand: oklch(0.6 0.15 145);
-  --color-surface: oklch(0.99 0.003 145);
-  --color-ink: oklch(0.24 0.02 145);
-  --color-ink-muted: oklch(0.5 0.015 145);
-  --color-line: oklch(0.91 0.01 145);
-  --color-positive: oklch(0.6 0.15 145);
-  --color-negative: oklch(0.58 0.17 25);
+  --font-sans: 'Sora Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand: #ffd60a;
+  --color-brand-hover: #ffe14d;
+  --color-brand-press: #f2c800;
+  --color-on-brand: #141414;
+
+  --color-canvas: #f7f6f1;
+  --color-surface: #ffffff;
+  --color-raised: #f0eee6;
+  --color-ink: #141414;
+  --color-ink-muted: #5f5d57;
+  --color-line: #e6e3d9;
+  --color-focus: #141414;
+
+  --color-positive: #1f9d55;
+  --color-negative: #d6453d;
+
+  --radius-card: 1.75rem;
+  --radius-field: 1rem;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-brand: oklch(0.72 0.15 145);
-    --color-surface: oklch(0.18 0.01 145);
-    --color-ink: oklch(0.95 0.01 145);
-    --color-ink-muted: oklch(0.7 0.015 145);
-    --color-line: oklch(0.3 0.01 145);
-    --color-positive: oklch(0.72 0.15 145);
-    --color-negative: oklch(0.7 0.15 25);
+    --color-canvas: #0c0c0c;
+    --color-surface: #181818;
+    --color-raised: #222222;
+    --color-ink: #f5f4ef;
+    --color-ink-muted: #a3a19a;
+    --color-line: #2c2c2a;
+    --color-focus: #ffd60a;
+    --color-positive: #4ccf83;
+    --color-negative: #ff6b61;
+  }
+}
+
+@layer base {
+  html {
+    @apply bg-canvas text-ink antialiased;
+  }
+
+  ::selection {
+    @apply bg-brand text-on-brand;
   }
 }
