@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Dindin — SPA de finanças pessoais com Open Finance",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "engines": {
     "node": ">=22"
   },
