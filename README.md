@@ -1,0 +1,68 @@
+# dindin-web
+
+SPA do **Dindin**: finanças pessoais com Open Finance. A API é a [dindin-api](https://github.com/Rondleysg/dindin-api), e lá está a tese do produto.
+
+## Stack
+
+React 19 · Vite · TypeScript strict · TanStack Query · React Router · Tailwind v4 · Zod · Vitest + Testing Library + msw
+
+## Como rodar
+
+```bash
+cp .env.example .env    # VITE_API_URL; ausente = http://localhost:3334/api
+npm install
+npm run dev             # http://localhost:5174
+```
+
+A porta 5174 foge da 5173 padrão do Vite, para conviver com outros projetos locais.
+
+| Comando                           | O que faz                        |
+| --------------------------------- | -------------------------------- |
+| `npm run dev`                     | Vite com hot reload              |
+| `npm run build`                   | Typecheck + build para `dist/`   |
+| `npm run typecheck`               | `tsc -b`                         |
+| `npm run lint` / `npm run format` | ESLint (type-checked) e Prettier |
+| `npm test`                        | Vitest (happy-dom)               |
+
+## Estrutura
+
+```
+src/
+  app/          providers, rotas, layout, QueryClient
+  features/     uma pasta por funcionalidade: <x>-api.ts, use-<x>.ts, telas
+  shared/       config (env), lib (api-client), ui
+  __mocks__/    servidor msw e os helpers de mock dos testes
+  test/         setup do Vitest e renderWithProviders
+```
+
+Aliases: `@app/*`, `@features/*`, `@shared/*`, `@mocks/*` e `@test/*`. Ao mudar um alias, atualize `tsconfig.app.json` e `vite.config.ts`.
+
+## Testes
+
+- Mock de requisição só pelos helpers de `@mocks/server`: `mockGetRequest`, `mockPostRequest`, `mockPutRequest`, `mockPatchRequest`, `mockDeleteRequest` e `mockNetworkError`. Nada de `server.use` nem de importar `msw` num teste. Se faltar algo, estenda `src/__mocks__/server.ts`.
+- Para outra resposta depois de uma ação, chame o helper de novo antes dela: o último registro vence.
+- Requisição sem mock falha o teste (`onUnhandledRequest: 'error'`).
+- Para conferir parâmetros ou corpo enviados, use `vi.spyOn`, com `vi.restoreAllMocks()` no `afterEach`.
+
+## Convenções
+
+- `import.meta.env` só em `shared/config/env.ts`, validado por Zod.
+- A tela não recalcula dinheiro: todo número vem da API, em centavos inteiros.
+- Named exports apenas. Exceção: config de ferramenta.
+- Cores só pelos tokens de `index.css` (`brand`, `surface`, `ink`, `line`, `positive`, `negative`), que já trazem o tema escuro.
+
+## Status
+
+A numeração das etapas é única para este repositório e a [dindin-api](https://github.com/Rondleysg/dindin-api); a tabela completa está lá.
+
+| Etapa        | Entrega                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------- |
+| 0 — Fundação | ✅ Toolchain, env com Zod, cliente de API com `ApiError`, layout, msw com os helpers, CI |
+
+### O que a etapa 0 entregou
+
+- **`api-client`** separa três falhas que a tela trata de jeitos diferentes:
+  - erro da API, com o `code` do back;
+  - erro sem corpo JSON, como um 502 de proxy;
+  - API inacessível, com `status 0` e `NETWORK_ERROR`.
+- **A tela inicial** mostra o estado da API pelo `/health/ready`: no ar, banco fora (503) ou inacessível. É o teste ponta a ponta da fundação.
