@@ -29,6 +29,30 @@ export class ApiError extends Error {
 export const NETWORK_ERROR_CODE = 'NETWORK_ERROR';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+interface IAuthHooks {
+  readonly getAccessToken: () => string | null;
+  /** Tenta renovar a sessão. Devolve o access token novo, ou `null` se não deu. */
+  readonly refreshAccessToken: () => Promise<string | null>;
+}
+
+let authHooks: IAuthHooks = {
+  getAccessToken: () => null,
+  refreshAccessToken: () => Promise.resolve(null),
+};
+
+/**
+ * Liga o cliente à sessão. Fica fora daqui para não criar ciclo: a sessão
+ * usa o cliente para falar com `/auth/*`.
+ */
+export function configureApiAuth(hooks: IAuthHooks): void {
+  authHooks = hooks;
+}
+
+/** As rotas de `/auth/*` cuidam do próprio 401: renovar a sessão nelas seria recursão. */
+function isAuthPath(path: string): boolean {
+  return path.startsWith('/auth/');
+}
 type SearchParams = Readonly<Record<string, string | number | boolean | undefined>>;
 
 interface IRequestOptions {
@@ -65,20 +89,41 @@ async function toApiError(response: Response): Promise<ApiError> {
   );
 }
 
-async function request<T>(method: Method, path: string, options: IRequestOptions = {}): Promise<T> {
-  let response: Response;
+async function send(
+  method: Method,
+  path: string,
+  options: IRequestOptions,
+  accessToken: string | null,
+): Promise<Response> {
+  const headers: Record<string, string> = {};
+  if (options.body !== undefined) headers['content-type'] = 'application/json';
+  if (accessToken) headers.authorization = `Bearer ${accessToken}`;
+
   try {
-    response = await fetch(buildUrl(path, options.searchParams), {
+    return await fetch(buildUrl(path, options.searchParams), {
       method,
-      // O refresh token da etapa 1 viaja em cookie httpOnly.
+      // O refresh token viaja num cookie httpOnly que só /auth/* recebe.
       credentials: 'include',
-      headers: options.body === undefined ? undefined : { 'content-type': 'application/json' },
+      headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       signal: options.signal,
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
     throw new ApiError(0, NETWORK_ERROR_CODE, 'Não foi possível falar com a API');
+  }
+}
+
+async function request<T>(method: Method, path: string, options: IRequestOptions = {}): Promise<T> {
+  let response = await send(method, path, options, authHooks.getAccessToken());
+
+  // Access token vencido: renova uma vez e repete. Se não renovar, o 401 segue
+  // para quem chamou, e a sessão já terá virado anônima.
+  if (response.status === 401 && !isAuthPath(path)) {
+    const renewed = await authHooks.refreshAccessToken();
+    if (renewed) {
+      response = await send(method, path, options, renewed);
+    }
   }
 
   if (!response.ok) {

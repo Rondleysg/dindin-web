@@ -2,14 +2,31 @@ import { type RouteObject } from 'react-router';
 import { AppLayout } from '@app/app-layout';
 import { NotFoundPage } from '@app/not-found-page';
 import { HomePage } from '@features/home/home-page';
+import { LoginPage } from '@features/auth/login-page';
+import { SessionGate } from '@features/auth/session-gate';
+import { ProtectedRoute, PublicOnlyRoute } from '@features/auth/route-guards';
 
 /** As rotas, separadas do router para que os testes montem um memory router com elas. */
 export const routes: RouteObject[] = [
   {
-    element: <AppLayout />,
+    element: <SessionGate />,
     children: [
-      { index: true, element: <HomePage /> },
-      { path: '*', element: <NotFoundPage /> },
+      {
+        element: <PublicOnlyRoute />,
+        children: [{ path: '/entrar', element: <LoginPage /> }],
+      },
+      {
+        element: <ProtectedRoute />,
+        children: [
+          {
+            element: <AppLayout />,
+            children: [
+              { index: true, element: <HomePage /> },
+              { path: '*', element: <NotFoundPage /> },
+            ],
+          },
+        ],
+      },
     ],
   },
 ];

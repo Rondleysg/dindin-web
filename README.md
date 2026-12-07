@@ -50,6 +50,7 @@ Aliases: `@app/*`, `@features/*`, `@shared/*`, `@mocks/*` e `@test/*`. Ao mudar 
 - A tela não recalcula dinheiro: todo número vem da API, em centavos inteiros.
 - Named exports apenas. Exceção: config de ferramenta.
 - Cores só pelos tokens de `index.css` (`brand`, `surface`, `ink`, `line`, `positive`, `negative`), que já trazem o tema escuro.
+- Visual: amarelo vivo, cantos bem arredondados, botões em pílula, títulos em minúsculas e fonte Sora. Os blocos prontos ficam em `shared/ui` (`Button`, `TextField`, `Alert`, `Wordmark`).
 
 ## Status
 
@@ -58,6 +59,7 @@ A numeração das etapas é única para este repositório e a [dindin-api](https
 | Etapa        | Entrega                                                                                  |
 | ------------ | ---------------------------------------------------------------------------------------- |
 | 0 — Fundação | ✅ Toolchain, env com Zod, cliente de API com `ApiError`, layout, msw com os helpers, CI |
+| 1 — Login    | ✅ Tela de login, sessão em memória com refresh por cookie, rotas protegidas, sair       |
 
 ### O que a etapa 0 entregou
 
@@ -66,6 +68,17 @@ A numeração das etapas é única para este repositório e a [dindin-api](https
   - erro sem corpo JSON, como um 502 de proxy;
   - API inacessível, com `status 0` e `NETWORK_ERROR`.
 - **A tela inicial** mostra o estado da API pelo `/health/ready`: no ar, banco fora (503) ou inacessível. É o teste ponta a ponta da fundação.
+
+### O que a etapa 1 entregou
+
+- **Login** em `/entrar`. Não há cadastro: a conta única nasce na API, com `npm run user:create`.
+- **Sessão:**
+  - o access token fica só em memória, nunca em `localStorage`;
+  - o refresh token vive num cookie HttpOnly que o JavaScript não lê;
+  - ao abrir a página, a sessão é restaurada por `POST /auth/refresh`, com uma tela de espera até a resposta.
+- **`api-client`:** manda o Bearer em toda requisição. Num 401 fora de `/auth/`, renova o token uma vez e repete a requisição; renovações simultâneas viram uma só.
+- **Rotas:** `ProtectedRoute` manda para `/entrar` e volta para onde a pessoa estava; `PublicOnlyRoute` tira de `/entrar` quem já entrou.
+- **Sair** encerra a sessão na API e volta para o login, mesmo se a API não responder.
 
 ## Licença
 
