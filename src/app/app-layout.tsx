@@ -1,22 +1,45 @@
-import { useState } from 'react';
+import { useState, type ComponentType, type SVGProps } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { clsx } from 'clsx';
 import { Button } from '@shared/ui/button';
 import { Wordmark } from '@shared/ui/wordmark';
+import {
+  CardIcon,
+  CategoryIcon,
+  ConnectionIcon,
+  HomeIcon,
+  PeopleIcon,
+  RecurrenceIcon,
+  SettingsIcon,
+  StatementIcon,
+} from '@shared/ui/icons';
 import { signOut } from '@features/auth/session';
 import { useSession } from '@features/auth/session-store';
 
-const NAV_ITEMS = [
-  { to: '/', label: 'início' },
-  { to: '/extrato', label: 'extrato' },
-  { to: '/cartoes', label: 'cartões' },
-  { to: '/recorrentes', label: 'recorrentes' },
-  { to: '/pessoas', label: 'pessoas' },
-  { to: '/conexoes', label: 'conexões' },
-  { to: '/categorias', label: 'categorias' },
-  { to: '/configuracoes', label: 'configurações' },
-] as const;
+interface INavItem {
+  readonly to: string;
+  readonly label: string;
+  readonly icon: ComponentType<SVGProps<SVGSVGElement>>;
+  /** Rotas com páginas filhas (`/cartoes/:id`) ficam marcadas nelas também. */
+  readonly nested?: boolean;
+}
 
+const NAV_ITEMS: readonly INavItem[] = [
+  { to: '/', label: 'início', icon: HomeIcon },
+  { to: '/extrato', label: 'extrato', icon: StatementIcon },
+  { to: '/cartoes', label: 'cartões', icon: CardIcon, nested: true },
+  { to: '/recorrentes', label: 'recorrentes', icon: RecurrenceIcon },
+  { to: '/pessoas', label: 'pessoas', icon: PeopleIcon, nested: true },
+  { to: '/categorias', label: 'categorias', icon: CategoryIcon },
+  { to: '/conexoes', label: 'conexões', icon: ConnectionIcon },
+  { to: '/configuracoes', label: 'configurações', icon: SettingsIcon },
+];
+
+/**
+ * Um menu só, que muda de forma com a largura: barra de pílulas no topo até
+ * `xl`, menu lateral fixo a partir dela, com o conteúdo usando a largura que
+ * sobra. Um único `nav` evita dois menus "Principal" para o leitor de tela.
+ */
 export function AppLayout() {
   const session = useSession();
   const navigate = useNavigate();
@@ -33,32 +56,52 @@ export function AppLayout() {
   };
 
   return (
-    <div className="min-h-dvh">
-      <header className="sticky top-0 z-20 border-b border-line bg-canvas/85 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
-          <Wordmark className="shrink-0 text-2xl" />
+    <div className="min-h-dvh xl:flex">
+      <header
+        className={clsx(
+          'sticky top-0 z-20 border-b border-line bg-canvas/85 backdrop-blur',
+          'xl:h-dvh xl:w-60 xl:shrink-0 xl:border-r xl:border-b-0 xl:bg-surface',
+        )}
+      >
+        <div
+          className={clsx(
+            'mx-auto flex max-w-5xl items-center gap-4 px-4 py-3',
+            'xl:h-full xl:max-w-none xl:flex-col xl:items-stretch xl:gap-8 xl:px-4 xl:py-7',
+          )}
+        >
+          <Wordmark className="shrink-0 text-2xl xl:px-3 xl:text-3xl" />
           {/* Em tela estreita o menu rola de lado, em vez de empurrar a página. */}
           <nav
             aria-label="Principal"
-            className="-my-1 flex min-w-0 gap-1 overflow-x-auto py-1 text-sm font-medium [scrollbar-width:none]"
+            className={clsx(
+              '-my-1 flex min-w-0 gap-1 overflow-x-auto py-1 text-sm font-medium [scrollbar-width:none]',
+              'xl:my-0 xl:flex-col xl:overflow-visible xl:py-0 xl:text-[0.95rem]',
+            )}
           >
-            {NAV_ITEMS.map((item) => (
+            {NAV_ITEMS.map(({ to, label, icon: Icon, nested }) => (
               <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to !== '/cartoes' && item.to !== '/pessoas'}
+                key={to}
+                to={to}
+                end={!nested}
                 className={({ isActive }) =>
                   clsx(
-                    'shrink-0 rounded-full px-4 py-2 whitespace-nowrap transition-colors',
+                    'flex shrink-0 items-center gap-3 rounded-full px-4 py-2 whitespace-nowrap transition-colors',
+                    'xl:py-2.5',
                     isActive ? 'bg-brand text-on-brand' : 'text-ink-muted hover:bg-raised',
                   )
                 }
               >
-                {item.label}
+                <Icon className="hidden size-5 xl:block" />
+                {label}
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div
+            className={clsx(
+              'ml-auto flex shrink-0 items-center gap-2',
+              'xl:mt-auto xl:ml-0 xl:justify-between xl:border-t xl:border-line xl:px-2 xl:pt-5',
+            )}
+          >
             <span className="hidden text-sm text-ink-muted sm:inline">{firstName}</span>
             <Button
               variant="ghost"
@@ -71,7 +114,7 @@ export function AppLayout() {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-8">
+      <main className="mx-auto w-full max-w-5xl px-4 py-8 xl:max-w-[1680px] xl:flex-1 xl:px-10 xl:py-10">
         <Outlet />
       </main>
     </div>
