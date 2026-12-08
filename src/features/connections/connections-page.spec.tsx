@@ -1,0 +1,213 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { mockGetRequest, mockPostRequest } from '@mocks/server';
+import { renderWithProviders } from '@test/render-with-providers';
+import { mockSignedIn } from '@test/auth-fixtures';
+import { connection } from '@test/open-finance-fixtures';
+import { routes } from '@app/routes';
+import { api } from '@shared/lib/api-client';
+
+const ITEM_ID = '2f1c0a8e-1234-4abc-8def-0123456789ab';
+const DAY_MS = 86_400_000;
+
+function renderPage() {
+  return renderWithProviders(routes, { initialEntry: '/conexoes' });
+}
+
+async function connectItem(itemId: string) {
+  const user = userEvent.setup();
+  await user.type(await screen.findByLabelText('itemId da Pluggy'), itemId);
+  await user.click(screen.getByRole('button', { name: 'conectar' }));
+}
+
+describe('ConnectionsPage', () => {
+  beforeEach(mockSignedIn);
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('mostra a conexão com as contas, os saldos e o cartão', async () => {
+    mockGetRequest('/connections', { connections: [connection()] });
+
+    renderPage();
+
+    const card = await screen.findByRole('article', { name: 'Pluggy Bank' });
+    expect(within(card).getByText('atualizada')).toBeInTheDocument();
+    expect(within(card).getByText('sandbox')).toBeInTheDocument();
+    expect(within(card).getByText('GOLD Conta Corrente')).toBeInTheDocument();
+    expect(within(card).getByText('R$ 86.727,60')).toBeInTheDocument();
+    expect(within(card).getByText('cartão •••• 9437 · vence 12/12')).toBeInTheDocument();
+    expect(within(card).getByText('-R$ 2.012,40')).toBeInTheDocument();
+    expect(within(card).getByText('disponível R$ 297.987,60')).toBeInTheDocument();
+  });
+
+  it('sem conexões, convida a colar o primeiro itemId', async () => {
+    mockGetRequest('/connections', { connections: [] });
+
+    renderPage();
+
+    expect(await screen.findByText(/nenhuma conexão ainda/)).toBeInTheDocument();
+  });
+
+  it('mostra até quando vale o consentimento', async () => {
+    mockGetRequest('/connections', {
+      connections: [connection({ consentExpiresAt: '2027-12-01T12:00:00.000Z' })],
+    });
+
+    renderPage();
+
+    expect(await screen.findByText('consentimento até 01/12/2027')).toBeInTheDocument();
+  });
+
+  it('avisa quando o consentimento está para vencer', async () => {
+    const inTenDays = new Date(Date.now() + 10.5 * DAY_MS).toISOString();
+    mockGetRequest('/connections', { connections: [connection({ consentExpiresAt: inTenDays })] });
+
+    renderPage();
+
+    expect(await screen.findByText('consentimento vence em 10 dias')).toBeInTheDocument();
+  });
+
+  it('avisa quando o consentimento venceu e a conexão pede reconexão', async () => {
+    const yesterday = new Date(Date.now() - DAY_MS).toISOString();
+    mockGetRequest('/connections', {
+      connections: [connection({ consentExpiresAt: yesterday, status: 'LOGIN_ERROR' })],
+    });
+
+    renderPage();
+
+    expect(await screen.findByText('consentimento vencido')).toBeInTheDocument();
+    expect(screen.getByText('precisa reconectar')).toBeInTheDocument();
+  });
+
+  it('mostra o erro do último sync', async () => {
+    mockGetRequest('/connections', {
+      connections: [connection({ lastSyncError: 'Não foi possível falar com a Pluggy' })],
+    });
+
+    renderPage();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível falar com a Pluggy',
+    );
+  });
+
+  it('conecta um item e mostra a conexão nova', async () => {
+    mockGetRequest('/connections', { connections: [] });
+    mockPostRequest('/connections', { connection: connection({ itemId: ITEM_ID }) }, 201);
+    const post = vi.spyOn(api, 'post');
+
+    renderPage();
+    await screen.findByText(/nenhuma conexão ainda/);
+    mockGetRequest('/connections', { connections: [connection({ itemId: ITEM_ID })] });
+    await connectItem(`  ${ITEM_ID} `);
+
+    expect(await screen.findByRole('article', { name: 'Pluggy Bank' })).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith('/connections', { itemId: ITEM_ID });
+    expect(screen.getByLabelText('itemId da Pluggy')).toHaveValue('');
+  });
+
+  it('recusa o que não é UUID sem chamar a API', async () => {
+    mockGetRequest('/connections', { connections: [] });
+    const post = vi.spyOn(api, 'post');
+
+    renderPage();
+    await connectItem('nao-e-uuid');
+
+    expect(await screen.findByText(/O itemId é um UUID/)).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalledWith('/connections', expect.anything());
+  });
+
+  it('mostra a mensagem da API quando o item já está conectado', async () => {
+    mockGetRequest('/connections', { connections: [] });
+    mockPostRequest(
+      '/connections',
+      { code: 'BUSINESS_RULE_VIOLATION', message: 'Este item já está conectado' },
+      409,
+    );
+
+    renderPage();
+    await connectItem(ITEM_ID);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Este item já está conectado');
+  });
+
+  it('esconde detalhe de erro inesperado', async () => {
+    mockGetRequest('/connections', { connections: [] });
+    mockPostRequest('/connections', { code: 'INTERNAL_ERROR', message: 'stack trace' }, 500);
+
+    renderPage();
+    await connectItem(ITEM_ID);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Algo deu errado ao conectar');
+  });
+
+  it('sincroniza e conta o que mudou', async () => {
+    mockGetRequest('/connections', { connections: [connection()] });
+    mockPostRequest('/connections/conn-1/sync', {
+      connection: connection(),
+      summary: { accounts: 2, created: 3, updated: 1, restored: 0, deleted: 0, notice: null },
+    });
+    const user = userEvent.setup();
+
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'sincronizar' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Sincronizado: 3 novos, 1 atualizado.',
+    );
+  });
+
+  it('um sync sem novidade diz que nada mudou', async () => {
+    mockGetRequest('/connections', { connections: [connection()] });
+    mockPostRequest('/connections/conn-1/sync', {
+      connection: connection(),
+      summary: { accounts: 2, created: 0, updated: 0, restored: 1, deleted: 2, notice: null },
+    });
+    const user = userEvent.setup();
+
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'sincronizar' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Sincronizado: 1 restaurado, 2 removidos.',
+    );
+  });
+
+  it('sync que não leu nada mostra o aviso, não "sincronizado"', async () => {
+    const notice = 'O banco pede uma nova autorização. Renove o consentimento no Meu Pluggy.';
+    mockGetRequest('/connections', { connections: [connection()] });
+    mockPostRequest('/connections/conn-1/sync', {
+      connection: connection({ status: 'LOGIN_ERROR', lastSyncError: notice }),
+      summary: { accounts: 0, created: 0, updated: 0, restored: 0, deleted: 0, notice },
+    });
+    const user = userEvent.setup();
+
+    renderPage();
+    const button = await screen.findByRole('button', { name: 'sincronizar' });
+    mockGetRequest('/connections', {
+      connections: [connection({ status: 'LOGIN_ERROR', lastSyncError: notice })],
+    });
+    await user.click(button);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(notice);
+    expect(screen.queryByText(/Sincronizado/)).not.toBeInTheDocument();
+  });
+
+  it('mostra o motivo quando o sync é recusado', async () => {
+    mockGetRequest('/connections', { connections: [connection()] });
+    mockPostRequest(
+      '/connections/conn-1/sync',
+      { code: 'BUSINESS_RULE_VIOLATION', message: 'Já há uma sincronização em andamento' },
+      409,
+    );
+    const user = userEvent.setup();
+
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'sincronizar' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Já há uma sincronização em andamento',
+    );
+  });
+});

@@ -6,7 +6,11 @@ import { Wordmark } from '@shared/ui/wordmark';
 import { signOut } from '@features/auth/session';
 import { useSession } from '@features/auth/session-store';
 
-const NAV_ITEMS = [{ to: '/', label: 'início' }] as const;
+const NAV_ITEMS = [
+  { to: '/', label: 'início' },
+  { to: '/extrato', label: 'extrato' },
+  { to: '/conexoes', label: 'conexões' },
+] as const;
 
 export function AppLayout() {
   const session = useSession();

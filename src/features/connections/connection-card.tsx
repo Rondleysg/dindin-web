@@ -1,0 +1,174 @@
+import { useState } from 'react';
+import { clsx } from 'clsx';
+import { ApiError } from '@shared/lib/api-client';
+import {
+  daysUntil,
+  formatCents,
+  formatDateTime,
+  formatFullDate,
+  formatShortDate,
+} from '@shared/lib/format';
+import { Alert } from '@shared/ui/alert';
+import { Badge } from '@shared/ui/badge';
+import { Button } from '@shared/ui/button';
+import { type IAccount, type IConnection, type ISyncSummary } from './connections-api';
+import { useSyncConnection } from './use-connections';
+
+/** Avisa 30 dias antes de o consentimento do Open Finance vencer. */
+export const CONSENT_WARNING_DAYS = 30;
+
+const STATUS_LABEL: Record<string, string> = {
+  UPDATED: 'atualizada',
+  UPDATING: 'atualizando no banco',
+  OUTDATED: 'desatualizada',
+  LOGIN_ERROR: 'precisa reconectar',
+  WAITING_USER_INPUT: 'esperando você no banco',
+};
+
+function describeSummary(summary: ISyncSummary): string {
+  const parts = [
+    summary.created > 0 && `${summary.created} novo${summary.created > 1 ? 's' : ''}`,
+    summary.updated > 0 && `${summary.updated} atualizado${summary.updated > 1 ? 's' : ''}`,
+    summary.restored > 0 && `${summary.restored} restaurado${summary.restored > 1 ? 's' : ''}`,
+    summary.deleted > 0 && `${summary.deleted} removido${summary.deleted > 1 ? 's' : ''}`,
+  ].filter(Boolean);
+  return parts.length > 0 ? `Sincronizado: ${parts.join(', ')}.` : 'Sincronizado: nada mudou.';
+}
+
+function ConsentBadge({ expiresAt }: { readonly expiresAt: string | null }) {
+  if (!expiresAt) return null;
+  const days = daysUntil(expiresAt);
+  if (days < 0) return <Badge tone="negative">consentimento vencido</Badge>;
+  if (days <= CONSENT_WARNING_DAYS) {
+    return <Badge tone="negative">consentimento vence em {days} dias</Badge>;
+  }
+  return <Badge>consentimento até {formatFullDate(expiresAt)}</Badge>;
+}
+
+function InstitutionAvatar({ connection }: { readonly connection: IConnection }) {
+  const { name, imageUrl, primaryColor } = connection.institution;
+  if (imageUrl) {
+    return (
+      <img src={imageUrl} alt="" className="size-12 rounded-full bg-raised object-contain p-1.5" />
+    );
+  }
+  return (
+    <span
+      aria-hidden
+      className="grid size-12 place-items-center rounded-full bg-ink text-lg font-extrabold text-canvas"
+      style={primaryColor ? { backgroundColor: `#${primaryColor}` } : undefined}
+    >
+      {name.charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
+function AccountRow({ account }: { readonly account: IAccount }) {
+  const isCard = account.type === 'CREDIT';
+  return (
+    <li className="flex items-center justify-between gap-4 py-3">
+      <div className="min-w-0">
+        <p className="truncate font-semibold">{account.name}</p>
+        <p className="text-sm text-ink-muted">
+          {isCard ? 'cartão' : 'conta'}
+          {account.numberLast4 && ` •••• ${account.numberLast4}`}
+          {isCard &&
+            account.credit?.dueDate &&
+            ` · vence ${formatShortDate(account.credit.dueDate)}`}
+        </p>
+      </div>
+      <div className="text-right">
+        <p
+          className={clsx(
+            'font-bold tabular-nums',
+            // Na conta, saldo negativo é cheque especial. No cartão, negativo é só a fatura.
+            !isCard && account.balanceCents < 0 ? 'text-negative' : 'text-ink',
+          )}
+        >
+          {formatCents(account.balanceCents, account.currencyCode)}
+        </p>
+        {isCard && account.credit?.availableCents != null && (
+          <p className="text-sm text-ink-muted">
+            disponível {formatCents(account.credit.availableCents, account.currencyCode)}
+          </p>
+        )}
+      </div>
+    </li>
+  );
+}
+
+export function ConnectionCard({ connection }: { readonly connection: IConnection }) {
+  const sync = useSyncConnection();
+  const [summary, setSummary] = useState<string | null>(null);
+  const status = STATUS_LABEL[connection.status] ?? connection.status.toLowerCase();
+
+  const runSync = (): void => {
+    setSummary(null);
+    sync.mutate(connection.id, {
+      // Sync que não leu nada (banco pedindo autorização): o aviso vem em
+      // `lastSyncError`, e "sincronizado" seria mentira.
+      onSuccess: ({ summary: result }) =>
+        setSummary(result.notice && result.accounts === 0 ? null : describeSummary(result)),
+    });
+  };
+
+  const syncError =
+    sync.error instanceof ApiError
+      ? sync.error.message
+      : sync.error
+        ? 'A sincronização falhou.'
+        : null;
+
+  return (
+    <article
+      aria-labelledby={`conexao-${connection.id}`}
+      className="rounded-card border border-line bg-surface p-6"
+    >
+      <header className="flex flex-wrap items-center gap-4">
+        <InstitutionAvatar connection={connection} />
+        <div className="min-w-0 flex-1">
+          <h2 id={`conexao-${connection.id}`} className="text-xl font-extrabold tracking-tight">
+            {connection.institution.name}
+          </h2>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <Badge tone={connection.status === 'LOGIN_ERROR' ? 'negative' : 'positive'}>
+              {status}
+            </Badge>
+            {connection.isSandbox && <Badge>sandbox</Badge>}
+            {connection.isOpenFinance && <Badge>open finance</Badge>}
+            <ConsentBadge expiresAt={connection.consentExpiresAt} />
+          </div>
+        </div>
+        <Button variant="dark" className="h-10 px-5" loading={sync.isPending} onClick={runSync}>
+          sincronizar
+        </Button>
+      </header>
+
+      <p className="mt-4 text-sm text-ink-muted">
+        {connection.lastSyncAt
+          ? `última sincronização: ${formatDateTime(connection.lastSyncAt)}`
+          : 'ainda não sincronizada'}
+        {connection.providerUpdatedAt &&
+          ` · banco lido pela Pluggy em ${formatDateTime(connection.providerUpdatedAt)}`}
+      </p>
+
+      <div className="mt-3 space-y-3" aria-live="polite">
+        {summary && (
+          <p role="status" className="text-sm font-medium text-positive">
+            {summary}
+          </p>
+        )}
+        {syncError && <Alert>{syncError}</Alert>}
+        {!syncError && connection.lastSyncError && <Alert>{connection.lastSyncError}</Alert>}
+      </div>
+
+      {connection.accounts.length > 0 && (
+        <ul className="mt-4 divide-y divide-line border-t border-line">
+          {connection.accounts.map((account) => (
+            <AccountRow key={account.id} account={account} />
+          ))}
+        </ul>
+      )}
+    </article>
+  );
+}
