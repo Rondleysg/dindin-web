@@ -1,5 +1,5 @@
 import { type ButtonHTMLAttributes } from 'react';
-import { clsx } from 'clsx';
+import { cn } from '@shared/lib/cn';
 
 type Variant = 'primary' | 'dark' | 'ghost';
 
@@ -32,8 +32,8 @@ export function Button({
       type={type}
       disabled={disabled ?? loading}
       aria-busy={loading || undefined}
-      className={clsx(
-        'inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold',
+      className={cn(
+        'inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full px-6 text-sm font-semibold',
         'transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
         'disabled:cursor-not-allowed disabled:opacity-50',
         VARIANTS[variant],
