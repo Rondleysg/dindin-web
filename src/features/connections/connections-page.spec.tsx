@@ -62,13 +62,26 @@ describe('ConnectionsPage', () => {
     expect(await screen.findByText('consentimento até 01/12/2027')).toBeInTheDocument();
   });
 
-  it('avisa quando o consentimento está para vencer', async () => {
-    const inTenDays = new Date(Date.now() + 10.5 * DAY_MS).toISOString();
-    mockGetRequest('/connections', { connections: [connection({ consentExpiresAt: inTenDays })] });
+  it('consentimento para vencer: a data em vermelho e o aviso da API com os dias', async () => {
+    mockGetRequest('/connections', {
+      connections: [
+        connection({
+          consentExpiresAt: '2099-12-20T12:00:00.000Z',
+          alerts: [
+            {
+              kind: 'CONSENT_EXPIRING',
+              severity: 'warning',
+              message: 'O consentimento vence em 12 dias.',
+            },
+          ],
+        }),
+      ],
+    });
 
     renderPage();
 
-    expect(await screen.findByText('consentimento vence em 10 dias')).toBeInTheDocument();
+    expect(await screen.findByText('consentimento até 20/12/2099')).toHaveClass('text-negative');
+    expect(screen.getByText('O consentimento vence em 12 dias.')).toBeInTheDocument();
   });
 
   it('avisa quando o consentimento venceu e a conexão pede reconexão', async () => {

@@ -2,7 +2,6 @@ import {
   centsToInput,
   formatMonth,
   formatShortMonth,
-  daysUntil,
   formatCents,
   formatDayHeading,
   formatFullDate,
@@ -33,13 +32,6 @@ describe('format', () => {
   it('a data de um instante segue São Paulo', () => {
     expect(formatFullDate('2027-12-01T02:00:00.000Z')).toBe('30/11/2027');
     expect(toCivilDate(new Date('2026-12-08T02:30:00.000Z'))).toBe('2026-12-07');
-  });
-
-  it('conta os dias até uma data', () => {
-    const now = new Date('2026-12-07T12:00:00.000Z');
-
-    expect(daysUntil('2026-12-17T12:00:00.000Z', now)).toBe(10);
-    expect(daysUntil('2026-12-06T12:00:00.000Z', now)).toBe(-1);
   });
 });
 
