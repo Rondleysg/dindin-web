@@ -13,8 +13,8 @@ import { useConnections, useCreateConnection } from './use-connections';
 function describeCreateError(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === NETWORK_ERROR_CODE)
-      return 'Não foi possível falar com a API. Tente de novo.';
-    // 404 (item que a Pluggy não conhece), 409 (já conectado), 502 (Pluggy fora): a API explica.
+      return 'Não foi possível conectar ao Dindin. Tente de novo em instantes.';
+    // 404 (código que a Pluggy não conhece), 409 (já conectado), 502 (Pluggy fora): a API explica.
     if (error.status < 500 || error.status === 502) return error.message;
   }
   return 'Algo deu errado ao conectar. Tente de novo.';
@@ -46,7 +46,7 @@ export function ConnectionsPage() {
       <div>
         <h1 className="text-3xl font-extrabold tracking-tight">conexões</h1>
         <p className="mt-1 max-w-xl text-ink-muted">
-          cada conexão é um banco lido pela Pluggy. o dindin traz as contas e o extrato; você não
+          cada conexão é um banco. o dindin traz as contas, os cartões e o extrato sozinho; você não
           digita nada.
         </p>
       </div>
@@ -61,18 +61,18 @@ export function ConnectionsPage() {
           conectar um banco
         </h2>
         <ol className="list-decimal space-y-1 pl-5 text-sm font-medium opacity-80">
-          <li>no Meu Pluggy, autorize o banco pelo Open Finance;</li>
+          <li>no Meu Pluggy (meu.pluggy.ai), autorize o seu banco;</li>
           <li>
-            no Dashboard da Pluggy, em Applications → sua aplicação → Demo, conecte uma conta pelo
-            conector MeuPluggy e escolha o banco. Cada banco vira um item;
+            no painel da Pluggy (dashboard.pluggy.ai), abra a sua aplicação, entre em Demo e conecte
+            o MeuPluggy, escolhendo o banco. Um banco por vez;
           </li>
-          <li>clique no item em Connected Items e copie o id.</li>
+          <li>em Connected Items, clique no banco e copie o código que aparece.</li>
         </ol>
         {submitError && <Alert>{submitError}</Alert>}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
           <div className="flex-1 text-ink">
             <TextField
-              label="itemId da Pluggy"
+              label="Código da conexão"
               placeholder="00000000-0000-0000-0000-000000000000"
               autoComplete="off"
               spellCheck={false}
@@ -91,7 +91,7 @@ export function ConnectionsPage() {
       {connections.isError && <Alert>Não foi possível carregar as conexões.</Alert>}
       {connections.isSuccess && connections.data.length === 0 && (
         <p className="rounded-card border border-dashed border-line p-8 text-center text-ink-muted">
-          nenhuma conexão ainda. cole o primeiro itemId acima.
+          nenhum banco conectado ainda. siga os passos acima para conectar o primeiro.
         </p>
       )}
       {connections.data?.map((connection) => (

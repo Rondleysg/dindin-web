@@ -15,7 +15,7 @@ import { useSession } from './session-store';
 function describeLoginError(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === NETWORK_ERROR_CODE)
-      return 'Não foi possível falar com a API. Tente de novo.';
+      return 'Não foi possível conectar ao Dindin. Tente de novo em instantes.';
     // 401 e 429 trazem do servidor a mensagem certa para a tela.
     if (error.status === 401 || error.status === 429) return error.message;
   }
@@ -86,7 +86,7 @@ export function LoginPage() {
               role="status"
               className="rounded-field border border-line bg-raised px-4 py-3 text-sm"
             >
-              tudo foi apagado, aqui e na Pluggy. para usar de novo, crie a conta no servidor.
+              tudo foi apagado: os seus dados e as conexões com os bancos.
             </p>
           )}
           {submitError && <Alert>{submitError}</Alert>}
@@ -110,11 +110,6 @@ export function LoginPage() {
           <Button type="submit" block loading={isSubmitting}>
             entrar
           </Button>
-
-          <p className="text-center text-xs text-ink-muted">
-            o dindin é de uma pessoa só. a conta é criada no servidor, com{' '}
-            <code className="rounded bg-raised px-1">npm run user:create</code>.
-          </p>
         </form>
       </section>
     </div>

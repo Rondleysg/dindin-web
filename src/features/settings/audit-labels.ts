@@ -38,3 +38,11 @@ export function describeUserAgent(userAgent: string | null): string {
   if (browser && system) return `${browser} no ${system}`;
   return browser ?? system ?? userAgent;
 }
+
+const LOOPBACK = new Set(['::1', '127.0.0.1', '::ffff:127.0.0.1']);
+
+/** De onde veio o acesso. O endereço da própria máquina vira "neste computador". */
+export function describeIp(ip: string | null): string | null {
+  if (!ip) return null;
+  return LOOPBACK.has(ip) ? 'neste computador' : ip;
+}

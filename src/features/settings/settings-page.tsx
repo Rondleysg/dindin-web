@@ -6,7 +6,7 @@ import { formatDateTime } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
 import { Button } from '@shared/ui/button';
 import { TextField } from '@shared/ui/text-field';
-import { AUDIT_LABEL, describeUserAgent, SUSPICIOUS } from './audit-labels';
+import { AUDIT_LABEL, describeIp, describeUserAgent, SUSPICIOUS } from './audit-labels';
 import { DELETE_CONFIRMATION } from './settings-api';
 import { useAuditEvents, useDeleteAccount, useExportData } from './use-settings';
 
@@ -28,11 +28,11 @@ function ExportSection() {
         exportar os dados
       </h2>
       <p className="text-sm text-ink-muted">
-        um arquivo JSON com tudo o que o dindin guarda: conexões, contas, lançamentos, anotações,
-        pessoas, regras, recorrências e os acessos. sem a senha e sem as sessões.
+        um arquivo com tudo o que o dindin guarda: conexões, contas, lançamentos, anotações,
+        pessoas, regras, recorrências e os acessos. a sua senha não vai junto.
       </p>
       <Button variant="dark" loading={exportData.isPending} onClick={run}>
-        baixar o JSON
+        baixar meus dados
       </Button>
       {done && (
         <p role="status" className="text-sm font-medium text-positive">
@@ -81,7 +81,7 @@ function AuditSection() {
               </span>
               <span className="text-sm text-ink-muted">
                 {formatDateTime(event.at)} · {describeUserAgent(event.userAgent)}
-                {event.ip && ` · ${event.ip}`}
+                {describeIp(event.ip) && ` · ${describeIp(event.ip)}`}
               </span>
             </li>
           ))}
@@ -129,7 +129,7 @@ function DeleteSection() {
           apaga as conexões na Pluggy e tudo aqui: lançamentos, anotações, pessoas, regras,
           recorrências e a sua conta.
         </li>
-        <li>não dá para desfazer. se quiser uma cópia, baixe o JSON antes.</li>
+        <li>não dá para desfazer. se quiser uma cópia, baixe os seus dados antes.</li>
         <li>
           depois, revogue o compartilhamento no app de cada banco e no Meu Pluggy, para ter certeza
           de que nada mais é lido.

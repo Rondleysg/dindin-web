@@ -75,14 +75,16 @@ describe('LoginPage', () => {
     expect(screen.getByRole('heading', { name: 'entrar' })).toBeInTheDocument();
   });
 
-  it('avisa quando a API está fora', async () => {
+  it('avisa quando o Dindin não responde', async () => {
     mockSignedOut();
     mockNetworkError('post', '/auth/login');
 
     renderWithProviders(routes);
     await fillAndSubmit(OWNER.email, 'qualquer-senha');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível falar com a API');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível conectar ao Dindin',
+    );
   });
 
   it('valida os campos sem chamar a API', async () => {

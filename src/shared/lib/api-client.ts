@@ -110,7 +110,7 @@ async function send(
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
-    throw new ApiError(0, NETWORK_ERROR_CODE, 'Não foi possível falar com a API');
+    throw new ApiError(0, NETWORK_ERROR_CODE, 'Não foi possível conectar ao Dindin');
   }
 }
 
