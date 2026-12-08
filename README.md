@@ -74,13 +74,13 @@ A numeração das etapas é única para este repositório e a [dindin-api](https
 ### O que a etapa 2 entregou
 
 - **Conexões** (`/conexoes`):
-  - um formulário para colar o `itemId` do Meu Pluggy, com o caminho no Dashboard da Pluggy. O UUID é validado antes de ir à API;
+  - um formulário para colar o `itemId` do Meu Pluggy, com o passo a passo: autorizar o banco no Meu Pluggy, conectar o conector MeuPluggy no Demo do Dashboard (um item por banco) e copiar o id em Connected Items. O UUID é validado antes de ir à API;
   - um cartão por banco, com estado do item, selo de sandbox e Open Finance, e as contas: saldo, final do número e, no cartão, vencimento e limite disponível;
   - a validade do consentimento, que vira alerta 30 dias antes de vencer;
   - "sincronizar", que diz o que mudou ("3 novos, 1 atualizado") ou mostra o aviso da API quando nada foi lido, como num banco pedindo nova autorização.
 - **Extrato** (`/extrato`):
   - todas as contas numa lista só, agrupada por dia;
-  - em cada lançamento: conta, método, parcela, contraparte e o selo "pendente";
+  - em cada lançamento: conta, método, parcela, contraparte e o selo "pendente". Com data depois de hoje, o selo é "futuro": são as parcelas que alguns bancos já lançam para os próximos meses;
   - filtros de conta, período e situação, guardados na URL (`?conta=…&de=…&ate=…&status=…`);
   - "carregar mais" com `useInfiniteQuery`, 50 por página;
   - sem banco conectado, leva às Conexões.

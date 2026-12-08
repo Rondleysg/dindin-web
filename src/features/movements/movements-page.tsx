@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { clsx } from 'clsx';
-import { formatDayHeading, formatSignedCents } from '@shared/lib/format';
+import { formatDayHeading, formatSignedCents, toCivilDate } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
 import { Badge } from '@shared/ui/badge';
 import { Button } from '@shared/ui/button';
@@ -79,10 +79,14 @@ function groupByDate(movements: readonly IMovement[]): [string, IMovement[]][] {
 function MovementRow({
   movement,
   account,
+  today,
 }: {
   readonly movement: IMovement;
   readonly account: IAccount | undefined;
+  readonly today: string;
 }) {
+  // Parcelas que o banco já lançou para os próximos meses: ainda não aconteceram.
+  const isFuture = movement.date > today;
   const details = [
     account?.name,
     METHOD_LABEL[movement.method],
@@ -95,7 +99,8 @@ function MovementRow({
       <div className="min-w-0">
         <p className="flex items-center gap-2 font-semibold">
           <span className="truncate">{movement.description}</span>
-          {movement.status === 'PENDING' && <Badge tone="brand">pendente</Badge>}
+          {isFuture && <Badge>futuro</Badge>}
+          {!isFuture && movement.status === 'PENDING' && <Badge tone="brand">pendente</Badge>}
         </p>
         <p className="truncate text-sm text-ink-muted">{details.join(' · ')}</p>
       </div>
@@ -126,6 +131,7 @@ export function MovementsPage() {
   );
 
   const items = movements.data?.pages.flatMap((page) => page.items) ?? [];
+  const today = toCivilDate();
   const total = movements.data?.pages[0]?.total ?? 0;
   const hasNoConnection = connections.isSuccess && connections.data.length === 0;
 
@@ -202,6 +208,7 @@ export function MovementsPage() {
                 key={movement.id}
                 movement={movement}
                 account={accountById.get(movement.accountId)}
+                today={today}
               />
             ))}
           </ul>
