@@ -11,7 +11,7 @@ O Dindin tem duas partes, e você precisa das duas:
 
 ## Ligar a tela
 
-Com o servidor já rodando (passos 1 a 5 do guia da dindin-api):
+Com o servidor já rodando (passos 1 a 4 do guia da dindin-api):
 
 ```bash
 cp .env.example .env
@@ -19,7 +19,7 @@ npm install
 npm run dev
 ```
 
-Abra [http://localhost:5174](http://localhost:5174) e entre com a conta que você criou no servidor.
+Abra [http://localhost:5174](http://localhost:5174). No primeiro acesso, a tela pede para você criar a sua conta. Depois, é só entrar com ela.
 
 O `.env` tem um campo só:
 

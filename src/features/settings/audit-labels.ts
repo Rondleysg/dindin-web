@@ -1,6 +1,7 @@
 import { type AuditEventType } from './settings-api';
 
 export const AUDIT_LABEL: Record<AuditEventType, string> = {
+  ACCOUNT_CREATED: 'criou a conta',
   LOGIN_SUCCEEDED: 'entrou',
   LOGIN_FAILED: 'senha errada',
   DATA_EXPORTED: 'exportou os dados',

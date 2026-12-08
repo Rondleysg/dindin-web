@@ -166,8 +166,10 @@ describe('SettingsPage', () => {
       expect(await within(form).findByRole('alert')).toHaveTextContent(message);
     });
 
-    it('apaga, encerra a sessão e mostra na tela de entrar o que houve', async () => {
+    it('apaga, encerra a sessão e abre a criação de conta dizendo o que houve', async () => {
       mockDeleteRequest('/account', { providerItemsDeleted: 1, documentsDeleted: {} }, 200);
+      // Depois de apagar, o Dindin não tem mais conta.
+      mockGetRequest('/auth/setup', { needsSetup: true });
       const remove = vi.spyOn(api, 'delete');
       const form = await fill('minha-senha', 'EXCLUIR TUDO');
 
@@ -176,7 +178,7 @@ describe('SettingsPage', () => {
       expect(
         await screen.findByText(/tudo foi apagado: os seus dados e as conexões com os bancos/),
       ).toBeInTheDocument();
-      expect(screen.getByRole('heading', { name: 'entrar' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'criar sua conta' })).toBeInTheDocument();
       expect(remove).toHaveBeenCalledWith('/account', {
         password: 'minha-senha',
         confirmation: 'EXCLUIR TUDO',
