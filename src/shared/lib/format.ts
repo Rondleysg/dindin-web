@@ -63,6 +63,25 @@ const dateTime = new Intl.DateTimeFormat('pt-BR', {
   minute: '2-digit',
 });
 
+const longMonth = new Intl.DateTimeFormat('pt-BR', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+const shortMonth = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' });
+
+/** `2026-12` → `dezembro de 2026`. */
+export function formatMonth(month: string): string {
+  return longMonth.format(civilToDate(`${month}-15`));
+}
+
+/** `2026-12` → `dez`; de outro ano, `dez/25`. */
+export function formatShortMonth(month: string, currentYear: string): string {
+  const name = shortMonth.format(civilToDate(`${month}-15`)).replace('.', '');
+  return month.startsWith(currentYear) ? name : `${name}/${month.slice(2, 4)}`;
+}
+
 /** `2026-12-07` → `seg., 7 de dez. de 2026`. */
 export function formatDayHeading(civil: string): string {
   return dayHeading.format(civilToDate(civil));

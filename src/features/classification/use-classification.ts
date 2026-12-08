@@ -1,3 +1,4 @@
+import { cardKeys } from '@features/cards/use-cards';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { movementKeys } from '@features/movements/use-movements';
 import {
@@ -29,6 +30,7 @@ function useInvalidateMovements() {
   return () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: movementKeys.all }),
+      queryClient.invalidateQueries({ queryKey: cardKeys.all }),
       queryClient.invalidateQueries({ queryKey: ruleKeys.all }),
     ]);
 }

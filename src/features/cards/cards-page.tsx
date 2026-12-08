@@ -1,0 +1,111 @@
+import { Link } from 'react-router';
+import { formatCents, formatMonth, formatShortDate } from '@shared/lib/format';
+import { Alert } from '@shared/ui/alert';
+import { Badge } from '@shared/ui/badge';
+import { type ICard, type IBillSummary, cardLabel } from './cards-api';
+import { billStatus } from './bill-labels';
+import { useCards } from './use-cards';
+
+function LimitBar({ card }: { readonly card: ICard }) {
+  if (card.limitCents === null || card.usedCents === null || card.limitCents <= 0) return null;
+  const used = Math.min(100, Math.max(0, (card.usedCents / card.limitCents) * 100));
+  return (
+    <div className="space-y-1.5">
+      <div
+        role="meter"
+        aria-label={`limite usado de ${cardLabel(card)}`}
+        aria-valuemin={0}
+        aria-valuemax={card.limitCents}
+        aria-valuenow={card.usedCents}
+        className="h-2 overflow-hidden rounded-full bg-raised"
+      >
+        <div className="h-full rounded-full bg-brand" style={{ width: `${used}%` }} />
+      </div>
+      <p className="flex justify-between text-xs text-ink-muted">
+        <span>usado {formatCents(card.usedCents)}</span>
+        <span>
+          disponível {formatCents(card.availableCents ?? 0)} de {formatCents(card.limitCents)}
+        </span>
+      </p>
+    </div>
+  );
+}
+
+function BillLink({
+  card,
+  bill,
+  title,
+}: {
+  readonly card: ICard;
+  readonly bill: IBillSummary;
+  readonly title: string;
+}) {
+  const status = billStatus(bill);
+  return (
+    <Link
+      to={`/cartoes/${card.id}/${bill.month}`}
+      className="flex items-center justify-between gap-3 rounded-field px-3 py-2.5 transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:outline-focus"
+    >
+      <span className="min-w-0">
+        <span className="block text-sm font-semibold">
+          {title} · {formatMonth(bill.month)}
+        </span>
+        <span className="block text-xs text-ink-muted">vence {formatShortDate(bill.dueDate)}</span>
+      </span>
+      <span className="flex shrink-0 flex-col items-end gap-1">
+        <span className="font-bold tabular-nums">{formatCents(bill.totalCents)}</span>
+        <Badge tone={status.tone}>{status.label}</Badge>
+      </span>
+    </Link>
+  );
+}
+
+function CardTile({ card }: { readonly card: ICard }) {
+  return (
+    <li className="space-y-4 rounded-card border border-line bg-surface p-5">
+      <div>
+        <h2 className="font-bold">{cardLabel(card)}</h2>
+        {card.institution && <p className="text-sm text-ink-muted">{card.institution}</p>}
+      </div>
+      <LimitBar card={card} />
+      <div className="-mx-3 space-y-1">
+        {card.openBill && <BillLink card={card} bill={card.openBill} title="aberta" />}
+        {card.lastClosedBill && <BillLink card={card} bill={card.lastClosedBill} title="fechada" />}
+      </div>
+    </li>
+  );
+}
+
+export function CardsPage() {
+  const cards = useCards();
+
+  return (
+    <section className="space-y-8">
+      <div>
+        <h1 className="text-3xl font-extrabold tracking-tight">cartões</h1>
+        <p className="mt-1 max-w-xl text-ink-muted">
+          a fatura fechada vem do banco. a aberta e as futuras somam os lançamentos, com as parcelas
+          que ainda vão cair.
+        </p>
+      </div>
+      {cards.isPending && <p className="text-ink-muted">Carregando os cartões…</p>}
+      {cards.isError && <Alert>Não foi possível carregar os cartões.</Alert>}
+      {cards.isSuccess && cards.data.length === 0 && (
+        <p className="rounded-card border border-dashed border-line p-6 text-center text-ink-muted">
+          nenhum cartão ainda. conecte um banco em{' '}
+          <Link to="/conexoes" className="font-semibold text-ink underline underline-offset-4">
+            conexões
+          </Link>
+          .
+        </p>
+      )}
+      {cards.isSuccess && cards.data.length > 0 && (
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {cards.data.map((card) => (
+            <CardTile key={card.id} card={card} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

@@ -1,3 +1,4 @@
+import { cardKeys } from '@features/cards/use-cards';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { movementKeys } from '@features/movements/use-movements';
 import { accountKeys } from '@features/accounts/use-accounts';
@@ -16,6 +17,7 @@ function useInvalidateAfterSync() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: connectionKeys.all }),
       queryClient.invalidateQueries({ queryKey: movementKeys.all }),
+      queryClient.invalidateQueries({ queryKey: cardKeys.all }),
       queryClient.invalidateQueries({ queryKey: accountKeys.all }),
     ]);
 }

@@ -5,6 +5,8 @@ import { HomePage } from '@features/home/home-page';
 import { ConnectionsPage } from '@features/connections/connections-page';
 import { MovementsPage } from '@features/movements/movements-page';
 import { CategoriesPage } from '@features/classification/categories-page';
+import { CardsPage } from '@features/cards/cards-page';
+import { BillPage } from '@features/cards/bill-page';
 import { LoginPage } from '@features/auth/login-page';
 import { SessionGate } from '@features/auth/session-gate';
 import { ProtectedRoute, PublicOnlyRoute } from '@features/auth/route-guards';
@@ -27,6 +29,8 @@ export const routes: RouteObject[] = [
               { index: true, element: <HomePage /> },
               { path: '/extrato', element: <MovementsPage /> },
               { path: '/conexoes', element: <ConnectionsPage /> },
+              { path: '/cartoes', element: <CardsPage /> },
+              { path: '/cartoes/:cardId/:month', element: <BillPage /> },
               { path: '/categorias', element: <CategoriesPage /> },
               { path: '*', element: <NotFoundPage /> },
             ],
