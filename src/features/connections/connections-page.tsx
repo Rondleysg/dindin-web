@@ -59,10 +59,14 @@ export function ConnectionsPage() {
         <h2 id="titulo-conectar" className="text-xl font-extrabold tracking-tight">
           conectar um banco
         </h2>
-        <p className="text-sm font-medium opacity-80">
-          conecte o banco no Meu Pluggy e copie o id do item no Dashboard da Pluggy: Applications →
-          sua aplicação → Demo → Connected Items.
-        </p>
+        <ol className="list-decimal space-y-1 pl-5 text-sm font-medium opacity-80">
+          <li>no Meu Pluggy, autorize o banco pelo Open Finance;</li>
+          <li>
+            no Dashboard da Pluggy, em Applications → sua aplicação → Demo, conecte uma conta pelo
+            conector MeuPluggy e escolha o banco. Cada banco vira um item;
+          </li>
+          <li>clique no item em Connected Items e copie o id.</li>
+        </ol>
         {submitError && <Alert>{submitError}</Alert>}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
           <div className="flex-1 text-ink">

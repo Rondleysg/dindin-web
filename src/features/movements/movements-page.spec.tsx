@@ -56,6 +56,24 @@ describe('MovementsPage', () => {
     expect(screen.getByText('mostrando 3 de 3')).toBeInTheDocument();
   });
 
+  it('marca como futura a parcela que o banco já lançou para depois de hoje', async () => {
+    mockGetRequest(
+      '/movements',
+      movementPage([
+        movement({ date: '2999-01-10', description: 'PARCELA 5/10', status: 'PENDING' }),
+        movement({ date: '2000-01-10', description: 'COMPRA ANTIGA', status: 'PENDING' }),
+      ]),
+    );
+
+    renderPage();
+
+    const future = (await screen.findByText('PARCELA 5/10')).closest('li');
+    const past = screen.getByText('COMPRA ANTIGA').closest('li');
+    expect(within(future as HTMLElement).getByText('futuro')).toBeInTheDocument();
+    expect(within(future as HTMLElement).queryByText('pendente')).not.toBeInTheDocument();
+    expect(within(past as HTMLElement).getByText('pendente')).toBeInTheDocument();
+  });
+
   it('filtra pela conta escolhida', async () => {
     mockGetRequest('/movements', movementPage([movement()]));
     const get = vi.spyOn(api, 'get');
