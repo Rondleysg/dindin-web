@@ -1,6 +1,6 @@
 import { ApiError, configureApiAuth } from '@shared/lib/api-client';
 import * as authApi from './auth-api';
-import { type IAuthResponse } from './auth-types';
+import { type IAuthResponse, type ISetupInput } from './auth-types';
 import { getSession, setSession } from './session-store';
 
 function authenticate(response: IAuthResponse): void {
@@ -39,6 +39,11 @@ export async function restoreSession(): Promise<void> {
 
 export async function signIn(email: string, password: string): Promise<void> {
   authenticate(await authApi.login(email, password));
+}
+
+/** Cria a única conta no primeiro acesso e já entra com ela. */
+export async function signUp(input: ISetupInput): Promise<void> {
+  authenticate(await authApi.setup(input));
 }
 
 /** Sai mesmo se a API falhar: do lado do navegador, a sessão acaba de qualquer jeito. */

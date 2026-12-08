@@ -1,6 +1,7 @@
 import { api } from '@shared/lib/api-client';
 
 export type AuditEventType =
+  | 'ACCOUNT_CREATED'
   | 'LOGIN_SUCCEEDED'
   | 'LOGIN_FAILED'
   | 'DATA_EXPORTED'

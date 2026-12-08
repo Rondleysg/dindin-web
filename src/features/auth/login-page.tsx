@@ -3,14 +3,16 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocation, useNavigate } from 'react-router';
 import { ApiError, NETWORK_ERROR_CODE } from '@shared/lib/api-client';
+import { describeApiError } from '@shared/lib/describe-api-error';
 import { Alert } from '@shared/ui/alert';
 import { Button } from '@shared/ui/button';
 import { TextField } from '@shared/ui/text-field';
 import { Wordmark } from '@shared/ui/wordmark';
-import { loginFormSchema, type ILoginForm } from './login-schema';
+import { loginFormSchema, setupFormSchema, type ILoginForm, type ISetupForm } from './login-schema';
 import { type ILoginRedirectState } from './route-guards';
-import { signIn } from './session';
+import { signIn, signUp } from './session';
 import { useSession } from './session-store';
+import { useSetupStatus } from './use-setup-status';
 
 function describeLoginError(error: unknown): string {
   if (error instanceof ApiError) {
@@ -22,11 +24,17 @@ function describeLoginError(error: unknown): string {
   return 'Algo deu errado ao entrar. Tente de novo.';
 }
 
-export function LoginPage() {
+function AccountDeletedNotice() {
+  return (
+    <p role="status" className="rounded-field border border-line bg-raised px-4 py-3 text-sm">
+      tudo foi apagado: os seus dados e as conexões com os bancos.
+    </p>
+  );
+}
+
+function LoginForm({ accountDeleted }: { readonly accountDeleted: boolean }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const session = useSession();
-  const accountDeleted = session.status === 'anonymous' && session.reason === 'account-deleted';
   const [submitError, setSubmitError] = useState<string | null>(null);
   const {
     register,
@@ -44,6 +52,126 @@ export function LoginPage() {
       setSubmitError(describeLoginError(error));
     }
   });
+
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => void onSubmit(event)}
+      className="w-full max-w-sm space-y-6"
+      aria-labelledby="titulo-entrar"
+    >
+      <div className="space-y-1">
+        <h2 id="titulo-entrar" className="text-3xl font-extrabold tracking-tight">
+          entrar
+        </h2>
+        <p className="text-ink-muted">que bom te ver de novo.</p>
+      </div>
+
+      {accountDeleted && <AccountDeletedNotice />}
+      {submitError && <Alert>{submitError}</Alert>}
+
+      <TextField
+        label="E-mail"
+        type="email"
+        autoComplete="email"
+        inputMode="email"
+        error={errors.email?.message}
+        {...register('email')}
+      />
+      <TextField
+        label="Senha"
+        type="password"
+        autoComplete="current-password"
+        error={errors.password?.message}
+        {...register('password')}
+      />
+
+      <Button type="submit" block loading={isSubmitting}>
+        entrar
+      </Button>
+    </form>
+  );
+}
+
+/** O primeiro acesso: o Dindin ainda não tem conta, e quem abre a tela cria a sua. */
+function SetupForm({ accountDeleted }: { readonly accountDeleted: boolean }) {
+  const navigate = useNavigate();
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<ISetupForm>({ resolver: zodResolver(setupFormSchema) });
+
+  const onSubmit = handleSubmit(async ({ name, email, password }) => {
+    setSubmitError(null);
+    try {
+      await signUp({ name, email, password });
+      await navigate('/', { replace: true });
+    } catch (error) {
+      setSubmitError(describeApiError(error, 'Algo deu errado ao criar a conta. Tente de novo.'));
+    }
+  });
+
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => void onSubmit(event)}
+      className="w-full max-w-sm space-y-6"
+      aria-labelledby="titulo-criar-conta"
+    >
+      <div className="space-y-1">
+        <h2 id="titulo-criar-conta" className="text-3xl font-extrabold tracking-tight">
+          criar sua conta
+        </h2>
+        <p className="text-ink-muted">
+          é o primeiro acesso. o dindin tem uma conta só, e ela é sua.
+        </p>
+      </div>
+
+      {accountDeleted && <AccountDeletedNotice />}
+      {submitError && <Alert>{submitError}</Alert>}
+
+      <TextField
+        label="Nome"
+        autoComplete="name"
+        error={errors.name?.message}
+        {...register('name')}
+      />
+      <TextField
+        label="E-mail"
+        type="email"
+        autoComplete="email"
+        inputMode="email"
+        error={errors.email?.message}
+        {...register('email')}
+      />
+      <TextField
+        label="Senha (pelo menos 12 caracteres)"
+        type="password"
+        autoComplete="new-password"
+        error={errors.password?.message}
+        {...register('password')}
+      />
+      <TextField
+        label="Repita a senha"
+        type="password"
+        autoComplete="new-password"
+        error={errors.confirmPassword?.message}
+        {...register('confirmPassword')}
+      />
+
+      <Button type="submit" block loading={isSubmitting}>
+        criar conta e entrar
+      </Button>
+    </form>
+  );
+}
+
+export function LoginPage() {
+  const session = useSession();
+  const setupStatus = useSetupStatus();
+  const accountDeleted = session.status === 'anonymous' && session.reason === 'account-deleted';
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
@@ -67,50 +195,16 @@ export function LoginPage() {
         />
       </section>
 
-      <section className="flex items-center justify-center p-6 lg:p-14">
-        <form
-          noValidate
-          onSubmit={(event) => void onSubmit(event)}
-          className="w-full max-w-sm space-y-6"
-          aria-labelledby="titulo-entrar"
-        >
-          <div className="space-y-1">
-            <h2 id="titulo-entrar" className="text-3xl font-extrabold tracking-tight">
-              entrar
-            </h2>
-            <p className="text-ink-muted">que bom te ver de novo.</p>
-          </div>
-
-          {accountDeleted && (
-            <p
-              role="status"
-              className="rounded-field border border-line bg-raised px-4 py-3 text-sm"
-            >
-              tudo foi apagado: os seus dados e as conexões com os bancos.
-            </p>
-          )}
-          {submitError && <Alert>{submitError}</Alert>}
-
-          <TextField
-            label="E-mail"
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            error={errors.email?.message}
-            {...register('email')}
-          />
-          <TextField
-            label="Senha"
-            type="password"
-            autoComplete="current-password"
-            error={errors.password?.message}
-            {...register('password')}
-          />
-
-          <Button type="submit" block loading={isSubmitting}>
-            entrar
-          </Button>
-        </form>
+      <section
+        className="flex items-center justify-center p-6 lg:p-14"
+        aria-busy={setupStatus.isPending}
+      >
+        {/* Sem resposta (servidor fora), vale o login: o erro aparece ao tentar entrar. */}
+        {setupStatus.isPending ? null : setupStatus.data === true ? (
+          <SetupForm accountDeleted={accountDeleted} />
+        ) : (
+          <LoginForm accountDeleted={accountDeleted} />
+        )}
       </section>
     </div>
   );

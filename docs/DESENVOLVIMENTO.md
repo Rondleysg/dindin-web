@@ -148,7 +148,7 @@ A numeração das etapas é única para este repositório e a [dindin-api](https
 
 ### O que a etapa 1 entregou
 
-- **Login** em `/entrar`. Não há cadastro: a conta única nasce na API, com `npm run user:create`.
+- **Login** em `/entrar`. Não há cadastro aberto. Depois da etapa 7, enquanto a API diz `needsSetup` (`GET /auth/setup`), a mesma tela vira "criar sua conta": nome, e-mail, senha e confirmação. Ao criar, a sessão já começa. A consulta não fica em cache (`gcTime: 0`), porque muda depois de excluir tudo.
 - **Sessão:**
   - o access token fica só em memória, nunca em `localStorage`;
   - o refresh token vive num cookie HttpOnly que o JavaScript não lê;
