@@ -10,6 +10,7 @@ import { renderWithProviders } from '@test/render-with-providers';
 import { mockSignedIn } from '@test/auth-fixtures';
 import {
   ACCOUNTS,
+  ANA,
   annotation,
   CARD,
   CATEGORIES,
@@ -52,6 +53,7 @@ describe('MovementsPage', () => {
   beforeEach(() => {
     mockSignedIn();
     mockGetRequest('/accounts', { accounts: ACCOUNTS });
+    mockGetRequest('/people', { people: [] });
     mockGetRequest('/categories', { categories: CATEGORIES });
   });
   afterEach(() => {
@@ -170,7 +172,9 @@ describe('MovementsPage', () => {
       await user.click(screen.getByRole('button', { name: 'carregar mais' }));
 
       expect(await screen.findByText('SEGUNDA')).toBeInTheDocument();
-      expect(get.mock.calls.at(-1)?.[1]).toMatchObject({ searchParams: { page: 2 } });
+      expect(get.mock.calls.filter(([path]) => path === '/movements').at(-1)?.[1]).toMatchObject({
+        searchParams: { page: 2 },
+      });
       expect(screen.getByText('mostrando 2 de 2')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'carregar mais' })).not.toBeInTheDocument();
     });
@@ -474,6 +478,33 @@ describe('MovementsPage', () => {
           screen.queryByRole('form', { name: 'Novo lançamento manual' }),
         ).not.toBeInTheDocument(),
       );
+    });
+
+    it('lança um recebimento em dinheiro de uma pessoa', async () => {
+      mockGetRequest('/accounts', { accounts: [WALLET] });
+      mockGetRequest('/people', { people: [ANA] });
+      mockGetRequest('/movements', movementPage([]));
+      mockPostRequest('/movements', { movement: movement({ isManual: true }) }, 201);
+      const post = vi.spyOn(api, 'post');
+      const user = userEvent.setup();
+
+      renderPage();
+      await user.click(await screen.findByRole('button', { name: 'novo lançamento' }));
+      const form = screen.getByRole('form', { name: 'Novo lançamento manual' });
+      expect(within(form).queryByLabelText('Quem pagou')).not.toBeInTheDocument();
+      await user.selectOptions(within(form).getByLabelText('Tipo'), 'entrada');
+      await user.type(within(form).getByLabelText('Valor'), '40,00');
+      await user.type(within(form).getByLabelText('Descrição'), 'Ana em dinheiro');
+      await user.selectOptions(within(form).getByLabelText('Quem pagou'), 'Ana');
+      await user.click(within(form).getByRole('button', { name: 'lançar' }));
+
+      expect(post).toHaveBeenCalledWith('/movements', {
+        accountId: WALLET.id,
+        date: toCivilDate(),
+        amountCents: 4000,
+        description: 'Ana em dinheiro',
+        personId: ANA.id,
+      });
     });
 
     it('recusa valor que não é valor', async () => {

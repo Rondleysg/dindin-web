@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'início' },
   { to: '/extrato', label: 'extrato' },
   { to: '/cartoes', label: 'cartões' },
+  { to: '/pessoas', label: 'pessoas' },
   { to: '/conexoes', label: 'conexões' },
   { to: '/categorias', label: 'categorias' },
 ] as const;
@@ -39,7 +40,7 @@ export function AppLayout() {
               <NavLink
                 key={item.to}
                 to={item.to}
-                end={item.to !== '/cartoes'}
+                end={item.to !== '/cartoes' && item.to !== '/pessoas'}
                 className={({ isActive }) =>
                   clsx(
                     'rounded-full px-4 py-2 transition-colors',

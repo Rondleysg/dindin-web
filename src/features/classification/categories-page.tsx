@@ -11,6 +11,8 @@ import { SelectField } from '@shared/ui/select-field';
 import { TextField } from '@shared/ui/text-field';
 import { type ICategory, type IRule } from './classification-api';
 import { CLASSIFICATION_LABEL } from './classification-labels';
+import { type IPerson } from '@features/people/people-api';
+import { usePeople } from '@features/people/use-people';
 import {
   useCategories,
   useCreateCategory,
@@ -100,11 +102,17 @@ function CategoryRow({ category }: { readonly category: ICategory }) {
   );
 }
 
-function describeRule(rule: IRule, categories: readonly ICategory[]): string {
+function describeRule(
+  rule: IRule,
+  categories: readonly ICategory[],
+  people: readonly IPerson[],
+): string {
   const where = rule.field === 'DESCRIPTION' ? 'a descrição' : 'quem pagou ou recebeu';
   const direction = rule.direction === 'OUT' ? 'saída' : 'entrada';
   const effects = [
-    rule.classification && CLASSIFICATION_LABEL[rule.classification],
+    rule.personId
+      ? `recebimento de ${people.find((p) => p.id === rule.personId)?.name ?? 'alguém'}`
+      : rule.classification && CLASSIFICATION_LABEL[rule.classification],
     rule.categoryId &&
       (categories.find((c) => c.id === rule.categoryId)?.name ?? 'categoria apagada'),
   ].filter(Boolean);
@@ -113,6 +121,7 @@ function describeRule(rule: IRule, categories: readonly ICategory[]): string {
 
 function RulesSection({ categories }: { readonly categories: readonly ICategory[] }) {
   const rules = useRules();
+  const people = usePeople();
   const remove = useDeleteRule();
   return (
     <section aria-labelledby="titulo-regras" className="space-y-3">
@@ -135,7 +144,7 @@ function RulesSection({ categories }: { readonly categories: readonly ICategory[
         <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
           {rules.data.map((rule) => (
             <li key={rule.id} className="flex items-center justify-between gap-3 px-5 py-3">
-              <span className="text-sm">{describeRule(rule, categories)}</span>
+              <span className="text-sm">{describeRule(rule, categories, people.data ?? [])}</span>
               <Button
                 variant="ghost"
                 className="h-9 shrink-0 px-4 text-negative"

@@ -64,6 +64,7 @@ A numeração das etapas é única para este repositório e a [dindin-api](https
 | 2 — Conexões, contas e extrato | ✅ Tela de Conexões (colar o itemId, contas, consentimento, sincronizar) e Extrato unificado          |
 | 3 — Classificação e categorias | ✅ Classificação e categoria no extrato, fila "a revisar", lote, regras, contas e lançamentos manuais |
 | 4 — Cartões e faturas          | ✅ Tela de Cartões (limite, fatura aberta e fechada) e Fatura (resumo, lançamentos, parcelas)         |
+| 5 — Pessoas e rateio           | ✅ Rateio no extrato e na fatura, telas de Pessoas e da pessoa, a receber, mensagem de cobrança       |
 
 ### O que a etapa 0 entregou
 
@@ -72,6 +73,13 @@ A numeração das etapas é única para este repositório e a [dindin-api](https
   - erro sem corpo JSON, como um 502 de proxy;
   - API inacessível, com `status 0` e `NETWORK_ERROR`.
 - **A tela inicial** mostra o estado da API pelo `/health/ready`: no ar, banco fora (503) ou inacessível. É o teste ponta a ponta da fundação.
+
+### O que a etapa 5 entregou
+
+- **Rateio**: no extrato e na fatura, todo gasto ou estorno tem "ratear". O editor marca quem divide (e se eu entro), tem "dividir igual" (o centavo que sobra vai para a primeira pessoa) e mostra a minha parte, que é o que sobra do total. Numa parcela, o rateio vale para a compra inteira, pelo total estimado, inclusive as parcelas que ainda vão cair. A linha mostra "rateado com …".
+- **Recebimentos**: no editor de classificação, uma devolução tem "Quem pagou"; escolher a pessoa vale como recebimento dela, e a regra "sempre que" passa a valer para a pessoa. O lançamento manual de entrada também tem "Quem pagou", para o dinheiro em espécie.
+- **Pessoas** (`/pessoas`): o total a receber e o já vencido; cada pessoa com o saldo ("falta", "crédito de", "em dia"); cadastro com o saldo na data de início; a data de início, que decide o que entra no saldo; as arquivadas.
+- **Pessoa** (`/pessoas/:pessoa`): vencido, a vencer, já pagou e saldo inicial; o que já venceu e o que vai vencer, parcela por parcela; os recebimentos; editar e arquivar (a API só arquiva com saldo zerado); e a mensagem de cobrança, pronta para copiar.
 
 ### O que a etapa 4 entregou
 

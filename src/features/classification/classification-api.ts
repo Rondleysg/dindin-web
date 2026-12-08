@@ -20,6 +20,9 @@ export interface IAnnotation {
   readonly ruleId: string | null;
   /** O outro lado de um pagamento de fatura ou de uma transferência minha. */
   readonly linkedMovementId: string | null;
+  /** Num recebimento de pessoa, quem pagou. */
+  readonly personId: string | null;
+  readonly personSource: IAnnotationSource | null;
   readonly needsReview: boolean;
 }
 
@@ -40,6 +43,8 @@ export interface IRule {
   readonly direction: 'OUT' | 'IN';
   readonly classification: IClassification | null;
   readonly categoryId: string | null;
+  /** Regra "contraparte → pessoa". */
+  readonly personId: string | null;
   readonly createdAt: string;
 }
 
@@ -50,6 +55,8 @@ export interface IAnnotationInput {
   readonly classification?: IClassification | typeof AUTO;
   /** `null` = "sem categoria"; {@link AUTO} = automático. */
   readonly categoryId?: string | null;
+  /** Quem pagou, num recebimento; {@link AUTO} = automático. */
+  readonly personId?: string;
 }
 
 export interface IAnnotateInput extends IAnnotationInput {

@@ -17,6 +17,11 @@ import { NEUTRAL_CLASSIFICATIONS } from '@features/classification/classification
 import { useCategories } from '@features/classification/use-classification';
 import { type IBillDetail, type IBillItem, type IPurchase, cardLabel } from './cards-api';
 import { BILL_STATE_LABEL, CHARGE_LABEL, billStatus } from './bill-labels';
+import { PeopleBadges } from '@features/people/people-badges';
+import { isSplittable } from '@features/people/people-labels';
+import { type IPerson } from '@features/people/people-api';
+import { SplitEditor } from '@features/people/split-editor';
+import { usePeople } from '@features/people/use-people';
 import { PurchaseTimeline } from './purchase-timeline';
 import { useBill, useBills } from './use-cards';
 
@@ -111,14 +116,17 @@ function ItemRow({
   item,
   purchase,
   categories,
+  people,
   month,
 }: {
   readonly item: IBillItem;
   readonly purchase: IPurchase | undefined;
   readonly categories: readonly ICategory[];
+  readonly people: readonly IPerson[];
   readonly month: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [splitting, setSplitting] = useState(false);
   const projected = item.kind === 'PROJECTED';
   const description = projected ? item.description : item.movement.description;
   const amountCents = projected ? item.amountCents : item.movement.amountCents;
@@ -154,11 +162,30 @@ function ItemRow({
               ))}
           </p>
           {!projected && (
-            <AnnotationChips
-              annotation={item.movement.annotation}
-              category={categories.find((c) => c.id === item.movement.annotation.categoryId)}
-            />
+            <div className="flex flex-wrap items-center gap-1.5">
+              <AnnotationChips
+                annotation={item.movement.annotation}
+                category={categories.find((c) => c.id === item.movement.annotation.categoryId)}
+              />
+              <PeopleBadges
+                annotation={item.movement.annotation}
+                split={item.movement.split}
+                people={people}
+              />
+              {isSplittable(item.movement.annotation) && (
+                <button
+                  type="button"
+                  aria-expanded={splitting}
+                  aria-label={`Ratear ${item.movement.description}`}
+                  onClick={() => setSplitting(!splitting)}
+                  className="rounded-full px-2 py-0.5 text-xs font-semibold text-ink-muted underline decoration-dotted underline-offset-4 hover:text-ink"
+                >
+                  ratear
+                </button>
+              )}
+            </div>
           )}
+          {projected && purchase?.split && <PeopleBadges split={purchase.split} people={people} />}
         </div>
         <p
           className={clsx(
@@ -178,6 +205,20 @@ function ItemRow({
           <PurchaseTimeline purchase={purchase} currentMonth={month} currentYear={CURRENT_YEAR} />
         </div>
       )}
+      {splitting && !projected && (
+        <SplitEditor
+          target={{
+            movementId: item.movement.id,
+            description: item.movement.description,
+            totalCents: Math.abs(
+              item.movement.purchase?.estimatedTotalCents ?? item.movement.amountCents,
+            ),
+            installments: item.movement.purchase?.totalInstallments ?? null,
+            current: item.movement.split,
+          }}
+          onClose={() => setSplitting(false)}
+        />
+      )}
     </li>
   );
 }
@@ -186,6 +227,7 @@ export function BillPage() {
   const { cardId = '', month = '' } = useParams();
   const bill = useBill(cardId, month);
   const categories = useCategories();
+  const people = usePeople();
   const detail = bill.data;
 
   return (
@@ -240,6 +282,7 @@ export function BillPage() {
                   item={item}
                   purchase={detail.purchases.find((p) => p.key === item.purchaseKey)}
                   categories={categories.data ?? []}
+                  people={people.data ?? []}
                   month={month}
                 />
               ))}

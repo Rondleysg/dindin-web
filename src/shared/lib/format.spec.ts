@@ -1,4 +1,5 @@
 import {
+  centsToInput,
   formatMonth,
   formatShortMonth,
   daysUntil,
@@ -68,5 +69,15 @@ describe('meses', () => {
   it('formatShortMonth abrevia e só mostra o ano quando é outro', () => {
     expect(formatShortMonth('2026-12', '2026')).toBe('dez');
     expect(formatShortMonth('2027-01', '2026')).toBe('jan/27');
+  });
+});
+
+describe('centsToInput', () => {
+  it('volta para o formato que o campo aceita', () => {
+    expect(centsToInput(123456)).toBe('1234,56');
+    expect(centsToInput(5)).toBe('0,05');
+    expect(centsToInput(-1050)).toBe('-10,50');
+    expect(centsToInput(0)).toBe('');
+    expect(parseCents(centsToInput(123456))).toBe(123456);
   });
 });
