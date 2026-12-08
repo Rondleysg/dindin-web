@@ -14,7 +14,7 @@ import { Button } from '@shared/ui/button';
 import { type IAccount, type IConnection, type ISyncSummary } from './connections-api';
 import { useSyncConnection } from './use-connections';
 
-/** Avisa 30 dias antes de o consentimento do Open Finance vencer. */
+/** Avisa 30 dias antes de o consentimento do Open Finance vencer (a API manda o aviso). */
 export const CONSENT_WARNING_DAYS = 30;
 
 const STATUS_LABEL: Record<string, string> = {
@@ -159,7 +159,17 @@ export function ConnectionCard({ connection }: { readonly connection: IConnectio
           </p>
         )}
         {syncError && <Alert>{syncError}</Alert>}
-        {!syncError && connection.lastSyncError && <Alert>{connection.lastSyncError}</Alert>}
+        {connection.alerts.map((alert) => (
+          <Alert key={alert.kind} tone={alert.severity}>
+            {alert.message}
+          </Alert>
+        ))}
+        {!syncError &&
+          connection.lastSyncError &&
+          // O aviso de reautorização já diz o mesmo, com o que fazer.
+          !connection.alerts.some((alert) => alert.kind === 'REAUTHORIZE') && (
+            <Alert>{connection.lastSyncError}</Alert>
+          )}
       </div>
 
       {connection.accounts.length > 0 && (

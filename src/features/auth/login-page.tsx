@@ -10,6 +10,7 @@ import { Wordmark } from '@shared/ui/wordmark';
 import { loginFormSchema, type ILoginForm } from './login-schema';
 import { type ILoginRedirectState } from './route-guards';
 import { signIn } from './session';
+import { useSession } from './session-store';
 
 function describeLoginError(error: unknown): string {
   if (error instanceof ApiError) {
@@ -24,6 +25,8 @@ function describeLoginError(error: unknown): string {
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const session = useSession();
+  const accountDeleted = session.status === 'anonymous' && session.reason === 'account-deleted';
   const [submitError, setSubmitError] = useState<string | null>(null);
   const {
     register,
@@ -78,6 +81,14 @@ export function LoginPage() {
             <p className="text-ink-muted">que bom te ver de novo.</p>
           </div>
 
+          {accountDeleted && (
+            <p
+              role="status"
+              className="rounded-field border border-line bg-raised px-4 py-3 text-sm"
+            >
+              tudo foi apagado, aqui e na Pluggy. para usar de novo, crie a conta no servidor.
+            </p>
+          )}
           {submitError && <Alert>{submitError}</Alert>}
 
           <TextField

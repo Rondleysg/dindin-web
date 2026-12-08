@@ -66,6 +66,7 @@ A numeração das etapas é única para este repositório e a [dindin-api](https
 | 4 — Cartões e faturas          | ✅ Tela de Cartões (limite, fatura aberta e fechada) e Fatura (resumo, lançamentos, parcelas)           |
 | 5 — Pessoas e rateio           | ✅ Rateio no extrato e na fatura, telas de Pessoas e da pessoa, a receber, mensagem de cobrança         |
 | 6 — Assinaturas e o mês        | ✅ Tela de Recorrentes (assinaturas e receitas), resumo do mês no início, assinatura prevista na fatura |
+| 7 — Endurecimento e uso diário | ✅ Avisos das conexões no início e em Conexões, tela de Configurações (exportar, acessos, excluir tudo) |
 
 ### O que a etapa 0 entregou
 
@@ -74,6 +75,16 @@ A numeração das etapas é única para este repositório e a [dindin-api](https
   - erro sem corpo JSON, como um 502 de proxy;
   - API inacessível, com `status 0` e `NETWORK_ERROR`.
 - **A tela inicial** mostra o estado da API pelo `/health/ready`: no ar, banco fora (503) ou inacessível. É o teste ponta a ponta da fundação.
+
+### O que a etapa 7 entregou
+
+- **Avisos das conexões**, vindos da API (`alerts`): nova autorização pedida, consentimento vencido ou vencendo em até 30 dias, Pluggy sem atualizar e sync parado há mais de 48 h.
+  - Na tela inicial, um quadro lista o que cada banco precisa e leva às Conexões. Some quando está tudo em dia.
+  - Em Conexões, cada aviso aparece no card. Vermelho é o que já parou; laranja (`--color-warning`), o que vai parar.
+- **Configurações** (`/configuracoes`, no menu):
+  - **exportar**: baixa o JSON de tudo (`dindin-AAAA-MM-DD.json`);
+  - **acessos recentes**: entradas, senhas erradas, exportações e tentativas de exclusão, com data, navegador e IP. O que merece atenção fica em vermelho;
+  - **excluir tudo**: pede a senha e a frase `EXCLUIR TUDO`. Depois, a sessão acaba e a tela de entrar diz que tudo foi apagado. Se a Pluggy falhar, a tela diz que nada foi apagado.
 
 ### O que a etapa 6 entregou
 

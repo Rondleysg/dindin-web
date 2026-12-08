@@ -83,6 +83,57 @@ describe('ConnectionsPage', () => {
     expect(screen.getByText('precisa reconectar')).toBeInTheDocument();
   });
 
+  it('mostra os avisos da conexão, com o tom de cada um', async () => {
+    mockGetRequest('/connections', {
+      connections: [
+        connection({
+          alerts: [
+            {
+              kind: 'CONSENT_EXPIRING',
+              severity: 'warning',
+              message: 'O consentimento vence amanhã.',
+            },
+            { kind: 'STALE', severity: 'warning', message: 'Sem sincronizar há 3 dias.' },
+          ],
+        }),
+      ],
+    });
+
+    renderPage();
+
+    expect(await screen.findByText('O consentimento vence amanhã.')).toHaveAttribute(
+      'role',
+      'status',
+    );
+    expect(screen.getByText('Sem sincronizar há 3 dias.')).toHaveAttribute('role', 'status');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('com reautorização pendente, mostra o aviso no lugar do erro repetido do sync', async () => {
+    mockGetRequest('/connections', {
+      connections: [
+        connection({
+          status: 'LOGIN_ERROR',
+          lastSyncError: 'O banco pede uma nova autorização. Nada foi lido desta vez.',
+          alerts: [
+            {
+              kind: 'REAUTHORIZE',
+              severity: 'danger',
+              message: 'O consentimento venceu. Renove a autorização no Meu Pluggy.',
+            },
+          ],
+        }),
+      ],
+    });
+
+    renderPage();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'O consentimento venceu. Renove a autorização no Meu Pluggy.',
+    );
+    expect(screen.queryByText(/Nada foi lido desta vez/)).not.toBeInTheDocument();
+  });
+
   it('mostra o erro do último sync', async () => {
     mockGetRequest('/connections', {
       connections: [connection({ lastSyncError: 'Não foi possível falar com a Pluggy' })],

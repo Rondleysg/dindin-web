@@ -30,6 +30,8 @@
 
   --color-positive: #1f9d55;
   --color-negative: #d6453d;
+  /* Atenção: algo vai parar se nada for feito. Laranja, para não brigar com o amarelo da marca. */
+  --color-warning: #b45309;
 
   --radius-card: 1.75rem;
   --radius-field: 1rem;
@@ -46,6 +48,7 @@
     --color-focus: #ffd60a;
     --color-positive: #4ccf83;
     --color-negative: #ff6b61;
+    --color-warning: #f59e0b;
   }
 }
 

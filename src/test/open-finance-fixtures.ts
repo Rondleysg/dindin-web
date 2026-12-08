@@ -58,6 +58,7 @@ export function connection(overrides: Partial<IConnection> = {}): IConnection {
     lastSyncAt: '2026-12-07T17:00:00.000Z',
     lastSyncError: null,
     isSyncing: false,
+    alerts: [],
     accounts: [CHECKING, CARD],
     ...overrides,
   };
