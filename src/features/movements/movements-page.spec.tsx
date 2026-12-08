@@ -400,6 +400,27 @@ describe('MovementsPage', () => {
       );
     });
 
+    it('devolve ao automático em lote', async () => {
+      const a = movement({ description: 'UM' });
+      mockGetRequest('/movements', movementPage([a]));
+      mockPatchRequest('/movements/annotations', { updated: 1 });
+      const patch = vi.spyOn(api, 'patch');
+      const user = userEvent.setup();
+
+      renderPage();
+      await user.click(await screen.findByRole('checkbox', { name: 'Selecionar UM' }));
+      const bar = screen.getByRole('region', { name: 'Classificar selecionados' });
+      await user.selectOptions(within(bar).getByLabelText('Classificação'), 'automático');
+      await user.selectOptions(within(bar).getByLabelText('Categoria'), 'automático');
+      await user.click(within(bar).getByRole('button', { name: 'aplicar' }));
+
+      expect(patch).toHaveBeenCalledWith('/movements/annotations', {
+        ids: [a.id],
+        classification: 'AUTO',
+        categoryId: 'AUTO',
+      });
+    });
+
     it('seleciona todos os visíveis de uma vez', async () => {
       mockGetRequest('/movements', movementPage([movement(), movement(), movement()]));
       const user = userEvent.setup();

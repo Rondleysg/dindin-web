@@ -3,7 +3,11 @@ import { describeApiError } from '@shared/lib/describe-api-error';
 import { Alert } from '@shared/ui/alert';
 import { Button } from '@shared/ui/button';
 import { SelectField } from '@shared/ui/select-field';
-import { type ICategory, type IClassification } from '@features/classification/classification-api';
+import {
+  AUTO,
+  type ICategory,
+  type IClassification,
+} from '@features/classification/classification-api';
 import {
   CHOOSABLE_CLASSIFICATIONS,
   CLASSIFICATION_LABEL,
@@ -34,7 +38,9 @@ export function BulkBar({
       await annotate.mutateAsync({
         ids,
         input: {
-          ...(classification ? { classification: classification as IClassification } : {}),
+          ...(classification
+            ? { classification: classification as IClassification | typeof AUTO }
+            : {}),
           ...(category ? { categoryId: category === NONE ? null : category } : {}),
         },
       });
@@ -60,6 +66,7 @@ export function BulkBar({
           onChange={(event) => setClassification(event.target.value)}
           options={[
             { value: KEEP, label: 'manter' },
+            { value: AUTO, label: 'automático' },
             ...CHOOSABLE_CLASSIFICATIONS.map((value) => ({
               value,
               label: CLASSIFICATION_LABEL[value],
@@ -72,6 +79,7 @@ export function BulkBar({
           onChange={(event) => setCategory(event.target.value)}
           options={[
             { value: KEEP, label: 'manter' },
+            { value: AUTO, label: 'automático' },
             { value: NONE, label: 'sem categoria' },
             ...categories.filter((c) => !c.archived).map((c) => ({ value: c.id, label: c.name })),
           ]}
