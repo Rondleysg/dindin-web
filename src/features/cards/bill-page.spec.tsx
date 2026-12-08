@@ -134,6 +134,47 @@ describe('BillPage', () => {
     expect(screen.queryByRole('link', { name: /→/ })).not.toBeInTheDocument();
   });
 
+  it('mostra a assinatura prevista que ainda não foi cobrada', async () => {
+    mockGetRequest(
+      `${BILLS_PATH}/2027-02`,
+      billDetail({
+        bill: billSummary({
+          month: '2027-02',
+          state: 'FUTURE',
+          source: 'DERIVED',
+          totalCents: 5590,
+          itemsCents: 5590,
+          minimumCents: null,
+          paidCents: null,
+          payment: null,
+          movementCount: 0,
+          expectedCount: 1,
+        }),
+        previousMonth: '2027-01',
+        nextMonth: null,
+        items: [
+          {
+            kind: 'EXPECTED',
+            recurrenceId: 'rec-netflix',
+            description: 'Netflix',
+            date: '2027-01-20',
+            amountCents: -5590,
+          },
+        ],
+      }),
+    );
+
+    renderPage('2027-02');
+
+    const items = await screen.findByRole('list', { name: 'lançamentos da fatura' });
+    expect(within(items).getByText('Netflix')).toBeInTheDocument();
+    expect(within(items).getByText('assinatura prevista')).toBeInTheDocument();
+    expect(within(items).getByText('esperada em 20/01')).toBeInTheDocument();
+    expect(within(items).getByText(/^− R\$\s55,90$/)).toBeInTheDocument();
+    // A prevista não se rateia nem se classifica: ainda não é um lançamento.
+    expect(within(items).queryByRole('button', { name: /Ratear/ })).not.toBeInTheDocument();
+  });
+
   it('mostra o pagamento parcial, os encargos e a diferença para os lançamentos', async () => {
     mockGetRequest(
       `${BILLS_PATH}/2026-12`,

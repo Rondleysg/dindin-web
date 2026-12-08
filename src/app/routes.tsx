@@ -9,6 +9,7 @@ import { CardsPage } from '@features/cards/cards-page';
 import { BillPage } from '@features/cards/bill-page';
 import { PeoplePage } from '@features/people/people-page';
 import { PersonPage } from '@features/people/person-page';
+import { RecurrencesPage } from '@features/recurrences/recurrences-page';
 import { LoginPage } from '@features/auth/login-page';
 import { SessionGate } from '@features/auth/session-gate';
 import { ProtectedRoute, PublicOnlyRoute } from '@features/auth/route-guards';
@@ -35,6 +36,7 @@ export const routes: RouteObject[] = [
               { path: '/cartoes/:cardId/:month', element: <BillPage /> },
               { path: '/pessoas', element: <PeoplePage /> },
               { path: '/pessoas/:personId', element: <PersonPage /> },
+              { path: '/recorrentes', element: <RecurrencesPage /> },
               { path: '/categorias', element: <CategoriesPage /> },
               { path: '*', element: <NotFoundPage /> },
             ],

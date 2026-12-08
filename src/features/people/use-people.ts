@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { cardKeys } from '@features/cards/use-cards';
+import { dashboardKeys } from '@features/dashboard/use-dashboard';
 import { movementKeys } from '@features/movements/use-movements';
 import {
   createPerson,
@@ -59,6 +60,7 @@ export function useSplit() {
       queryClient.invalidateQueries({ queryKey: peopleKeys.all }),
       queryClient.invalidateQueries({ queryKey: movementKeys.all }),
       queryClient.invalidateQueries({ queryKey: cardKeys.all }),
+      queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
     ]);
   return useMutation({
     mutationFn: async ({

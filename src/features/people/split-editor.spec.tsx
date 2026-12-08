@@ -172,6 +172,38 @@ describe('rateio no extrato', () => {
     expect(remove).toHaveBeenCalledWith(`/movements/${target.id}/split`);
   });
 
+  it('o rateio padrão da assinatura avisa que salvar muda só o lançamento', async () => {
+    const target = movement({
+      description: 'NETFLIX.COM',
+      amountCents: -5590,
+      annotation: annotation({
+        classificationSource: 'RECURRENCE',
+        recurrenceId: 'rec-netflix',
+        recurrenceMonth: '2026-12',
+      }),
+      split: {
+        scope: 'RECURRENCE',
+        purchaseKey: null,
+        shares: [
+          { personId: ANA.id, amountCents: 2795 },
+          { personId: null, amountCents: 2795 },
+        ],
+      },
+    });
+    const user = userEvent.setup();
+
+    renderStatement([target]);
+    await screen.findByText('NETFLIX.COM');
+    expect(await within(rowOf('NETFLIX.COM')).findByText('rateado com Ana')).toBeInTheDocument();
+    expect(within(rowOf('NETFLIX.COM')).getByText('assinatura')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Ratear NETFLIX.COM' }));
+    const editor = screen.getByRole('region', { name: 'Ratear NETFLIX.COM' });
+    expect(within(editor).getByText(/rateio padrão da assinatura/)).toBeInTheDocument();
+    expect(within(editor).getByLabelText('Parte de Ana')).toHaveValue('27,95');
+    // Tirar o rateio padrão de um lançamento só não existe: muda-se na assinatura.
+    expect(within(editor).queryByRole('button', { name: 'tirar rateio' })).not.toBeInTheDocument();
+  });
+
   it('só gasto ou estorno se rateia; recebimento mostra de quem veio', async () => {
     renderStatement([
       movement({

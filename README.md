@@ -57,14 +57,15 @@ Aliases: `@app/*`, `@features/*`, `@shared/*`, `@mocks/*` e `@test/*`. Ao mudar 
 
 A numeração das etapas é única para este repositório e a [dindin-api](https://github.com/Rondleysg/dindin-api); a tabela completa está lá.
 
-| Etapa                          | Entrega                                                                                               |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| 0 — Fundação                   | ✅ Toolchain, env com Zod, cliente de API com `ApiError`, layout, msw com os helpers, CI              |
-| 1 — Login                      | ✅ Tela de login, sessão em memória com refresh por cookie, rotas protegidas, sair                    |
-| 2 — Conexões, contas e extrato | ✅ Tela de Conexões (colar o itemId, contas, consentimento, sincronizar) e Extrato unificado          |
-| 3 — Classificação e categorias | ✅ Classificação e categoria no extrato, fila "a revisar", lote, regras, contas e lançamentos manuais |
-| 4 — Cartões e faturas          | ✅ Tela de Cartões (limite, fatura aberta e fechada) e Fatura (resumo, lançamentos, parcelas)         |
-| 5 — Pessoas e rateio           | ✅ Rateio no extrato e na fatura, telas de Pessoas e da pessoa, a receber, mensagem de cobrança       |
+| Etapa                          | Entrega                                                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| 0 — Fundação                   | ✅ Toolchain, env com Zod, cliente de API com `ApiError`, layout, msw com os helpers, CI                |
+| 1 — Login                      | ✅ Tela de login, sessão em memória com refresh por cookie, rotas protegidas, sair                      |
+| 2 — Conexões, contas e extrato | ✅ Tela de Conexões (colar o itemId, contas, consentimento, sincronizar) e Extrato unificado            |
+| 3 — Classificação e categorias | ✅ Classificação e categoria no extrato, fila "a revisar", lote, regras, contas e lançamentos manuais   |
+| 4 — Cartões e faturas          | ✅ Tela de Cartões (limite, fatura aberta e fechada) e Fatura (resumo, lançamentos, parcelas)           |
+| 5 — Pessoas e rateio           | ✅ Rateio no extrato e na fatura, telas de Pessoas e da pessoa, a receber, mensagem de cobrança         |
+| 6 — Assinaturas e o mês        | ✅ Tela de Recorrentes (assinaturas e receitas), resumo do mês no início, assinatura prevista na fatura |
 
 ### O que a etapa 0 entregou
 
@@ -73,6 +74,20 @@ A numeração das etapas é única para este repositório e a [dindin-api](https
   - erro sem corpo JSON, como um 502 de proxy;
   - API inacessível, com `status 0` e `NETWORK_ERROR`.
 - **A tela inicial** mostra o estado da API pelo `/health/ready`: no ar, banco fora (503) ou inacessível. É o teste ponta a ponta da fundação.
+
+### O que a etapa 6 entregou
+
+- **Recorrentes** (`/recorrentes`): duas abas, assinaturas e receitas. Cada uma mostra o valor, o dia, a conta ou o cartão, a categoria, o que aconteceu no mês ("cobrada em", "prevista para", "atrasada", "não veio") e uma faixa dos últimos meses. O cadastro pede o trecho da descrição que reconhece a cobrança, a tolerância no valor, a categoria (só as do tipo certo), os meses de início e fim e, na assinatura, o rateio padrão de cada cobrança. Editar e excluir mudam o extrato na hora, porque a API reclassifica.
+- **Resumo do mês**, na tela inicial, com setas para trocar de mês (`?mes=AAAA-MM`). Cada número diz em que data foi contado:
+  - sobra realizada × projetada;
+  - receita, recebida e ainda esperada, pela data em que o dinheiro entrou;
+  - meu gasto (total, a parte dos outros, o meu), pela data do lançamento;
+  - faturas que vencem no mês, com o que falta pagar e o link para cada uma;
+  - gastos fora do cartão;
+  - pessoas: o que vence no mês, o que entrou e o que falta, mais o total de todos os meses;
+  - gasto por categoria e as recorrentes do mês.
+- **Fatura**: a assinatura que ainda não foi cobrada aparece como "assinatura prevista", com o dia esperado.
+- **Extrato**: o lançamento reconhecido ganha o selo "assinatura" ou "receita recorrente". O rateio que vem da assinatura avisa que salvar ali muda só aquele lançamento.
 
 ### O que a etapa 5 entregou
 

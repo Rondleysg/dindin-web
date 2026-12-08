@@ -39,6 +39,7 @@ export function SplitEditor({
   const people = usePeople();
   const split = useSplit();
   const currentShares = target.current?.shares ?? [];
+  const fromRecurrence = target.current?.scope === 'RECURRENCE';
   const initialAmounts = new Map(
     currentShares
       .filter((share) => share.personId !== null)
@@ -118,6 +119,8 @@ export function SplitEditor({
         {target.installments
           ? `rateio da compra inteira: ${target.installments} parcelas, total estimado ${formatCents(target.totalCents)}. vale para todas as parcelas, inclusive as que ainda vão cair.`
           : `rateio de ${formatCents(target.totalCents)}.`}
+        {fromRecurrence &&
+          ' este é o rateio padrão da assinatura. salvar aqui muda só este lançamento; para todos, edite a assinatura.'}
       </p>
       {error && <Alert>{error}</Alert>}
       {people.isSuccess && choosable.length === 0 && (
@@ -206,7 +209,7 @@ export function SplitEditor({
         <Button variant="ghost" className="h-10" onClick={onClose}>
           cancelar
         </Button>
-        {target.current && (
+        {target.current && !fromRecurrence && (
           <Button
             variant="ghost"
             className="ml-auto h-10 text-negative"

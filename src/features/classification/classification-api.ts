@@ -10,7 +10,7 @@ export type IClassification =
   | 'UNCLASSIFIED'
   | 'IGNORED';
 
-export type IAnnotationSource = 'DEFAULT' | 'DETECTION' | 'RULE' | 'MANUAL';
+export type IAnnotationSource = 'DEFAULT' | 'DETECTION' | 'RULE' | 'RECURRENCE' | 'MANUAL';
 
 export interface IAnnotation {
   readonly classification: IClassification;
@@ -23,6 +23,9 @@ export interface IAnnotation {
   /** Num recebimento de pessoa, quem pagou. */
   readonly personId: string | null;
   readonly personSource: IAnnotationSource | null;
+  /** A assinatura ou receita recorrente de que ele é a ocorrência. */
+  readonly recurrenceId: string | null;
+  readonly recurrenceMonth: string | null;
   readonly needsReview: boolean;
 }
 
