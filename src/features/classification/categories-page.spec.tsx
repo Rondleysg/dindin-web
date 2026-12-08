@@ -19,6 +19,7 @@ function renderPage() {
 describe('CategoriesPage', () => {
   beforeEach(() => {
     mockSignedIn();
+    mockGetRequest('/people', { people: [] });
     mockGetRequest('/categories', {
       categories: [...CATEGORIES, { ...FOOD, id: 'old', name: 'Antiga', archived: true }],
     });

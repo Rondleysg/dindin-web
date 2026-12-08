@@ -6,6 +6,7 @@ import { SelectField } from '@shared/ui/select-field';
 import { TextField } from '@shared/ui/text-field';
 import { type IMovement } from '@features/movements/movements-api';
 import { useDeleteMovement } from '@features/movements/use-movements';
+import { usePeople } from '@features/people/use-people';
 import {
   AUTO,
   type IAnnotateInput,
@@ -71,6 +72,10 @@ export function AnnotationEditor({
     suggestion || !movement.counterpartyName ? 'DESCRIPTION' : 'COUNTERPARTY',
   );
   const [ruleText, setRuleText] = useState(suggestion || (movement.counterpartyName ?? ''));
+  const [person, setPerson] = useState(
+    movement.annotation.personSource === 'MANUAL' ? (movement.annotation.personId ?? AUTO) : AUTO,
+  );
+  const people = usePeople();
   const [error, setError] = useState<string | null>(null);
   const annotate = useAnnotateMovement();
   const remove = useDeleteMovement();
@@ -86,17 +91,33 @@ export function AnnotationEditor({
       ? 'automático'
       : `automático · ${autoCategory.name}`;
 
+  // A pessoa só aparece num recebimento: o escolhido, ou o automático que já é recebimento.
+  const effective = classification === AUTO ? annotation.classification : classification;
+  const isRepayment = effective === 'PERSON_REPAYMENT';
+  const personChosen = isRepayment && person !== AUTO;
+  const autoPerson = people.data?.find((p) => p.id === annotation.personId);
+  const personOptions = (people.data ?? []).filter((p) => !p.archived || p.id === person);
+
   const onSubmit = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
     setError(null);
     const input: IAnnotateInput = {
-      ...(classification
-        ? { classification: classification as IClassification | typeof AUTO }
-        : {}),
+      ...(personChosen
+        ? { classification: 'PERSON_REPAYMENT', personId: person }
+        : classification
+          ? { classification: classification as IClassification | typeof AUTO }
+          : {}),
       categoryId: category === NONE ? null : category,
+      // Voltar a pessoa ao automático desfaz a escolha manual.
+      ...(!personChosen && annotation.personSource === 'MANUAL' ? { personId: AUTO } : {}),
       ...(ruleOn ? { rule: { field: ruleField, contains: ruleText } } : {}),
     };
-    if (ruleOn && (!classification || classification === AUTO) && category === AUTO) {
+    if (
+      ruleOn &&
+      !personChosen &&
+      (!classification || classification === AUTO) &&
+      category === AUTO
+    ) {
       setError('Para criar a regra, escolha a classificação ou a categoria.');
       return;
     }
@@ -149,6 +170,23 @@ export function AnnotationEditor({
           ]}
         />
       </div>
+      {isRepayment && (
+        <SelectField
+          label="Quem pagou"
+          value={person}
+          onChange={(event) => setPerson(event.target.value)}
+          options={[
+            {
+              value: AUTO,
+              label:
+                annotation.personSource !== 'MANUAL' && autoPerson
+                  ? `automático · ${autoPerson.name}`
+                  : 'automático',
+            },
+            ...personOptions.map((p) => ({ value: p.id, label: p.name })),
+          ]}
+        />
+      )}
 
       <div className="space-y-3">
         <label className="flex items-center gap-2 text-sm font-medium">

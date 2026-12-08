@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { clsx } from 'clsx';
 import { formatSignedCents } from '@shared/lib/format';
 import { Badge } from '@shared/ui/badge';
@@ -6,6 +7,10 @@ import { AnnotationChips } from '@features/classification/annotation-chips';
 import { AnnotationEditor } from '@features/classification/annotation-editor';
 import { type ICategory } from '@features/classification/classification-api';
 import { NEUTRAL_CLASSIFICATIONS } from '@features/classification/classification-labels';
+import { PeopleBadges } from '@features/people/people-badges';
+import { isSplittable } from '@features/people/people-labels';
+import { SplitEditor } from '@features/people/split-editor';
+import { usePeople } from '@features/people/use-people';
 import { type IMovement, type IMovementMethod } from './movements-api';
 
 const METHOD_LABEL: Record<IMovementMethod, string | null> = {
@@ -44,6 +49,8 @@ export function MovementRow({
   editing,
   onToggleEditing,
 }: IMovementRowProps) {
+  const [splitting, setSplitting] = useState(false);
+  const people = usePeople();
   // Parcelas que o banco já lançou para os próximos meses: ainda não aconteceram.
   const isFuture = movement.date > today;
   const isNeutral = NEUTRAL_CLASSIFICATIONS.has(movement.annotation.classification);
@@ -72,18 +79,36 @@ export function MovementRow({
             {movement.isManual && <Badge>manual</Badge>}
           </p>
           <p className="truncate text-sm text-ink-muted">{details.join(' · ')}</p>
-          <button
-            type="button"
-            aria-expanded={editing}
-            aria-label={`Classificar ${movement.description}`}
-            onClick={onToggleEditing}
-            className="mt-2 -ml-1 rounded-full p-1 transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:outline-focus"
-          >
-            <AnnotationChips
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              aria-expanded={editing}
+              aria-label={`Classificar ${movement.description}`}
+              onClick={onToggleEditing}
+              className="-ml-1 rounded-full p-1 transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:outline-focus"
+            >
+              <AnnotationChips
+                annotation={movement.annotation}
+                category={categories.find((c) => c.id === movement.annotation.categoryId)}
+              />
+            </button>
+            <PeopleBadges
               annotation={movement.annotation}
-              category={categories.find((c) => c.id === movement.annotation.categoryId)}
+              split={movement.split}
+              people={people.data ?? []}
             />
-          </button>
+            {isSplittable(movement.annotation) && (
+              <button
+                type="button"
+                aria-expanded={splitting}
+                aria-label={`Ratear ${movement.description}`}
+                onClick={() => setSplitting(!splitting)}
+                className="rounded-full px-2 py-0.5 text-xs font-semibold text-ink-muted underline decoration-dotted underline-offset-4 hover:text-ink"
+              >
+                ratear
+              </button>
+            )}
+          </div>
         </div>
         <p
           className={clsx(
@@ -96,6 +121,18 @@ export function MovementRow({
       </div>
       {editing && (
         <AnnotationEditor movement={movement} categories={categories} onClose={onToggleEditing} />
+      )}
+      {splitting && (
+        <SplitEditor
+          target={{
+            movementId: movement.id,
+            description: movement.description,
+            totalCents: Math.abs(movement.purchase?.estimatedTotalCents ?? movement.amountCents),
+            installments: movement.purchase?.totalInstallments ?? null,
+            current: movement.split,
+          }}
+          onClose={() => setSplitting(false)}
+        />
       )}
     </li>
   );

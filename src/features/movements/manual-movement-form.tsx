@@ -10,6 +10,7 @@ import { SelectField } from '@shared/ui/select-field';
 import { TextField } from '@shared/ui/text-field';
 import { accountLabel, type IAccountListItem } from '@features/accounts/accounts-api';
 import { type ICategory } from '@features/classification/classification-api';
+import { usePeople } from '@features/people/use-people';
 import { useCreateManualMovement } from './use-movements';
 
 const schema = z.object({
@@ -19,6 +20,7 @@ const schema = z.object({
   amount: z.string().refine((value) => parseCents(value) !== null, 'Use um valor como 12,50'),
   description: z.string().trim().min(1, 'Descreva o lançamento').max(120),
   categoryId: z.string(),
+  personId: z.string(),
 });
 type IManualMovementForm = z.infer<typeof schema>;
 
@@ -34,9 +36,11 @@ export function ManualMovementForm({
 }) {
   const create = useCreateManualMovement();
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const people = usePeople();
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm<IManualMovementForm>({
     resolver: zodResolver(schema),
@@ -47,8 +51,11 @@ export function ManualMovementForm({
       amount: '',
       description: '',
       categoryId: '',
+      personId: '',
     },
   });
+  const isInflow = watch('direction') === 'IN';
+  const activePeople = (people.data ?? []).filter((person) => !person.archived);
 
   const onSubmit = handleSubmit(async (values) => {
     setSubmitError(null);
@@ -60,6 +67,7 @@ export function ManualMovementForm({
         amountCents: values.direction === 'OUT' ? -cents : cents,
         description: values.description,
         ...(values.categoryId ? { categoryId: values.categoryId } : {}),
+        ...(values.direction === 'IN' && values.personId ? { personId: values.personId } : {}),
       });
       onClose();
     } catch (error) {
@@ -110,6 +118,16 @@ export function ManualMovementForm({
           ]}
           {...register('categoryId')}
         />
+        {isInflow && activePeople.length > 0 && (
+          <SelectField
+            label="Quem pagou"
+            options={[
+              { value: '', label: 'ninguém: não é devolução' },
+              ...activePeople.map((person) => ({ value: person.id, label: person.name })),
+            ]}
+            {...register('personId')}
+          />
+        )}
       </div>
       <div className="flex gap-2">
         <Button type="submit" variant="dark" loading={create.isPending}>

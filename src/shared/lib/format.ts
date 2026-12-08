@@ -135,3 +135,10 @@ export function parseCents(input: string): number | null {
   const cents = Number(integer) * 100 + Number(fraction);
   return Number.isSafeInteger(cents) && cents > 0 ? cents : null;
 }
+
+/** Centavos para editar num campo: `123456` → `1234,56`; zero → vazio. O inverso de `parseCents`. */
+export function centsToInput(cents: number): string {
+  if (cents === 0) return '';
+  const absolute = Math.abs(cents);
+  return `${cents < 0 ? '-' : ''}${Math.floor(absolute / 100)},${String(absolute % 100).padStart(2, '0')}`;
+}

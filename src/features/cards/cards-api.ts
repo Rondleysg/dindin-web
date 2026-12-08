@@ -1,5 +1,6 @@
 import { api } from '@shared/lib/api-client';
 import { type IMovement } from '@features/movements/movements-api';
+import { type ISplit } from '@features/people/people-api';
 
 export type IBillState = 'CLOSED' | 'OPEN' | 'FUTURE';
 export type IBillPayment = 'PAID' | 'PARTIAL' | 'UNPAID' | 'OVERDUE';
@@ -62,6 +63,8 @@ export interface IPurchase {
     readonly kind: 'REAL' | 'PROJECTED';
     readonly movementId: string | null;
   }[];
+  /** O rateio da compra, que vale para todas as parcelas. */
+  readonly split: ISplit | null;
 }
 
 export interface IBillDetail {

@@ -1,9 +1,10 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { mockGetRequest } from '@mocks/server';
+import { mockGetRequest, mockPutRequest } from '@mocks/server';
 import { renderWithProviders } from '@test/render-with-providers';
 import { mockSignedIn } from '@test/auth-fixtures';
 import {
+  ANA,
   CARD,
   CATEGORIES,
   OPEN_BILL,
@@ -13,6 +14,7 @@ import {
   card,
 } from '@test/open-finance-fixtures';
 import { routes } from '@app/routes';
+import { api } from '@shared/lib/api-client';
 
 const BILLS_PATH = `/cards/${CARD.id}/bills`;
 
@@ -23,6 +25,7 @@ function renderPage(month = '2027-01') {
 describe('BillPage', () => {
   beforeEach(() => {
     mockSignedIn();
+    mockGetRequest('/people', { people: [] });
     mockGetRequest('/categories', { categories: CATEGORIES });
     mockGetRequest(BILLS_PATH, { card: card(), bills: [OPEN_BILL, billSummary()] });
   });
@@ -179,5 +182,31 @@ describe('BillPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Não foi possível carregar esta fatura.',
     );
+  });
+
+  it('rateia a compra inteira a partir de uma parcela da fatura', async () => {
+    mockGetRequest('/people', { people: [ANA] });
+    mockGetRequest(`${BILLS_PATH}/2027-01`, billDetail());
+    mockPutRequest('/movements/mov-tv-2/split', {
+      split: { scope: 'PURCHASE', purchaseKey: TV_PURCHASE.key, shares: [] },
+    });
+    const put = vi.spyOn(api, 'put');
+    const user = userEvent.setup();
+
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Ratear LOJA DE TV' }));
+    const editor = screen.getByRole('region', { name: 'Ratear LOJA DE TV' });
+    expect(within(editor).getByText(/total estimado R\$\s450,00/)).toBeInTheDocument();
+    await user.click(within(editor).getByRole('checkbox', { name: 'Ana' }));
+    await user.click(within(editor).getByRole('button', { name: 'dividir igual' }));
+    await user.click(within(editor).getByRole('button', { name: 'salvar rateio' }));
+
+    expect(put).toHaveBeenCalledWith('/movements/mov-tv-2/split', {
+      shares: [
+        { personId: ANA.id, amountCents: 22500 },
+        { personId: null, amountCents: 22500 },
+      ],
+    });
+    put.mockRestore();
   });
 });

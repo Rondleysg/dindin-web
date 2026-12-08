@@ -3,6 +3,7 @@ import {
   type IAnnotation,
   type IClassification,
 } from '@features/classification/classification-api';
+import { type ISplit } from '@features/people/people-api';
 
 export type IMovementMethod =
   | 'PIX'
@@ -34,6 +35,14 @@ export interface IMovement {
   /** Digitado por mim, numa conta manual. */
   readonly isManual: boolean;
   readonly annotation: IAnnotation;
+  /** O rateio que vale: o do movimento, ou o da compra de que ele é parcela. */
+  readonly split: ISplit | null;
+  /** A compra de que ele é parcela: o rateio soma o total estimado dela. */
+  readonly purchase: {
+    readonly key: string;
+    readonly totalInstallments: number;
+    readonly estimatedTotalCents: number;
+  } | null;
 }
 
 export interface IMovementPage {
@@ -73,6 +82,8 @@ export interface INewManualMovement {
   readonly amountCents: number;
   readonly description: string;
   readonly categoryId?: string;
+  /** Recebimento em dinheiro: de quem. */
+  readonly personId?: string;
 }
 
 export async function createManualMovement(input: INewManualMovement): Promise<IMovement> {

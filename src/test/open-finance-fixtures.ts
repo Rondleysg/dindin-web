@@ -1,3 +1,4 @@
+import { type IBalance, type IPerson } from '@features/people/people-api';
 import { type IConnection } from '@features/connections/connections-api';
 import { type IMovement, type IMovementPage } from '@features/movements/movements-api';
 import { type IAccountListItem } from '@features/accounts/accounts-api';
@@ -76,6 +77,8 @@ export function movement(overrides: Partial<IMovement> = {}): IMovement {
     billId: null,
     isManual: false,
     annotation: annotation(),
+    split: null,
+    purchase: null,
     ...overrides,
   };
 }
@@ -88,6 +91,8 @@ export function annotation(overrides: Partial<IAnnotation> = {}): IAnnotation {
     categorySource: null,
     ruleId: null,
     linkedMovementId: null,
+    personId: null,
+    personSource: null,
     needsReview: false,
     ...overrides,
   };
@@ -143,6 +148,7 @@ export function rule(overrides: Partial<IRule> = {}): IRule {
     direction: 'OUT',
     classification: null,
     categoryId: FOOD.id,
+    personId: null,
     createdAt: '2026-12-08T10:00:00.000Z',
     ...overrides,
   };
@@ -218,6 +224,7 @@ export const TV_PURCHASE: IPurchase = {
     { number: 2, month: '2027-01', amountCents: -15000, kind: 'REAL', movementId: 'mov-tv-2' },
     { number: 3, month: '2027-02', amountCents: -15000, kind: 'PROJECTED', movementId: null },
   ],
+  split: null,
 };
 
 export function billDetail(overrides: Partial<IBillDetail> = {}): IBillDetail {
@@ -237,6 +244,7 @@ export function billDetail(overrides: Partial<IBillDetail> = {}): IBillDetail {
           amountCents: -15000,
           description: 'LOJA DE TV',
           installment: { number: 2, total: 3 },
+          purchase: { key: TV_PURCHASE.key, totalInstallments: 3, estimatedTotalCents: -45000 },
         }),
       },
       {
@@ -256,3 +264,29 @@ export function billDetail(overrides: Partial<IBillDetail> = {}): IBillDetail {
     ...overrides,
   };
 }
+
+export function balance(overrides: Partial<IBalance> = {}): IBalance {
+  return {
+    openingCents: 0,
+    dueCents: 0,
+    upcomingCents: 0,
+    paidCents: 0,
+    overdueCents: 0,
+    outstandingCents: 0,
+    ...overrides,
+  };
+}
+
+export function person(overrides: Partial<IPerson> = {}): IPerson {
+  return {
+    id: 'p-ana',
+    name: 'Ana',
+    openingBalanceCents: 0,
+    archived: false,
+    balance: balance(),
+    ...overrides,
+  };
+}
+
+export const ANA = person();
+export const BIA = person({ id: 'p-bia', name: 'Bia' });
