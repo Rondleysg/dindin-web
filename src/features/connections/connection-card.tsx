@@ -133,7 +133,7 @@ export function ConnectionCard({ connection }: { readonly connection: IConnectio
             <Badge tone={connection.status === 'LOGIN_ERROR' ? 'negative' : 'positive'}>
               {status}
             </Badge>
-            {connection.isSandbox && <Badge>sandbox</Badge>}
+            {connection.isSandbox && <Badge>teste</Badge>}
             {connection.isOpenFinance && <Badge>open finance</Badge>}
             <ConsentBadge connection={connection} />
           </div>
@@ -148,7 +148,7 @@ export function ConnectionCard({ connection }: { readonly connection: IConnectio
           ? `última sincronização: ${formatDateTime(connection.lastSyncAt)}`
           : 'ainda não sincronizada'}
         {connection.providerUpdatedAt &&
-          ` · banco lido pela Pluggy em ${formatDateTime(connection.providerUpdatedAt)}`}
+          ` · dados do banco de ${formatDateTime(connection.providerUpdatedAt)}`}
       </p>
 
       <div className="mt-3 space-y-3" aria-live="polite">

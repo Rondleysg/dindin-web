@@ -7,7 +7,8 @@ import { ApiError, NETWORK_ERROR_CODE } from './api-client';
  */
 export function describeApiError(error: unknown, fallback: string): string {
   if (!(error instanceof ApiError)) return fallback;
-  if (error.code === NETWORK_ERROR_CODE) return 'Não foi possível falar com a API. Tente de novo.';
+  if (error.code === NETWORK_ERROR_CODE)
+    return 'Não foi possível conectar ao Dindin. Tente de novo em instantes.';
   if (error.status === 422 && Array.isArray(error.details)) {
     const first: unknown = error.details[0];
     if (first && typeof first === 'object' && 'message' in first) {

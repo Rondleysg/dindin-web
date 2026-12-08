@@ -1,20 +1,20 @@
-import { clsx } from 'clsx';
 import { Link } from 'react-router';
 import { useSession } from '@features/auth/session-store';
 import { MonthSummary } from '@features/dashboard/month-summary';
 import { ConnectionAlertsBanner } from '@features/connections/connection-alerts-banner';
+import { Alert } from '@shared/ui/alert';
 import { useApiStatus, type ApiStatus } from './use-api-status';
 
-const STATUS_COPY: Record<ApiStatus, { label: string; tone: 'muted' | 'ok' | 'bad' }> = {
-  checking: { label: 'Verificando a API…', tone: 'muted' },
-  ready: { label: 'API e banco no ar', tone: 'ok' },
-  'database-down': { label: 'API no ar, mas o banco está fora', tone: 'bad' },
-  unreachable: { label: 'Não foi possível falar com a API', tone: 'bad' },
+/** Só aparece quando algo está errado: com tudo funcionando, não há o que dizer. */
+const PROBLEM_COPY: Partial<Record<ApiStatus, string>> = {
+  'database-down':
+    'O Dindin está com dificuldade para acessar os seus dados agora. Tente de novo em instantes.',
+  unreachable: 'Não foi possível conectar ao Dindin. Tente de novo em instantes.',
 };
 
 export function HomePage() {
   const session = useSession();
-  const status = STATUS_COPY[useApiStatus()];
+  const problem = PROBLEM_COPY[useApiStatus()];
   const firstName = session.status === 'authenticated' ? session.user.name.split(' ')[0] : null;
 
   return (
@@ -47,26 +47,7 @@ export function HomePage() {
           </Link>
         </div>
       </div>
-      <p
-        role="status"
-        className={clsx(
-          'inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm',
-          status.tone === 'ok' && 'text-positive',
-          status.tone === 'bad' && 'text-negative',
-          status.tone === 'muted' && 'text-ink-muted',
-        )}
-      >
-        <span
-          aria-hidden
-          className={clsx(
-            'size-2 rounded-full',
-            status.tone === 'ok' && 'bg-positive',
-            status.tone === 'bad' && 'bg-negative',
-            status.tone === 'muted' && 'bg-ink-muted',
-          )}
-        />
-        {status.label}
-      </p>
+      {problem && <Alert>{problem}</Alert>}
       <ConnectionAlertsBanner />
       <MonthSummary />
     </section>

@@ -50,6 +50,7 @@ describe('SettingsPage', () => {
           event({ type: 'LOGIN_FAILED', ip: '10.0.0.9' }),
           event({ type: 'DATA_EXPORTED' }),
           event({ type: 'LOGIN_SUCCEEDED', userAgent: null, ip: null }),
+          event({ type: 'LOGIN_SUCCEEDED', ip: '::1' }),
         ],
       });
 
@@ -57,7 +58,7 @@ describe('SettingsPage', () => {
 
       const list = await screen.findByRole('list', { name: 'Acessos' });
       const items = within(list).getAllByRole('listitem');
-      expect(items).toHaveLength(3);
+      expect(items).toHaveLength(4);
       expect(items[0]).toHaveTextContent('senha errada');
       expect(items[0]).toHaveTextContent('Chrome no Linux · 10.0.0.9');
       expect(within(items[0] as HTMLElement).getByText('senha errada')).toHaveClass(
@@ -65,6 +66,7 @@ describe('SettingsPage', () => {
       );
       expect(items[1]).toHaveTextContent('exportou os dados');
       expect(items[2]).toHaveTextContent('navegador desconhecido');
+      expect(items[3]).toHaveTextContent('Chrome no Linux · neste computador');
     });
 
     it('diz quando ainda não há registro', async () => {
@@ -74,7 +76,7 @@ describe('SettingsPage', () => {
   });
 
   describe('exportar', () => {
-    it('baixa o JSON com a data no nome e relê os acessos', async () => {
+    it('baixa os dados com a data no nome e relê os acessos', async () => {
       const createObjectURL = vi.fn(() => 'blob:dindin');
       const revokeObjectURL = vi.fn();
       Object.assign(URL, { createObjectURL, revokeObjectURL });
@@ -85,7 +87,7 @@ describe('SettingsPage', () => {
       renderPage();
       await screen.findByText('nenhum registro ainda.');
       mockGetRequest('/audit', { events: [event({ type: 'DATA_EXPORTED' })] });
-      await userEvent.click(screen.getByRole('button', { name: 'baixar o JSON' }));
+      await userEvent.click(screen.getByRole('button', { name: 'baixar meus dados' }));
 
       expect(await screen.findByText('Arquivo baixado.')).toBeInTheDocument();
       expect(click).toHaveBeenCalledTimes(1);
@@ -100,7 +102,7 @@ describe('SettingsPage', () => {
       mockGetRequest('/export', { code: 'INTERNAL_ERROR', message: 'x' }, 500);
 
       renderPage();
-      await userEvent.click(await screen.findByRole('button', { name: 'baixar o JSON' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'baixar meus dados' }));
 
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'Não foi possível exportar. Tente de novo.',
@@ -171,7 +173,9 @@ describe('SettingsPage', () => {
 
       await userEvent.click(within(form).getByRole('button', { name: 'excluir tudo para sempre' }));
 
-      expect(await screen.findByText(/tudo foi apagado, aqui e na Pluggy/)).toBeInTheDocument();
+      expect(
+        await screen.findByText(/tudo foi apagado: os seus dados e as conexões com os bancos/),
+      ).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'entrar' })).toBeInTheDocument();
       expect(remove).toHaveBeenCalledWith('/account', {
         password: 'minha-senha',

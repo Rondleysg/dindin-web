@@ -25,28 +25,37 @@ describe('HomePage', () => {
     expect(await screen.findByRole('heading', { name: 'oi, dona.' })).toBeInTheDocument();
   });
 
-  it('mostra que API e banco estão no ar', async () => {
+  it('com tudo funcionando, não mostra aviso nenhum', async () => {
     mockGetRequest('/health/ready', { status: 'ok', checks: { database: 'up' } });
+    const get = vi.spyOn(api, 'get');
 
     renderWithProviders(routes);
+    await screen.findByRole('heading', { name: 'oi, dona.' });
+    await act(async () => {
+      await vi.waitFor(() => expect(get).toHaveBeenCalledWith('/health/ready'));
+    });
 
-    expect(await screen.findByText('API e banco no ar')).toHaveAttribute('role', 'status');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('distingue o banco fora (503) da API inacessível', async () => {
+  it('avisa, sem termo técnico, quando os dados não estão acessíveis (503)', async () => {
     mockGetRequest('/health/ready', { status: 'unavailable', checks: { database: 'down' } }, 503);
 
     renderWithProviders(routes);
 
-    expect(await screen.findByText('API no ar, mas o banco está fora')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'O Dindin está com dificuldade para acessar os seus dados agora.',
+    );
   });
 
-  it('avisa quando a API não responde', async () => {
+  it('avisa quando o Dindin não responde', async () => {
     mockNetworkError('get', '/health/ready');
 
     renderWithProviders(routes);
 
-    expect(await screen.findByText('Não foi possível falar com a API')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível conectar ao Dindin.',
+    );
   });
 
   it('mostra a página de não encontrado para rota desconhecida', async () => {

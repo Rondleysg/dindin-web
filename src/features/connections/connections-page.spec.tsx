@@ -16,7 +16,7 @@ function renderPage() {
 
 async function connectItem(itemId: string) {
   const user = userEvent.setup();
-  await user.type(await screen.findByLabelText('itemId da Pluggy'), itemId);
+  await user.type(await screen.findByLabelText('Código da conexão'), itemId);
   await user.click(screen.getByRole('button', { name: 'conectar' }));
 }
 
@@ -36,7 +36,7 @@ describe('ConnectionsPage', () => {
 
     const card = await screen.findByRole('article', { name: 'Pluggy Bank' });
     expect(within(card).getByText('atualizada')).toBeInTheDocument();
-    expect(within(card).getByText('sandbox')).toBeInTheDocument();
+    expect(within(card).getByText('teste')).toBeInTheDocument();
     expect(within(card).getByText('GOLD Conta Corrente')).toBeInTheDocument();
     expect(within(card).getByText('R$ 86.727,60')).toBeInTheDocument();
     expect(within(card).getByText('cartão •••• 9437 · vence 12/12')).toBeInTheDocument();
@@ -44,12 +44,12 @@ describe('ConnectionsPage', () => {
     expect(within(card).getByText('disponível R$ 297.987,60')).toBeInTheDocument();
   });
 
-  it('sem conexões, convida a colar o primeiro itemId', async () => {
+  it('sem conexões, convida a conectar o primeiro banco', async () => {
     mockGetRequest('/connections', { connections: [] });
 
     renderPage();
 
-    expect(await screen.findByText(/nenhuma conexão ainda/)).toBeInTheDocument();
+    expect(await screen.findByText(/nenhum banco conectado ainda/)).toBeInTheDocument();
   });
 
   it('mostra até quando vale o consentimento', async () => {
@@ -165,38 +165,38 @@ describe('ConnectionsPage', () => {
     const post = vi.spyOn(api, 'post');
 
     renderPage();
-    await screen.findByText(/nenhuma conexão ainda/);
+    await screen.findByText(/nenhum banco conectado ainda/);
     mockGetRequest('/connections', { connections: [connection({ itemId: ITEM_ID })] });
     await connectItem(`  ${ITEM_ID} `);
 
     expect(await screen.findByRole('article', { name: 'Pluggy Bank' })).toBeInTheDocument();
     expect(post).toHaveBeenCalledWith('/connections', { itemId: ITEM_ID });
-    expect(screen.getByLabelText('itemId da Pluggy')).toHaveValue('');
+    expect(screen.getByLabelText('Código da conexão')).toHaveValue('');
   });
 
-  it('recusa o que não é UUID sem chamar a API', async () => {
+  it('recusa um código mal copiado sem chamar a API', async () => {
     mockGetRequest('/connections', { connections: [] });
     const post = vi.spyOn(api, 'post');
 
     renderPage();
     await connectItem('nao-e-uuid');
 
-    expect(await screen.findByText(/O itemId é um UUID/)).toBeInTheDocument();
+    expect(await screen.findByText(/Esse código não parece certo/)).toBeInTheDocument();
     expect(post).not.toHaveBeenCalledWith('/connections', expect.anything());
   });
 
-  it('mostra a mensagem da API quando o item já está conectado', async () => {
+  it('mostra a mensagem da API quando o banco já está conectado', async () => {
     mockGetRequest('/connections', { connections: [] });
     mockPostRequest(
       '/connections',
-      { code: 'BUSINESS_RULE_VIOLATION', message: 'Este item já está conectado' },
+      { code: 'BUSINESS_RULE_VIOLATION', message: 'Este banco já está conectado' },
       409,
     );
 
     renderPage();
     await connectItem(ITEM_ID);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Este item já está conectado');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Este banco já está conectado');
   });
 
   it('esconde detalhe de erro inesperado', async () => {
