@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { mockGetRequest, mockPostRequest } from '@mocks/server';
 import { renderWithProviders } from '@test/render-with-providers';
 import { mockSignedIn } from '@test/auth-fixtures';
-import { connection } from '@test/open-finance-fixtures';
+import { ACCOUNTS, connection, WALLET } from '@test/open-finance-fixtures';
 import { routes } from '@app/routes';
 import { api } from '@shared/lib/api-client';
 
@@ -21,7 +21,10 @@ async function connectItem(itemId: string) {
 }
 
 describe('ConnectionsPage', () => {
-  beforeEach(mockSignedIn);
+  beforeEach(() => {
+    mockSignedIn();
+    mockGetRequest('/accounts', { accounts: ACCOUNTS });
+  });
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -209,5 +212,53 @@ describe('ConnectionsPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Já há uma sincronização em andamento',
     );
+  });
+
+  describe('contas manuais', () => {
+    beforeEach(() => mockGetRequest('/connections', { connections: [connection()] }));
+
+    it('lista as contas manuais com o saldo', async () => {
+      mockGetRequest('/accounts', { accounts: [...ACCOUNTS, WALLET] });
+
+      renderPage();
+
+      const section = await screen.findByRole('region', { name: 'contas manuais' });
+      expect(await within(section).findByText('Carteira')).toBeInTheDocument();
+      expect(within(section).getByText('· dinheiro')).toBeInTheDocument();
+      expect(within(section).getByText('R$ 50,00')).toBeInTheDocument();
+    });
+
+    it('cria uma conta manual com saldo inicial', async () => {
+      mockPostRequest('/accounts', { account: WALLET }, 201);
+      const post = vi.spyOn(api, 'post');
+      const user = userEvent.setup();
+
+      renderPage();
+      const form = await screen.findByRole('form', { name: 'Nova conta manual' });
+      await user.type(within(form).getByLabelText('Nome'), 'Vale-refeição');
+      await user.selectOptions(within(form).getByLabelText('Tipo'), 'benefício');
+      await user.type(within(form).getByLabelText('Saldo inicial'), '350,00');
+      await user.click(within(form).getByRole('button', { name: 'criar conta' }));
+
+      expect(post).toHaveBeenCalledWith('/accounts', {
+        name: 'Vale-refeição',
+        subtype: 'BENEFIT',
+        openingBalanceCents: 35000,
+      });
+    });
+
+    it('recusa saldo inicial que não é valor', async () => {
+      const post = vi.spyOn(api, 'post');
+      const user = userEvent.setup();
+
+      renderPage();
+      const form = await screen.findByRole('form', { name: 'Nova conta manual' });
+      await user.type(within(form).getByLabelText('Nome'), 'Carteira');
+      await user.type(within(form).getByLabelText('Saldo inicial'), 'muito');
+      await user.click(within(form).getByRole('button', { name: 'criar conta' }));
+
+      expect(await within(form).findByText('Use um valor como 50,00')).toBeInTheDocument();
+      expect(post.mock.calls.filter(([path]) => path === '/accounts')).toHaveLength(0);
+    });
   });
 });

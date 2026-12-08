@@ -1,9 +1,16 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
-import { listMovements, type IMovementFilters } from './movements-api';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { accountKeys } from '@features/accounts/use-accounts';
+import {
+  createManualMovement,
+  deleteMovement,
+  listMovements,
+  type IMovementFilters,
+} from './movements-api';
 
 export const movementKeys = {
   all: ['movements'] as const,
   list: (filters: IMovementFilters) => ['movements', filters] as const,
+  reviewCount: ['movements', 'review-count'] as const,
 };
 
 /** O extrato em páginas: "carregar mais" busca a próxima até acabar. */
@@ -15,4 +22,32 @@ export function useMovements(filters: IMovementFilters) {
     getNextPageParam: (last) =>
       last.page * last.pageSize < last.total ? last.page + 1 : undefined,
   });
+}
+
+/** Quantos lançamentos esperam revisão: uma página de um item basta para ler o total. */
+export function useReviewCount() {
+  return useQuery({
+    queryKey: movementKeys.reviewCount,
+    queryFn: async () => (await listMovements({ review: true }, 1, 1)).total,
+  });
+}
+
+/** Lançamento manual muda o extrato e o saldo da conta. */
+function useInvalidateAfterManual() {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: movementKeys.all }),
+      queryClient.invalidateQueries({ queryKey: accountKeys.all }),
+    ]);
+}
+
+export function useCreateManualMovement() {
+  const invalidate = useInvalidateAfterManual();
+  return useMutation({ mutationFn: createManualMovement, onSuccess: invalidate });
+}
+
+export function useDeleteMovement() {
+  const invalidate = useInvalidateAfterManual();
+  return useMutation({ mutationFn: deleteMovement, onSuccess: invalidate });
 }
