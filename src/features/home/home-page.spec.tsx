@@ -1,11 +1,20 @@
-import { screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { mockGetRequest, mockNetworkError } from '@mocks/server';
 import { renderWithProviders } from '@test/render-with-providers';
 import { mockSignedIn } from '@test/auth-fixtures';
+import { monthSummary, THIS_MONTH } from '@test/open-finance-fixtures';
 import { routes } from '@app/routes';
+import { api } from '@shared/lib/api-client';
 
 describe('HomePage', () => {
-  beforeEach(mockSignedIn);
+  beforeEach(() => {
+    mockSignedIn();
+    mockGetRequest('/dashboard', monthSummary());
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it('cumprimenta pelo primeiro nome', async () => {
     mockGetRequest('/health/ready', { status: 'ok', checks: { database: 'up' } });
@@ -45,5 +54,86 @@ describe('HomePage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Página não encontrada' }),
     ).toBeInTheDocument();
+  });
+
+  describe('resumo do mês', () => {
+    beforeEach(() => {
+      mockGetRequest('/health/ready', { status: 'ok', checks: { database: 'up' } });
+    });
+
+    it('mostra a sobra realizada e a projetada', async () => {
+      renderWithProviders(routes);
+
+      const leftover = await screen.findByRole('region', { name: 'sobra do mês' });
+      expect(within(leftover).getByText(/^\+ R\$\s5\.811,05$/)).toBeInTheDocument();
+      expect(within(leftover).getByText(/^\+ R\$\s5\.891,05$/)).toBeInTheDocument();
+    });
+
+    it('diz em que data cada número foi contado', async () => {
+      renderWithProviders(routes);
+
+      const income = await screen.findByRole('region', { name: 'receita' });
+      expect(within(income).getByText('pela data em que o dinheiro entrou')).toBeInTheDocument();
+      const bills = screen.getByRole('region', { name: 'faturas do mês' });
+      expect(within(bills).getByText('pela fatura que vence no mês')).toBeInTheDocument();
+      expect(within(bills).getByRole('link', { name: /UNICLASS BLACK/ })).toHaveAttribute(
+        'href',
+        `/cartoes/acc-card/${THIS_MONTH}`,
+      );
+      const expense = screen.getByRole('region', { name: 'meu gasto' });
+      expect(within(expense).getByText('pela data do lançamento')).toBeInTheDocument();
+      // O meu gasto é o total menos a parte dos outros.
+      expect(within(expense).getByText(/^− R\$\s500,00$/)).toBeInTheDocument();
+      expect(within(expense).getByText(/^R\$\s2\.500,00$/)).toBeInTheDocument();
+      const people = screen.getByRole('region', { name: 'pessoas' });
+      expect(within(people).getByText('falta receber, de todos os meses')).toBeInTheDocument();
+    });
+
+    it('lista o gasto por categoria e as recorrentes do mês', async () => {
+      renderWithProviders(routes);
+
+      const categories = await screen.findByRole('region', { name: 'gasto por categoria' });
+      expect(within(categories).getByText('Alimentação')).toBeInTheDocument();
+      expect(within(categories).getByText('sem categoria')).toBeInTheDocument();
+      const recurrences = screen.getByRole('region', { name: 'recorrentes do mês' });
+      expect(within(recurrences).getByText(/^chegou em/)).toBeInTheDocument();
+      expect(within(recurrences).getByText(/^prevista para/)).toBeInTheDocument();
+    });
+
+    it('troca de mês pelas setas', async () => {
+      const get = vi.spyOn(api, 'get');
+      const user = userEvent.setup();
+
+      const { router } = renderWithProviders(routes);
+      await screen.findByRole('region', { name: 'sobra do mês' });
+      await user.click(screen.getByRole('button', { name: 'mês anterior' }));
+
+      const [year, month] = THIS_MONTH.split('-').map(Number) as [number, number];
+      const previous =
+        month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, '0')}`;
+      expect(get).toHaveBeenCalledWith('/dashboard', { searchParams: { month: previous } });
+      expect(router.state.location.search).toBe(`?mes=${previous}`);
+    });
+
+    it('avisa que o mês é de antes da data de início', async () => {
+      mockGetRequest(
+        '/dashboard',
+        monthSummary({ month: '2026-01', startDate: '2026-06-01', beforeStart: true }),
+      );
+
+      renderWithProviders(routes, { initialEntry: '/?mes=2026-01' });
+
+      expect(await screen.findByText(/de antes da data de início/)).toBeInTheDocument();
+    });
+
+    it('num mês comum, não mostra o aviso de antes da data de início', async () => {
+      renderWithProviders(routes);
+
+      await screen.findByRole('region', { name: 'sobra do mês' });
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(screen.queryByText(/de antes da data de início/)).not.toBeInTheDocument();
+    });
   });
 });

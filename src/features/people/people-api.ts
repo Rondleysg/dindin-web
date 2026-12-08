@@ -60,8 +60,12 @@ export interface IShare {
   readonly amountCents: number;
 }
 
+/**
+ * O rateio que vale para um lançamento. `RECURRENCE` é o padrão da assinatura
+ * de que ele é a cobrança: vale até alguém ratear o lançamento à mão.
+ */
 export interface ISplit {
-  readonly scope: 'MOVEMENT' | 'PURCHASE';
+  readonly scope: 'MOVEMENT' | 'PURCHASE' | 'RECURRENCE';
   readonly purchaseKey: string | null;
   readonly shares: readonly IShare[];
 }

@@ -5,6 +5,7 @@ import { renderWithProviders } from '@test/render-with-providers';
 import { AUTH_RESPONSE, OWNER, mockSignedIn, mockSignedOut } from '@test/auth-fixtures';
 import { routes } from '@app/routes';
 import { api } from '@shared/lib/api-client';
+import { monthSummary } from '@test/open-finance-fixtures';
 
 async function fillAndSubmit(email: string, password: string) {
   const user = userEvent.setup();
@@ -20,6 +21,7 @@ describe('LoginPage', () => {
 
   beforeEach(() => {
     mockGetRequest('/health/ready', { status: 'ok', checks: { database: 'up' } });
+    mockGetRequest('/dashboard', monthSummary());
   });
 
   it('sem sessão, manda para o login', async () => {

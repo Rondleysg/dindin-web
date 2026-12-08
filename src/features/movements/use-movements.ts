@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { accountKeys } from '@features/accounts/use-accounts';
+import { dashboardKeys } from '@features/dashboard/use-dashboard';
 import {
   createManualMovement,
   deleteMovement,
@@ -39,6 +40,7 @@ function useInvalidateAfterManual() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: movementKeys.all }),
       queryClient.invalidateQueries({ queryKey: accountKeys.all }),
+      queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
     ]);
 }
 

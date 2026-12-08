@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'início' },
   { to: '/extrato', label: 'extrato' },
   { to: '/cartoes', label: 'cartões' },
+  { to: '/recorrentes', label: 'recorrentes' },
   { to: '/pessoas', label: 'pessoas' },
   { to: '/conexoes', label: 'conexões' },
   { to: '/categorias', label: 'categorias' },

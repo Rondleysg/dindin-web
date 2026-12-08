@@ -1,3 +1,6 @@
+import { toCivilDate } from '@shared/lib/format';
+import { type IMonthSummary } from '@features/dashboard/dashboard-api';
+import { type IOccurrence, type IRecurrence } from '@features/recurrences/recurrences-api';
 import { type IBalance, type IPerson } from '@features/people/people-api';
 import { type IConnection } from '@features/connections/connections-api';
 import { type IMovement, type IMovementPage } from '@features/movements/movements-api';
@@ -93,6 +96,8 @@ export function annotation(overrides: Partial<IAnnotation> = {}): IAnnotation {
     linkedMovementId: null,
     personId: null,
     personSource: null,
+    recurrenceId: null,
+    recurrenceMonth: null,
     needsReview: false,
     ...overrides,
   };
@@ -176,6 +181,7 @@ export function billSummary(overrides: Partial<IBillSummary> = {}): IBillSummary
     payment: 'PAID',
     movementCount: 2,
     projectedCount: 0,
+    expectedCount: 0,
     ...overrides,
   };
 }
@@ -290,3 +296,111 @@ export function person(overrides: Partial<IPerson> = {}): IPerson {
 
 export const ANA = person();
 export const BIA = person({ id: 'p-bia', name: 'Bia' });
+
+/** O mês de hoje: as recorrências e o resumo são contados a partir dele. */
+export const THIS_MONTH = toCivilDate().slice(0, 7);
+
+export function occurrence(overrides: Partial<IOccurrence> = {}): IOccurrence {
+  return {
+    recurrenceId: 'rec-netflix',
+    month: THIS_MONTH,
+    expectedDate: `${THIS_MONTH}-20`,
+    status: 'EXPECTED',
+    late: false,
+    amountCents: 5590,
+    movementId: null,
+    date: null,
+    accountId: CARD.id,
+    ...overrides,
+  };
+}
+
+export function recurrence(overrides: Partial<IRecurrence> = {}): IRecurrence {
+  return {
+    id: 'rec-netflix',
+    kind: 'EXPENSE',
+    name: 'Netflix',
+    amountCents: 5590,
+    dayOfMonth: 20,
+    accountId: CARD.id,
+    contains: 'netflix',
+    tolerancePercent: 15,
+    categoryId: null,
+    shares: null,
+    startMonth: null,
+    endMonth: null,
+    createdAt: '2026-12-01T12:00:00.000Z',
+    occurrences: [occurrence()],
+    ...overrides,
+  };
+}
+
+export const SALARY_RECURRENCE = recurrence({
+  id: 'rec-salary',
+  kind: 'INCOME',
+  name: 'Salário',
+  amountCents: 800000,
+  dayOfMonth: 5,
+  accountId: CHECKING.id,
+  contains: 'salario',
+  categoryId: SALARY.id,
+  occurrences: [
+    occurrence({
+      recurrenceId: 'rec-salary',
+      expectedDate: `${THIS_MONTH}-05`,
+      status: 'SEEN',
+      amountCents: 812345,
+      movementId: 'mov-salary',
+      date: `${THIS_MONTH}-05`,
+      accountId: CHECKING.id,
+    }),
+  ],
+});
+
+export function monthSummary(overrides: Partial<IMonthSummary> = {}): IMonthSummary {
+  return {
+    month: THIS_MONTH,
+    startDate: null,
+    beforeStart: false,
+    income: { receivedCents: 812345, expectedCents: 0, axis: 'CASH_DATE' },
+    myExpense: { totalCents: 300000, othersCents: 50000, myCents: 250000, axis: 'MOVEMENT_DATE' },
+    bills: {
+      dueCents: 201240,
+      paidCents: 0,
+      remainingCents: 201240,
+      items: [
+        {
+          cardId: CARD.id,
+          cardName: 'UNICLASS BLACK',
+          dueDate: `${THIS_MONTH}-12`,
+          state: 'CLOSED',
+          totalCents: 201240,
+          paidCents: null,
+          expectedCount: 0,
+        },
+      ],
+      axis: 'COMPETENCIA',
+    },
+    otherExpenses: { spentCents: 40000, expectedCents: 12000, axis: 'MOVEMENT_DATE' },
+    people: { expectedCents: 30000, receivedCents: 10000, outstandingCents: 90000 },
+    leftover: { realizedCents: 581105, projectedCents: 589105 },
+    categories: {
+      items: [
+        { categoryId: FOOD.id, name: FOOD.name, color: FOOD.color, cents: 150000 },
+        { categoryId: null, name: 'sem categoria', color: null, cents: 100000 },
+      ],
+      totalCents: 250000,
+      axis: 'MOVEMENT_DATE',
+    },
+    recurrences: [
+      {
+        recurrenceId: 'rec-salary',
+        name: 'Salário',
+        kind: 'INCOME',
+        occurrence: SALARY_RECURRENCE.occurrences[0]!,
+      },
+      { recurrenceId: 'rec-netflix', name: 'Netflix', kind: 'EXPENSE', occurrence: occurrence() },
+    ],
+    ...overrides,
+  };
+}

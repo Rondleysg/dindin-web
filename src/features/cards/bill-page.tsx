@@ -112,6 +112,26 @@ function Summary({ detail }: { readonly detail: IBillDetail }) {
   );
 }
 
+/** Uma assinatura que ainda vai cobrar nesta fatura. Some quando a cobrança chega. */
+function ExpectedRow({ item }: { readonly item: Extract<IBillItem, { kind: 'EXPECTED' }> }) {
+  return (
+    <li className="bg-raised/40 px-5 py-4">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="flex items-center gap-2 font-semibold">
+            <span className="truncate">{item.description}</span>
+            <Badge>assinatura prevista</Badge>
+          </p>
+          <p className="text-sm text-ink-muted">esperada em {formatShortDate(item.date)}</p>
+        </div>
+        <p className="shrink-0 font-bold whitespace-nowrap text-ink-muted tabular-nums">
+          {formatSignedCents(item.amountCents)}
+        </p>
+      </div>
+    </li>
+  );
+}
+
 function ItemRow({
   item,
   purchase,
@@ -119,7 +139,7 @@ function ItemRow({
   people,
   month,
 }: {
-  readonly item: IBillItem;
+  readonly item: Exclude<IBillItem, { kind: 'EXPECTED' }>;
   readonly purchase: IPurchase | undefined;
   readonly categories: readonly ICategory[];
   readonly people: readonly IPerson[];
@@ -272,20 +292,24 @@ export function BillPage() {
               aria-label="lançamentos da fatura"
               className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface"
             >
-              {detail.items.map((item) => (
-                <ItemRow
-                  key={
-                    item.kind === 'MOVEMENT'
-                      ? item.movement.id
-                      : `${item.purchaseKey}-${item.installment.number}`
-                  }
-                  item={item}
-                  purchase={detail.purchases.find((p) => p.key === item.purchaseKey)}
-                  categories={categories.data ?? []}
-                  people={people.data ?? []}
-                  month={month}
-                />
-              ))}
+              {detail.items.map((item) =>
+                item.kind === 'EXPECTED' ? (
+                  <ExpectedRow key={`${item.recurrenceId}-${item.date}`} item={item} />
+                ) : (
+                  <ItemRow
+                    key={
+                      item.kind === 'MOVEMENT'
+                        ? item.movement.id
+                        : `${item.purchaseKey}-${item.installment.number}`
+                    }
+                    item={item}
+                    purchase={detail.purchases.find((p) => p.key === item.purchaseKey)}
+                    categories={categories.data ?? []}
+                    people={people.data ?? []}
+                    month={month}
+                  />
+                ),
+              )}
             </ul>
           )}
         </>

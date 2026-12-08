@@ -1,6 +1,7 @@
 import { clsx } from 'clsx';
 import { Link } from 'react-router';
 import { useSession } from '@features/auth/session-store';
+import { MonthSummary } from '@features/dashboard/month-summary';
 import { useApiStatus, type ApiStatus } from './use-api-status';
 
 const STATUS_COPY: Record<ApiStatus, { label: string; tone: 'muted' | 'ok' | 'bad' }> = {
@@ -32,6 +33,12 @@ export function HomePage() {
             ver o extrato
           </Link>
           <Link
+            to="/recorrentes"
+            className="inline-flex h-12 items-center rounded-full border-2 border-on-brand px-6 text-sm font-semibold hover:bg-on-brand/10"
+          >
+            assinaturas e receitas
+          </Link>
+          <Link
             to="/conexoes"
             className="inline-flex h-12 items-center rounded-full border-2 border-on-brand px-6 text-sm font-semibold hover:bg-on-brand/10"
           >
@@ -59,6 +66,7 @@ export function HomePage() {
         />
         {status.label}
       </p>
+      <MonthSummary />
     </section>
   );
 }

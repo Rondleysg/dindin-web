@@ -1,4 +1,5 @@
 import { cardKeys } from '@features/cards/use-cards';
+import { dashboardKeys } from '@features/dashboard/use-dashboard';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { movementKeys } from '@features/movements/use-movements';
 import { peopleKeys } from '@features/people/people-keys';
@@ -34,6 +35,7 @@ function useInvalidateMovements() {
       queryClient.invalidateQueries({ queryKey: cardKeys.all }),
       queryClient.invalidateQueries({ queryKey: ruleKeys.all }),
       queryClient.invalidateQueries({ queryKey: peopleKeys.all }),
+      queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
     ]);
 }
 

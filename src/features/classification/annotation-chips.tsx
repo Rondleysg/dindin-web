@@ -17,6 +17,11 @@ export function AnnotationChips({
         {CLASSIFICATION_LABEL[annotation.classification]}
       </Badge>
       {annotation.needsReview && !unclassified && <Badge tone="brand">a revisar</Badge>}
+      {annotation.recurrenceId && (
+        <Badge>
+          {annotation.classification === 'INCOME' ? 'receita recorrente' : 'assinatura'}
+        </Badge>
+      )}
       {category ? (
         <Badge>
           <span
