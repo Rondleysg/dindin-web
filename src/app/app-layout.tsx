@@ -9,6 +9,7 @@ import { useSession } from '@features/auth/session-store';
 const NAV_ITEMS = [
   { to: '/', label: 'início' },
   { to: '/extrato', label: 'extrato' },
+  { to: '/cartoes', label: 'cartões' },
   { to: '/conexoes', label: 'conexões' },
   { to: '/categorias', label: 'categorias' },
 ] as const;
@@ -38,7 +39,7 @@ export function AppLayout() {
               <NavLink
                 key={item.to}
                 to={item.to}
-                end
+                end={item.to !== '/cartoes'}
                 className={({ isActive }) =>
                   clsx(
                     'rounded-full px-4 py-2 transition-colors',

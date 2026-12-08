@@ -2,6 +2,12 @@ import { type IConnection } from '@features/connections/connections-api';
 import { type IMovement, type IMovementPage } from '@features/movements/movements-api';
 import { type IAccountListItem } from '@features/accounts/accounts-api';
 import {
+  type IBillDetail,
+  type IBillSummary,
+  type ICard,
+  type IPurchase,
+} from '@features/cards/cards-api';
+import {
   type IAnnotation,
   type ICategory,
   type IRule,
@@ -147,4 +153,106 @@ export function movementPage(
   overrides: Partial<IMovementPage> = {},
 ): IMovementPage {
   return { items, page: 1, pageSize: 50, total: items.length, ...overrides };
+}
+
+export function billSummary(overrides: Partial<IBillSummary> = {}): IBillSummary {
+  return {
+    month: '2026-12',
+    state: 'CLOSED',
+    source: 'BANK',
+    closeDate: '2026-12-03',
+    dueDate: '2026-12-10',
+    totalCents: 30000,
+    itemsCents: 30000,
+    minimumCents: 4500,
+    charges: [],
+    paidCents: 30000,
+    payment: 'PAID',
+    movementCount: 2,
+    projectedCount: 0,
+    ...overrides,
+  };
+}
+
+export const OPEN_BILL = billSummary({
+  month: '2027-01',
+  state: 'OPEN',
+  source: 'DERIVED',
+  closeDate: '2027-01-03',
+  dueDate: '2027-01-10',
+  totalCents: 45000,
+  itemsCents: 45000,
+  minimumCents: null,
+  paidCents: null,
+  payment: null,
+  movementCount: 1,
+  projectedCount: 1,
+});
+
+export function card(overrides: Partial<ICard> = {}): ICard {
+  return {
+    id: CARD.id,
+    name: CARD.name,
+    numberLast4: CARD.numberLast4,
+    institution: 'Pluggy Bank',
+    brand: 'MASTERCARD',
+    limitCents: 100000,
+    availableCents: 55000,
+    usedCents: 45000,
+    openBill: OPEN_BILL,
+    lastClosedBill: billSummary(),
+    ...overrides,
+  };
+}
+
+/** Uma compra em 3x vista a partir da 2ª: a 2ª é real, a 3ª é projetada. */
+export const TV_PURCHASE: IPurchase = {
+  key: 'purchase-tv',
+  description: 'LOJA DE TV',
+  purchaseDate: '2026-11-20',
+  totalInstallments: 3,
+  isRefund: false,
+  isRefunded: false,
+  estimatedTotalCents: -45000,
+  installments: [
+    { number: 2, month: '2027-01', amountCents: -15000, kind: 'REAL', movementId: 'mov-tv-2' },
+    { number: 3, month: '2027-02', amountCents: -15000, kind: 'PROJECTED', movementId: null },
+  ],
+};
+
+export function billDetail(overrides: Partial<IBillDetail> = {}): IBillDetail {
+  return {
+    card: card(),
+    bill: OPEN_BILL,
+    previousMonth: '2026-12',
+    nextMonth: '2027-02',
+    items: [
+      {
+        kind: 'MOVEMENT',
+        purchaseKey: TV_PURCHASE.key,
+        movement: movement({
+          id: 'mov-tv-2',
+          accountId: CARD.id,
+          date: '2026-12-20',
+          amountCents: -15000,
+          description: 'LOJA DE TV',
+          installment: { number: 2, total: 3 },
+        }),
+      },
+      {
+        kind: 'MOVEMENT',
+        purchaseKey: null,
+        movement: movement({
+          id: 'mov-refund',
+          accountId: CARD.id,
+          date: '2026-12-22',
+          amountCents: 3000,
+          description: 'ESTORNO MERCADO',
+          annotation: annotation({ classification: 'REFUND' }),
+        }),
+      },
+    ],
+    purchases: [TV_PURCHASE],
+    ...overrides,
+  };
 }

@@ -63,6 +63,7 @@ A numeração das etapas é única para este repositório e a [dindin-api](https
 | 1 — Login                      | ✅ Tela de login, sessão em memória com refresh por cookie, rotas protegidas, sair                    |
 | 2 — Conexões, contas e extrato | ✅ Tela de Conexões (colar o itemId, contas, consentimento, sincronizar) e Extrato unificado          |
 | 3 — Classificação e categorias | ✅ Classificação e categoria no extrato, fila "a revisar", lote, regras, contas e lançamentos manuais |
+| 4 — Cartões e faturas          | ✅ Tela de Cartões (limite, fatura aberta e fechada) e Fatura (resumo, lançamentos, parcelas)         |
 
 ### O que a etapa 0 entregou
 
@@ -71,6 +72,15 @@ A numeração das etapas é única para este repositório e a [dindin-api](https
   - erro sem corpo JSON, como um 502 de proxy;
   - API inacessível, com `status 0` e `NETWORK_ERROR`.
 - **A tela inicial** mostra o estado da API pelo `/health/ready`: no ar, banco fora (503) ou inacessível. É o teste ponta a ponta da fundação.
+
+### O que a etapa 4 entregou
+
+- **Cartões** (`/cartoes`): cada cartão com o limite usado e o disponível (como o banco informa), a fatura aberta e a última fechada, com o valor e o estado do pagamento ("paga", "pago R$ X de R$ Y", "vence 10/12", "atrasada").
+- **Fatura** (`/cartoes/:cartao/:competencia`):
+  - uma faixa com os meses, da fatura mais velha à última com parcela projetada;
+  - o resumo: aberta, fechada ou futura; o total; fechamento, vencimento e mínimo; os encargos. Na fatura do banco, quando os lançamentos não batem com o total, a diferença aparece como encargos e ajustes;
+  - os lançamentos, com a classificação e a categoria da etapa 3. A parcela que o banco ainda não mandou aparece como "projetada", com o valor apagado;
+  - clicar em "parcela n/N" abre a linha do tempo da compra: em que fatura cai cada parcela, quais são projetadas e o total estimado. Se a compra começou antes do histórico ou tem estorno, a linha diz.
 
 ### O que a etapa 3 entregou
 

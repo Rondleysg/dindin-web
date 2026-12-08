@@ -1,4 +1,6 @@
 import {
+  formatMonth,
+  formatShortMonth,
   daysUntil,
   formatCents,
   formatDayHeading,
@@ -55,5 +57,16 @@ describe('parseCents', () => {
 
   it.each(['', 'abc', '0', '0,00', '12,345', '-5', '1,2,3'])('%s não é valor', (input) => {
     expect(parseCents(input)).toBeNull();
+  });
+});
+
+describe('meses', () => {
+  it('formatMonth escreve o mês por extenso', () => {
+    expect(formatMonth('2026-12')).toBe('dezembro de 2026');
+  });
+
+  it('formatShortMonth abrevia e só mostra o ano quando é outro', () => {
+    expect(formatShortMonth('2026-12', '2026')).toBe('dez');
+    expect(formatShortMonth('2027-01', '2026')).toBe('jan/27');
   });
 });
