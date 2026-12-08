@@ -33,9 +33,13 @@ export function AppLayout() {
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-20 border-b border-line bg-canvas/85 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center gap-6 px-4 py-3">
-          <Wordmark className="text-2xl" />
-          <nav aria-label="Principal" className="flex gap-1 text-sm font-medium">
+        <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
+          <Wordmark className="shrink-0 text-2xl" />
+          {/* Em tela estreita o menu rola de lado, em vez de empurrar a página. */}
+          <nav
+            aria-label="Principal"
+            className="-my-1 flex min-w-0 gap-1 overflow-x-auto py-1 text-sm font-medium [scrollbar-width:none]"
+          >
             {NAV_ITEMS.map((item) => (
               <NavLink
                 key={item.to}
@@ -43,7 +47,7 @@ export function AppLayout() {
                 end={item.to !== '/cartoes' && item.to !== '/pessoas'}
                 className={({ isActive }) =>
                   clsx(
-                    'rounded-full px-4 py-2 transition-colors',
+                    'shrink-0 rounded-full px-4 py-2 whitespace-nowrap transition-colors',
                     isActive ? 'bg-brand text-on-brand' : 'text-ink-muted hover:bg-raised',
                   )
                 }
@@ -52,7 +56,7 @@ export function AppLayout() {
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             <span className="hidden text-sm text-ink-muted sm:inline">{firstName}</span>
             <Button
               variant="ghost"
