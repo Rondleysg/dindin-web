@@ -98,6 +98,8 @@ describe('HomePage', () => {
       const recurrences = screen.getByRole('region', { name: 'recorrentes do mês' });
       expect(within(recurrences).getByText(/^chegou em/)).toBeInTheDocument();
       expect(within(recurrences).getByText(/^prevista para/)).toBeInTheDocument();
+      expect(within(recurrences).getByText(/^\+ R\$\s8\.123,45$/)).toBeInTheDocument();
+      expect(within(recurrences).getByText(/^− R\$\s55,90$/)).toBeInTheDocument();
     });
 
     it('troca de mês pelas setas', async () => {

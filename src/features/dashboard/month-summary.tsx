@@ -223,8 +223,11 @@ function SummaryBody({ summary }: { readonly summary: IMonthSummary }) {
                       item.kind === 'INCOME' && 'text-positive',
                     )}
                   >
-                    {item.kind === 'INCOME' ? '+' : '−'}
-                    {formatCents(item.occurrence.amountCents)}
+                    {formatSignedCents(
+                      item.kind === 'INCOME'
+                        ? item.occurrence.amountCents
+                        : -item.occurrence.amountCents,
+                    )}
                   </span>
                 </li>
               );
