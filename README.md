@@ -57,11 +57,12 @@ Aliases: `@app/*`, `@features/*`, `@shared/*`, `@mocks/*` e `@test/*`. Ao mudar 
 
 A numeração das etapas é única para este repositório e a [dindin-api](https://github.com/Rondleysg/dindin-api); a tabela completa está lá.
 
-| Etapa                          | Entrega                                                                                      |
-| ------------------------------ | -------------------------------------------------------------------------------------------- |
-| 0 — Fundação                   | ✅ Toolchain, env com Zod, cliente de API com `ApiError`, layout, msw com os helpers, CI     |
-| 1 — Login                      | ✅ Tela de login, sessão em memória com refresh por cookie, rotas protegidas, sair           |
-| 2 — Conexões, contas e extrato | ✅ Tela de Conexões (colar o itemId, contas, consentimento, sincronizar) e Extrato unificado |
+| Etapa                          | Entrega                                                                                               |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| 0 — Fundação                   | ✅ Toolchain, env com Zod, cliente de API com `ApiError`, layout, msw com os helpers, CI              |
+| 1 — Login                      | ✅ Tela de login, sessão em memória com refresh por cookie, rotas protegidas, sair                    |
+| 2 — Conexões, contas e extrato | ✅ Tela de Conexões (colar o itemId, contas, consentimento, sincronizar) e Extrato unificado          |
+| 3 — Classificação e categorias | ✅ Classificação e categoria no extrato, fila "a revisar", lote, regras, contas e lançamentos manuais |
 
 ### O que a etapa 0 entregou
 
@@ -70,6 +71,20 @@ A numeração das etapas é única para este repositório e a [dindin-api](https
   - erro sem corpo JSON, como um 502 de proxy;
   - API inacessível, com `status 0` e `NETWORK_ERROR`.
 - **A tela inicial** mostra o estado da API pelo `/health/ready`: no ar, banco fora (503) ou inacessível. É o teste ponta a ponta da fundação.
+
+### O que a etapa 3 entregou
+
+- **Extrato** (`/extrato`):
+  - cada lançamento mostra a classificação (gasto, receita, pagamento de fatura, transferência minha…), a categoria e o selo "a revisar". Pagamento de fatura, transferência minha e ignorado aparecem com o valor apagado, porque não contam;
+  - clicar nos selos abre o editor ali mesmo. "automático" mostra o que o Dindin decidiu e devolve o campo a ele; escolher outro valor é a correção manual, que nada sobrescreve. No que pede revisão, o editor já vem no valor detectado e salvar o confirma;
+  - "sempre que uma saída tiver o mesmo trecho, fazer igual" cria a regra junto com a correção, com o trecho sugerido a partir da descrição ("UBER *TRIP 8F3K2" → "UBER TRIP");
+  - "tudo | a revisar · N": a fila das entradas sem classificação e das detecções de baixa confiança;
+  - filtros novos de classificação e categoria (`?classificacao=…&categoria=…`, `none` = sem categoria);
+  - seleção por linha ou de todos os visíveis, e uma barra para aplicar a mesma classificação e/ou categoria a todos;
+  - "novo lançamento", para quem tem conta manual: conta, data, saída ou entrada, valor ("12,50" ou "1.234,56"), descrição e categoria. O lançamento manual pode ser apagado pelo editor.
+- **Categorias** (`/categorias`): gastos e receitas separados, criar, arquivar e desarquivar. Abaixo, as regras em português ("saída em que a descrição contém “PADARIA” → Alimentação"), com o botão de apagar.
+- **Conexões** ganhou as **contas manuais**: carteira, benefício ou outra, com saldo inicial e o saldo atual.
+- Os erros da API viram frase pelo `describeApiError`: num 422, o primeiro detalhe ("Use pelo menos 3 letras"); em outro 4xx, a mensagem.
 
 ### O que a etapa 2 entregou
 

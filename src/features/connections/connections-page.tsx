@@ -5,6 +5,7 @@ import { ApiError, NETWORK_ERROR_CODE } from '@shared/lib/api-client';
 import { Alert } from '@shared/ui/alert';
 import { Button } from '@shared/ui/button';
 import { TextField } from '@shared/ui/text-field';
+import { ManualAccountsSection } from '@features/accounts/manual-accounts-section';
 import { ConnectionCard } from './connection-card';
 import { connectionFormSchema, type IConnectionForm } from './connection-schema';
 import { useConnections, useCreateConnection } from './use-connections';
@@ -96,6 +97,8 @@ export function ConnectionsPage() {
       {connections.data?.map((connection) => (
         <ConnectionCard key={connection.id} connection={connection} />
       ))}
+
+      <ManualAccountsSection />
     </section>
   );
 }

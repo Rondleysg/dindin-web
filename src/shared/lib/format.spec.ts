@@ -5,6 +5,7 @@ import {
   formatFullDate,
   formatShortDate,
   formatSignedCents,
+  parseCents,
   toCivilDate,
 } from './format';
 
@@ -36,5 +37,23 @@ describe('format', () => {
 
     expect(daysUntil('2026-12-17T12:00:00.000Z', now)).toBe(10);
     expect(daysUntil('2026-12-06T12:00:00.000Z', now)).toBe(-1);
+  });
+});
+
+describe('parseCents', () => {
+  it.each([
+    ['12', 1200],
+    ['12,5', 1250],
+    ['12,50', 1250],
+    ['1.234,56', 123456],
+    ['1234.56', 123456],
+    ['R$ 9,99', 999],
+    ['1.234', 123400],
+  ])('%s → %d', (input, expected) => {
+    expect(parseCents(input)).toBe(expected);
+  });
+
+  it.each(['', 'abc', '0', '0,00', '12,345', '-5', '1,2,3'])('%s não é valor', (input) => {
+    expect(parseCents(input)).toBeNull();
   });
 });

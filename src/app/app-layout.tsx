@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'início' },
   { to: '/extrato', label: 'extrato' },
   { to: '/conexoes', label: 'conexões' },
+  { to: '/categorias', label: 'categorias' },
 ] as const;
 
 export function AppLayout() {

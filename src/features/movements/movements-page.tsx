@@ -1,70 +1,30 @@
-import { useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import { clsx } from 'clsx';
-import { formatDayHeading, formatSignedCents, toCivilDate } from '@shared/lib/format';
+import { formatDayHeading, toCivilDate } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
-import { Badge } from '@shared/ui/badge';
 import { Button } from '@shared/ui/button';
 import { SelectField } from '@shared/ui/select-field';
 import { TextField } from '@shared/ui/text-field';
-import { type IAccount } from '@features/connections/connections-api';
-import { useConnections } from '@features/connections/use-connections';
-import { type IMovement, type IMovementFilters, type IMovementMethod } from './movements-api';
-import { useMovements } from './use-movements';
-
-const METHOD_LABEL: Record<IMovementMethod, string | null> = {
-  PIX: 'pix',
-  TED: 'ted',
-  DOC: 'doc',
-  TRANSFER: 'transferência',
-  BOLETO: 'boleto',
-  CARD: 'cartão',
-  BILL_PAYMENT: 'pagamento de fatura',
-  FEE: 'tarifa',
-  WITHDRAWAL: 'saque',
-  DEPOSIT: 'depósito',
-  REFUND: 'estorno',
-  OTHER: null,
-};
+import { accountLabel } from '@features/accounts/accounts-api';
+import { useAccounts } from '@features/accounts/use-accounts';
+import {
+  CHOOSABLE_CLASSIFICATIONS,
+  CLASSIFICATION_LABEL,
+} from '@features/classification/classification-labels';
+import { useCategories } from '@features/classification/use-classification';
+import { BulkBar } from './bulk-bar';
+import { ManualMovementForm } from './manual-movement-form';
+import { useMovementFilters } from './movement-filters';
+import { MovementRow } from './movement-row';
+import { type IMovement } from './movements-api';
+import { useMovements, useReviewCount } from './use-movements';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'todos' },
   { value: 'PENDING', label: 'pendentes' },
   { value: 'POSTED', label: 'efetivados' },
 ];
-
-/** Os filtros vivem na URL: dá para voltar, recarregar e compartilhar o recorte. */
-function useFilters(): [IMovementFilters, (key: keyof IMovementFilters, value: string) => void] {
-  const [params, setParams] = useSearchParams();
-  const filters = useMemo<IMovementFilters>(() => {
-    const status = params.get('status');
-    return {
-      ...(params.get('conta') ? { accountId: params.get('conta') ?? undefined } : {}),
-      ...(params.get('de') ? { from: params.get('de') ?? undefined } : {}),
-      ...(params.get('ate') ? { to: params.get('ate') ?? undefined } : {}),
-      ...(status === 'PENDING' || status === 'POSTED' ? { status } : {}),
-    };
-  }, [params]);
-
-  const PARAM: Record<keyof IMovementFilters, string> = {
-    accountId: 'conta',
-    from: 'de',
-    to: 'ate',
-    status: 'status',
-  };
-  const setFilter = (key: keyof IMovementFilters, value: string): void => {
-    setParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        if (value) next.set(PARAM[key], value);
-        else next.delete(PARAM[key]);
-        return next;
-      },
-      { replace: true },
-    );
-  };
-  return [filters, setFilter];
-}
 
 function groupByDate(movements: readonly IMovement[]): [string, IMovement[]][] {
   const groups = new Map<string, IMovement[]>();
@@ -76,75 +36,124 @@ function groupByDate(movements: readonly IMovement[]): [string, IMovement[]][] {
   return [...groups.entries()];
 }
 
-function MovementRow({
-  movement,
-  account,
-  today,
+function ViewToggle({
+  review,
+  reviewCount,
+  onChange,
 }: {
-  readonly movement: IMovement;
-  readonly account: IAccount | undefined;
-  readonly today: string;
+  readonly review: boolean;
+  readonly reviewCount: number | undefined;
+  readonly onChange: (review: boolean) => void;
 }) {
-  // Parcelas que o banco já lançou para os próximos meses: ainda não aconteceram.
-  const isFuture = movement.date > today;
-  const details = [
-    account?.name,
-    METHOD_LABEL[movement.method],
-    movement.installment && `parcela ${movement.installment.number}/${movement.installment.total}`,
-    movement.counterpartyName,
-  ].filter(Boolean);
-
+  const option = (active: boolean) =>
+    clsx(
+      'rounded-full px-4 py-2 text-sm font-semibold transition-colors',
+      active ? 'bg-ink text-canvas' : 'text-ink-muted hover:bg-raised',
+    );
   return (
-    <li className="flex items-center justify-between gap-4 px-5 py-4">
-      <div className="min-w-0">
-        <p className="flex items-center gap-2 font-semibold">
-          <span className="truncate">{movement.description}</span>
-          {isFuture && <Badge>futuro</Badge>}
-          {!isFuture && movement.status === 'PENDING' && <Badge tone="brand">pendente</Badge>}
-        </p>
-        <p className="truncate text-sm text-ink-muted">{details.join(' · ')}</p>
-      </div>
-      <p
-        className={clsx(
-          'shrink-0 font-bold whitespace-nowrap tabular-nums',
-          movement.amountCents > 0 ? 'text-positive' : 'text-ink',
-        )}
+    <div
+      role="group"
+      aria-label="O que mostrar"
+      className="inline-flex gap-1 rounded-full border border-line bg-surface p-1"
+    >
+      <button
+        type="button"
+        aria-pressed={!review}
+        className={option(!review)}
+        onClick={() => onChange(false)}
       >
-        {formatSignedCents(movement.amountCents, account?.currencyCode)}
-      </p>
-    </li>
+        tudo
+      </button>
+      <button
+        type="button"
+        aria-pressed={review}
+        className={option(review)}
+        onClick={() => onChange(true)}
+      >
+        a revisar{reviewCount !== undefined && ` · ${reviewCount}`}
+      </button>
+    </div>
   );
 }
 
 export function MovementsPage() {
-  const [filters, setFilter] = useFilters();
-  const connections = useConnections();
+  const [filters, setFilter] = useMovementFilters();
+  const accounts = useAccounts();
+  const categories = useCategories();
   const movements = useMovements(filters);
+  const reviewCount = useReviewCount();
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
 
-  const accounts = useMemo(
-    () => connections.data?.flatMap((connection) => connection.accounts) ?? [],
-    [connections.data],
-  );
+  const accountList = accounts.data ?? [];
+  const manualAccounts = accountList.filter((account) => account.origin === 'MANUAL');
+  const categoryList = categories.data ?? [];
   const accountById = useMemo(
-    () => new Map(accounts.map((account) => [account.id, account])),
-    [accounts],
+    () => new Map((accounts.data ?? []).map((account) => [account.id, account])),
+    [accounts.data],
   );
 
   const items = movements.data?.pages.flatMap((page) => page.items) ?? [];
   const today = toCivilDate();
   const total = movements.data?.pages[0]?.total ?? 0;
-  const hasNoConnection = connections.isSuccess && connections.data.length === 0;
+  const hasNoAccount = accounts.isSuccess && accounts.data.length === 0;
+  const allVisibleSelected = items.length > 0 && items.every((item) => selected.has(item.id));
+
+  const toggle = (id: string): void =>
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const toggleAllVisible = (): void =>
+    setSelected(allVisibleSelected ? new Set() : new Set(items.map((item) => item.id)));
 
   return (
     <section className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-extrabold tracking-tight">extrato</h1>
-        <p className="mt-1 text-ink-muted">todas as contas, do mais novo para o mais antigo.</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-extrabold tracking-tight">extrato</h1>
+          <p className="mt-1 text-ink-muted">todas as contas, do mais novo para o mais antigo.</p>
+        </div>
+        {manualAccounts.length > 0 ? (
+          <Button
+            variant="dark"
+            onClick={() => setCreating((open) => !open)}
+            aria-expanded={creating}
+          >
+            novo lançamento
+          </Button>
+        ) : (
+          accounts.isSuccess && (
+            <p className="text-sm text-ink-muted">
+              dinheiro em espécie?{' '}
+              <Link to="/conexoes" className="font-semibold text-ink underline underline-offset-4">
+                crie uma conta manual
+              </Link>
+            </p>
+          )
+        )}
       </div>
+
+      {creating && (
+        <ManualMovementForm
+          accounts={manualAccounts}
+          categories={categoryList}
+          onClose={() => setCreating(false)}
+        />
+      )}
+
+      <ViewToggle
+        review={filters.review === true}
+        reviewCount={reviewCount.data}
+        onChange={(review) => setFilter('review', review ? '1' : '')}
+      />
 
       <form
         aria-label="Filtros do extrato"
-        className="grid gap-4 rounded-card border border-line bg-surface p-5 sm:grid-cols-4"
+        className="grid gap-4 rounded-card border border-line bg-surface p-5 sm:grid-cols-3"
         onSubmit={(event) => event.preventDefault()}
       >
         <SelectField
@@ -153,12 +162,7 @@ export function MovementsPage() {
           onChange={(event) => setFilter('accountId', event.target.value)}
           options={[
             { value: '', label: 'todas' },
-            ...accounts.map((account) => ({
-              value: account.id,
-              label: account.numberLast4
-                ? `${account.name} •••• ${account.numberLast4}`
-                : account.name,
-            })),
+            ...accountList.map((account) => ({ value: account.id, label: accountLabel(account) })),
           ]}
         />
         <TextField
@@ -181,9 +185,31 @@ export function MovementsPage() {
           onChange={(event) => setFilter('status', event.target.value)}
           options={STATUS_OPTIONS}
         />
+        <SelectField
+          label="Classificação"
+          value={filters.classification ?? ''}
+          onChange={(event) => setFilter('classification', event.target.value)}
+          options={[
+            { value: '', label: 'todas' },
+            ...[...CHOOSABLE_CLASSIFICATIONS, 'UNCLASSIFIED' as const].map((value) => ({
+              value,
+              label: CLASSIFICATION_LABEL[value],
+            })),
+          ]}
+        />
+        <SelectField
+          label="Categoria"
+          value={filters.categoryId ?? ''}
+          onChange={(event) => setFilter('categoryId', event.target.value)}
+          options={[
+            { value: '', label: 'todas' },
+            { value: 'none', label: 'sem categoria' },
+            ...categoryList.map((category) => ({ value: category.id, label: category.name })),
+          ]}
+        />
       </form>
 
-      {hasNoConnection && (
+      {hasNoAccount && (
         <p className="rounded-card border border-dashed border-line p-8 text-center text-ink-muted">
           nenhum banco conectado ainda.{' '}
           <Link to="/conexoes" className="font-semibold text-ink underline underline-offset-4">
@@ -193,10 +219,22 @@ export function MovementsPage() {
       )}
       {movements.isPending && <p className="text-ink-muted">Carregando o extrato…</p>}
       {movements.isError && <Alert>Não foi possível carregar o extrato.</Alert>}
-      {movements.isSuccess && items.length === 0 && !hasNoConnection && (
+      {movements.isSuccess && items.length === 0 && !hasNoAccount && (
         <p className="rounded-card border border-dashed border-line p-8 text-center text-ink-muted">
-          nenhum lançamento com esses filtros.
+          {filters.review ? 'nada a revisar. tudo em dia.' : 'nenhum lançamento com esses filtros.'}
         </p>
+      )}
+
+      {items.length > 0 && (
+        <label className="flex items-center gap-2 px-1 text-sm font-medium text-ink-muted">
+          <input
+            type="checkbox"
+            className="size-4 accent-ink"
+            checked={allVisibleSelected}
+            onChange={toggleAllVisible}
+          />
+          selecionar os {items.length} visíveis
+        </label>
       )}
 
       {groupByDate(items).map(([date, group]) => (
@@ -208,7 +246,14 @@ export function MovementsPage() {
                 key={movement.id}
                 movement={movement}
                 account={accountById.get(movement.accountId)}
+                categories={categoryList}
                 today={today}
+                selected={selected.has(movement.id)}
+                onToggleSelected={() => toggle(movement.id)}
+                editing={editingId === movement.id}
+                onToggleEditing={() =>
+                  setEditingId((current) => (current === movement.id ? null : movement.id))
+                }
               />
             ))}
           </ul>
@@ -230,6 +275,14 @@ export function MovementsPage() {
             </Button>
           )}
         </div>
+      )}
+
+      {selected.size > 0 && (
+        <BulkBar
+          ids={[...selected]}
+          categories={categoryList}
+          onDone={() => setSelected(new Set())}
+        />
       )}
     </section>
   );

@@ -1,155 +1,491 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { mockGetRequest } from '@mocks/server';
+import {
+  mockDeleteRequest,
+  mockGetRequest,
+  mockPatchRequest,
+  mockPostRequest,
+} from '@mocks/server';
 import { renderWithProviders } from '@test/render-with-providers';
 import { mockSignedIn } from '@test/auth-fixtures';
-import { CARD, connection, movement, movementPage } from '@test/open-finance-fixtures';
+import {
+  ACCOUNTS,
+  annotation,
+  CARD,
+  CATEGORIES,
+  FOOD,
+  MARKET,
+  movement,
+  movementPage,
+  SALARY,
+  WALLET,
+} from '@test/open-finance-fixtures';
 import { routes } from '@app/routes';
 import { api } from '@shared/lib/api-client';
+import { toCivilDate } from '@shared/lib/format';
 
 function renderPage(path = '/extrato') {
   return renderWithProviders(routes, { initialEntry: path });
 }
 
-function lastMovementsQuery(get: { readonly mock: { readonly calls: readonly unknown[][] } }) {
-  const call = get.mock.calls.filter(([path]) => path === '/movements').at(-1);
+type ISpy = { readonly mock: { readonly calls: readonly unknown[][] } };
+
+/** A última leitura do extrato, sem a contagem da fila de revisão (`pageSize: 1`). */
+function lastMovementsQuery(get: ISpy) {
+  const call = get.mock.calls
+    .filter(
+      ([path, options]) =>
+        path === '/movements' &&
+        (options as { searchParams: { pageSize: number } }).searchParams.pageSize !== 1,
+    )
+    .at(-1);
   return (call?.[1] as { searchParams: Record<string, unknown> } | undefined)?.searchParams;
+}
+
+function rowOf(description: string): HTMLElement {
+  const row = screen.getByText(description).closest('li');
+  if (!row) throw new Error(`sem linha para ${description}`);
+  return row;
 }
 
 describe('MovementsPage', () => {
   beforeEach(() => {
     mockSignedIn();
-    mockGetRequest('/connections', { connections: [connection()] });
+    mockGetRequest('/accounts', { accounts: ACCOUNTS });
+    mockGetRequest('/categories', { categories: CATEGORIES });
   });
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('agrupa por dia e mostra valor, conta, método e parcela', async () => {
-    mockGetRequest(
-      '/movements',
-      movementPage([
-        movement({ date: '2026-12-07', description: 'PIZZARIA', status: 'PENDING', method: 'PIX' }),
-        movement({ date: '2026-12-05', description: 'SALARIO', amountCents: 850000 }),
-        movement({
-          date: '2026-12-05',
-          accountId: CARD.id,
-          description: 'SMART FIT',
-          amountCents: -8990,
-          method: 'CARD',
-          installment: { number: 2, total: 6 },
-        }),
-      ]),
-    );
+  describe('extrato', () => {
+    it('agrupa por dia e mostra valor, conta, método e parcela', async () => {
+      mockGetRequest(
+        '/movements',
+        movementPage([
+          movement({
+            date: '2026-12-07',
+            description: 'PIZZARIA',
+            status: 'PENDING',
+            method: 'PIX',
+          }),
+          movement({ date: '2026-12-05', description: 'SALARIO', amountCents: 850000 }),
+          movement({
+            date: '2026-12-05',
+            accountId: CARD.id,
+            description: 'SMART FIT',
+            amountCents: -8990,
+            method: 'CARD',
+            installment: { number: 2, total: 6 },
+          }),
+        ]),
+      );
 
-    renderPage();
+      renderPage();
 
-    const seventh = await screen.findByRole('region', { name: /7 de dez/ });
-    expect(within(seventh).getByText('PIZZARIA')).toBeInTheDocument();
-    expect(within(seventh).getByText('pendente')).toBeInTheDocument();
-    expect(within(seventh).getByText('GOLD Conta Corrente · pix')).toBeInTheDocument();
+      const seventh = await screen.findByRole('region', { name: /7 de dez/ });
+      expect(within(seventh).getByText('PIZZARIA')).toBeInTheDocument();
+      expect(within(seventh).getByText('pendente')).toBeInTheDocument();
+      expect(within(seventh).getByText('GOLD Conta Corrente •••• 2350 · pix')).toBeInTheDocument();
 
-    const fifth = screen.getByRole('region', { name: /5 de dez/ });
-    expect(within(fifth).getByText('+ R$ 8.500,00')).toBeInTheDocument();
-    expect(within(fifth).getByText('− R$ 89,90')).toBeInTheDocument();
-    expect(within(fifth).getByText('UNICLASS BLACK · cartão · parcela 2/6')).toBeInTheDocument();
-    expect(screen.getByText('mostrando 3 de 3')).toBeInTheDocument();
-  });
-
-  it('marca como futura a parcela que o banco já lançou para depois de hoje', async () => {
-    mockGetRequest(
-      '/movements',
-      movementPage([
-        movement({ date: '2999-01-10', description: 'PARCELA 5/10', status: 'PENDING' }),
-        movement({ date: '2000-01-10', description: 'COMPRA ANTIGA', status: 'PENDING' }),
-      ]),
-    );
-
-    renderPage();
-
-    const future = (await screen.findByText('PARCELA 5/10')).closest('li');
-    const past = screen.getByText('COMPRA ANTIGA').closest('li');
-    expect(within(future as HTMLElement).getByText('futuro')).toBeInTheDocument();
-    expect(within(future as HTMLElement).queryByText('pendente')).not.toBeInTheDocument();
-    expect(within(past as HTMLElement).getByText('pendente')).toBeInTheDocument();
-  });
-
-  it('filtra pela conta escolhida', async () => {
-    mockGetRequest('/movements', movementPage([movement()]));
-    const get = vi.spyOn(api, 'get');
-    const user = userEvent.setup();
-
-    const { router } = renderPage();
-    await screen.findByText('CONDOMINIO EDIFICIO SOLAR');
-    await user.selectOptions(screen.getByLabelText('Conta'), 'UNICLASS BLACK •••• 9437');
-
-    await waitFor(() => expect(lastMovementsQuery(get)).toMatchObject({ accountId: CARD.id }));
-    expect(router.state.location.search).toBe(`?conta=${CARD.id}`);
-  });
-
-  it('lê os filtros da URL', async () => {
-    mockGetRequest('/movements', movementPage([]));
-    const get = vi.spyOn(api, 'get');
-
-    renderPage('/extrato?status=PENDING&de=2026-12-01&ate=2026-12-31');
-
-    await screen.findByText('nenhum lançamento com esses filtros.');
-    expect(lastMovementsQuery(get)).toEqual({
-      status: 'PENDING',
-      from: '2026-12-01',
-      to: '2026-12-31',
-      page: 1,
-      pageSize: 50,
+      const fifth = screen.getByRole('region', { name: /5 de dez/ });
+      expect(within(fifth).getByText('+ R$ 8.500,00')).toBeInTheDocument();
+      expect(within(fifth).getByText('− R$ 89,90')).toBeInTheDocument();
+      expect(
+        within(fifth).getByText('UNICLASS BLACK •••• 9437 · cartão · parcela 2/6'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('mostrando 3 de 3')).toBeInTheDocument();
     });
-    expect(screen.getByLabelText('Situação')).toHaveValue('PENDING');
+
+    it('marca como futura a parcela que o banco já lançou para depois de hoje', async () => {
+      mockGetRequest(
+        '/movements',
+        movementPage([
+          movement({ date: '2999-01-10', description: 'PARCELA 5/10', status: 'PENDING' }),
+          movement({ date: '2000-01-10', description: 'COMPRA ANTIGA', status: 'PENDING' }),
+        ]),
+      );
+
+      renderPage();
+
+      await screen.findByText('PARCELA 5/10');
+      expect(within(rowOf('PARCELA 5/10')).getByText('futuro')).toBeInTheDocument();
+      expect(within(rowOf('PARCELA 5/10')).queryByText('pendente')).not.toBeInTheDocument();
+      expect(within(rowOf('COMPRA ANTIGA')).getByText('pendente')).toBeInTheDocument();
+    });
+
+    it('filtra pela conta escolhida', async () => {
+      mockGetRequest('/movements', movementPage([movement()]));
+      const get = vi.spyOn(api, 'get');
+      const user = userEvent.setup();
+
+      const { router } = renderPage();
+      await screen.findByText('CONDOMINIO EDIFICIO SOLAR');
+      await user.selectOptions(screen.getByLabelText('Conta'), 'UNICLASS BLACK •••• 9437');
+
+      await waitFor(() => expect(lastMovementsQuery(get)).toMatchObject({ accountId: CARD.id }));
+      expect(router.state.location.search).toBe(`?conta=${CARD.id}`);
+    });
+
+    it('lê os filtros da URL', async () => {
+      mockGetRequest('/movements', movementPage([]));
+      const get = vi.spyOn(api, 'get');
+
+      renderPage(
+        `/extrato?status=PENDING&de=2026-12-01&ate=2026-12-31&classificacao=INCOME&categoria=${SALARY.id}`,
+      );
+
+      await screen.findByText('nenhum lançamento com esses filtros.');
+      expect(lastMovementsQuery(get)).toEqual({
+        status: 'PENDING',
+        from: '2026-12-01',
+        to: '2026-12-31',
+        classification: 'INCOME',
+        categoryId: SALARY.id,
+        page: 1,
+        pageSize: 50,
+      });
+      expect(screen.getByLabelText('Situação')).toHaveValue('PENDING');
+      expect(screen.getByLabelText('Classificação')).toHaveValue('INCOME');
+    });
+
+    it('carrega a próxima página', async () => {
+      mockGetRequest(
+        '/movements',
+        movementPage([movement({ description: 'PRIMEIRA' })], { total: 2, pageSize: 1 }),
+      );
+      const get = vi.spyOn(api, 'get');
+      const user = userEvent.setup();
+
+      renderPage();
+      await screen.findByText('PRIMEIRA');
+      mockGetRequest(
+        '/movements',
+        movementPage([movement({ description: 'SEGUNDA', date: '2026-11-30' })], {
+          page: 2,
+          pageSize: 1,
+          total: 2,
+        }),
+      );
+      await user.click(screen.getByRole('button', { name: 'carregar mais' }));
+
+      expect(await screen.findByText('SEGUNDA')).toBeInTheDocument();
+      expect(get.mock.calls.at(-1)?.[1]).toMatchObject({ searchParams: { page: 2 } });
+      expect(screen.getByText('mostrando 2 de 2')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'carregar mais' })).not.toBeInTheDocument();
+    });
+
+    it('sem conta nenhuma, leva às conexões', async () => {
+      mockGetRequest('/accounts', { accounts: [] });
+      mockGetRequest('/movements', movementPage([]));
+
+      renderPage();
+
+      expect(await screen.findByRole('link', { name: 'conectar o primeiro' })).toHaveAttribute(
+        'href',
+        '/conexoes',
+      );
+      expect(screen.queryByText('nenhum lançamento com esses filtros.')).not.toBeInTheDocument();
+    });
+
+    it('avisa quando o extrato não carrega', async () => {
+      mockGetRequest('/movements', { code: 'INTERNAL_ERROR', message: 'x' }, 500);
+
+      renderPage();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Não foi possível carregar o extrato.',
+      );
+    });
   });
 
-  it('carrega a próxima página', async () => {
-    mockGetRequest(
-      '/movements',
-      movementPage([movement({ description: 'PRIMEIRA' })], { total: 2, pageSize: 1 }),
-    );
-    const get = vi.spyOn(api, 'get');
-    const user = userEvent.setup();
+  describe('classificação', () => {
+    it('mostra a classificação, a categoria e o que pede revisão', async () => {
+      mockGetRequest(
+        '/movements',
+        movementPage([
+          movement({
+            description: 'PADARIA',
+            annotation: annotation({ categoryId: FOOD.id, categorySource: 'RULE' }),
+          }),
+          movement({
+            description: 'PIX RECEBIDO',
+            amountCents: 5000,
+            annotation: annotation({ classification: 'UNCLASSIFIED', needsReview: true }),
+          }),
+          movement({
+            description: 'TRANSFERENCIA',
+            annotation: annotation({
+              classification: 'OWN_TRANSFER',
+              classificationSource: 'DETECTION',
+              needsReview: true,
+            }),
+          }),
+        ]),
+      );
 
-    renderPage();
-    await screen.findByText('PRIMEIRA');
-    mockGetRequest(
-      '/movements',
-      movementPage([movement({ description: 'SEGUNDA', date: '2026-11-30' })], {
-        page: 2,
-        pageSize: 1,
-        total: 2,
-      }),
-    );
-    await user.click(screen.getByRole('button', { name: 'carregar mais' }));
+      renderPage();
 
-    expect(await screen.findByText('SEGUNDA')).toBeInTheDocument();
-    expect(lastMovementsQuery(get)).toMatchObject({ page: 2 });
-    expect(screen.getByText('mostrando 2 de 2')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'carregar mais' })).not.toBeInTheDocument();
+      await screen.findByText('PADARIA');
+      expect(within(rowOf('PADARIA')).getByText('gasto')).toBeInTheDocument();
+      expect(within(rowOf('PADARIA')).getByText('Alimentação')).toBeInTheDocument();
+      expect(within(rowOf('PIX RECEBIDO')).getByText('a classificar')).toBeInTheDocument();
+      expect(within(rowOf('PIX RECEBIDO')).getByText('sem categoria')).toBeInTheDocument();
+      expect(within(rowOf('TRANSFERENCIA')).getByText('transferência minha')).toBeInTheDocument();
+      expect(within(rowOf('TRANSFERENCIA')).getByText('a revisar')).toBeInTheDocument();
+    });
+
+    it('corrige a categoria pelo editor', async () => {
+      const target = movement({ description: 'MERCADINHO' });
+      mockGetRequest('/movements', movementPage([target]));
+      mockPatchRequest(`/movements/${target.id}/annotation`, { movement: target, rule: null });
+      const patch = vi.spyOn(api, 'patch');
+      const user = userEvent.setup();
+
+      renderPage();
+      await user.click(await screen.findByRole('button', { name: 'Classificar MERCADINHO' }));
+      const editor = screen.getByRole('form', { name: 'Classificar MERCADINHO' });
+      expect(within(editor).getByLabelText('Classificação')).toHaveValue('AUTO');
+      await user.selectOptions(within(editor).getByLabelText('Categoria'), 'Mercado');
+      await user.click(within(editor).getByRole('button', { name: 'salvar' }));
+
+      expect(patch).toHaveBeenCalledWith(`/movements/${target.id}/annotation`, {
+        classification: 'AUTO',
+        categoryId: MARKET.id,
+      });
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('form', { name: 'Classificar MERCADINHO' }),
+        ).not.toBeInTheDocument(),
+      );
+    });
+
+    it('cria a regra "sempre que" com o trecho sugerido', async () => {
+      const target = movement({ description: 'PADARIA DO ZE 0001' });
+      mockGetRequest('/movements', movementPage([target]));
+      mockPatchRequest(`/movements/${target.id}/annotation`, { movement: target, rule: null });
+      const patch = vi.spyOn(api, 'patch');
+      const user = userEvent.setup();
+
+      renderPage();
+      await user.click(
+        await screen.findByRole('button', { name: 'Classificar PADARIA DO ZE 0001' }),
+      );
+      const editor = screen.getByRole('form', { name: 'Classificar PADARIA DO ZE 0001' });
+      await user.selectOptions(within(editor).getByLabelText('Categoria'), 'Alimentação');
+      await user.click(within(editor).getByRole('checkbox'));
+      expect(within(editor).getByLabelText('Contém')).toHaveValue('PADARIA DO ZE');
+      await user.click(within(editor).getByRole('button', { name: 'salvar' }));
+
+      expect(patch).toHaveBeenCalledWith(`/movements/${target.id}/annotation`, {
+        classification: 'AUTO',
+        categoryId: FOOD.id,
+        rule: { field: 'DESCRIPTION', contains: 'PADARIA DO ZE' },
+      });
+    });
+
+    it('regra sem classificação nem categoria não sai', async () => {
+      mockGetRequest('/movements', movementPage([movement({ description: 'PADARIA' })]));
+      const patch = vi.spyOn(api, 'patch');
+      const user = userEvent.setup();
+
+      renderPage();
+      await user.click(await screen.findByRole('button', { name: 'Classificar PADARIA' }));
+      await user.click(screen.getByRole('checkbox', { name: /sempre que uma saída/ }));
+      await user.click(screen.getByRole('button', { name: 'salvar' }));
+
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Para criar a regra, escolha a classificação ou a categoria.',
+      );
+      expect(patch).not.toHaveBeenCalled();
+    });
+
+    it('mostra o motivo quando a API recusa', async () => {
+      const target = movement({ description: 'PADARIA' });
+      mockGetRequest('/movements', movementPage([target]));
+      mockPatchRequest(
+        `/movements/${target.id}/annotation`,
+        {
+          code: 'VALIDATION_ERROR',
+          message: 'Dados inválidos',
+          details: [{ field: 'rule.contains', message: 'Use pelo menos 3 letras' }],
+        },
+        422,
+      );
+      const user = userEvent.setup();
+
+      renderPage();
+      await user.click(await screen.findByRole('button', { name: 'Classificar PADARIA' }));
+      const editor = screen.getByRole('form', { name: 'Classificar PADARIA' });
+      await user.selectOptions(within(editor).getByLabelText('Categoria'), 'Alimentação');
+      await user.click(within(editor).getByRole('button', { name: 'salvar' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Use pelo menos 3 letras');
+      expect(screen.getByRole('form', { name: 'Classificar PADARIA' })).toBeInTheDocument();
+    });
+
+    it('a entrada a classificar pede uma escolha, e salvar a confirma', async () => {
+      const target = movement({
+        description: 'PIX RECEBIDO',
+        amountCents: 5000,
+        annotation: annotation({ classification: 'UNCLASSIFIED', needsReview: true }),
+      });
+      mockGetRequest('/movements', movementPage([target]));
+      mockPatchRequest(`/movements/${target.id}/annotation`, { movement: target, rule: null });
+      const patch = vi.spyOn(api, 'patch');
+      const user = userEvent.setup();
+
+      renderPage();
+      await user.click(await screen.findByRole('button', { name: 'Classificar PIX RECEBIDO' }));
+      const editor = screen.getByRole('form', { name: 'Classificar PIX RECEBIDO' });
+      expect(within(editor).getByLabelText('Classificação')).toHaveValue('');
+      await user.selectOptions(within(editor).getByLabelText('Classificação'), 'receita');
+      await user.click(within(editor).getByRole('button', { name: 'salvar' }));
+
+      expect(patch).toHaveBeenCalledWith(`/movements/${target.id}/annotation`, {
+        classification: 'INCOME',
+        categoryId: 'AUTO',
+      });
+    });
+
+    it('a fila "a revisar" mostra a contagem e filtra', async () => {
+      mockGetRequest('/movements', movementPage([movement()], { total: 7 }));
+      const get = vi.spyOn(api, 'get');
+      const user = userEvent.setup();
+
+      const { router } = renderPage();
+      await user.click(await screen.findByRole('button', { name: 'a revisar · 7' }));
+
+      expect(router.state.location.search).toBe('?revisar=1');
+      await waitFor(() => expect(lastMovementsQuery(get)).toMatchObject({ review: true }));
+      expect(screen.getByRole('button', { name: 'a revisar · 7' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    });
+
+    it('a fila vazia diz que está tudo em dia', async () => {
+      mockGetRequest('/movements', movementPage([]));
+
+      renderPage('/extrato?revisar=1');
+
+      expect(await screen.findByText('nada a revisar. tudo em dia.')).toBeInTheDocument();
+    });
+
+    it('classifica em lote', async () => {
+      const a = movement({ description: 'UM' });
+      const b = movement({ description: 'DOIS' });
+      mockGetRequest('/movements', movementPage([a, b, movement({ description: 'TRES' })]));
+      mockPatchRequest('/movements/annotations', { updated: 2 });
+      const patch = vi.spyOn(api, 'patch');
+      const user = userEvent.setup();
+
+      renderPage();
+      await user.click(await screen.findByRole('checkbox', { name: 'Selecionar UM' }));
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar DOIS' }));
+      const bar = screen.getByRole('region', { name: 'Classificar selecionados' });
+      expect(within(bar).getByText('2 selecionados')).toBeInTheDocument();
+      expect(within(bar).getByRole('button', { name: 'aplicar' })).toBeDisabled();
+      await user.selectOptions(within(bar).getByLabelText('Classificação'), 'ignorado');
+      await user.click(within(bar).getByRole('button', { name: 'aplicar' }));
+
+      expect(patch).toHaveBeenCalledWith('/movements/annotations', {
+        ids: [a.id, b.id],
+        classification: 'IGNORED',
+      });
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('region', { name: 'Classificar selecionados' }),
+        ).not.toBeInTheDocument(),
+      );
+    });
+
+    it('seleciona todos os visíveis de uma vez', async () => {
+      mockGetRequest('/movements', movementPage([movement(), movement(), movement()]));
+      const user = userEvent.setup();
+
+      renderPage();
+      await user.click(await screen.findByRole('checkbox', { name: 'selecionar os 3 visíveis' }));
+
+      expect(screen.getByText('3 selecionados')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'limpar seleção' }));
+      expect(screen.queryByText('3 selecionados')).not.toBeInTheDocument();
+    });
   });
 
-  it('sem banco conectado, leva às conexões', async () => {
-    mockGetRequest('/connections', { connections: [] });
-    mockGetRequest('/movements', movementPage([]));
+  describe('lançamento manual', () => {
+    it('sem conta manual, aponta onde criar uma', async () => {
+      mockGetRequest('/movements', movementPage([movement()]));
 
-    renderPage();
+      renderPage();
 
-    expect(await screen.findByRole('link', { name: 'conectar o primeiro' })).toHaveAttribute(
-      'href',
-      '/conexoes',
-    );
-    expect(screen.queryByText('nenhum lançamento com esses filtros.')).not.toBeInTheDocument();
-  });
+      expect(await screen.findByRole('link', { name: 'crie uma conta manual' })).toHaveAttribute(
+        'href',
+        '/conexoes',
+      );
+      expect(screen.queryByRole('button', { name: 'novo lançamento' })).not.toBeInTheDocument();
+    });
 
-  it('avisa quando o extrato não carrega', async () => {
-    mockGetRequest('/movements', { code: 'INTERNAL_ERROR', message: 'x' }, 500);
+    it('lança uma saída na conta manual', async () => {
+      mockGetRequest('/accounts', { accounts: [...ACCOUNTS, WALLET] });
+      mockGetRequest('/movements', movementPage([movement()]));
+      mockPostRequest('/movements', { movement: movement({ isManual: true }) }, 201);
+      const post = vi.spyOn(api, 'post');
+      const user = userEvent.setup();
 
-    renderPage();
+      renderPage();
+      await user.click(await screen.findByRole('button', { name: 'novo lançamento' }));
+      const form = screen.getByRole('form', { name: 'Novo lançamento manual' });
+      await user.type(within(form).getByLabelText('Valor'), '12,50');
+      await user.type(within(form).getByLabelText('Descrição'), 'Pastel na feira');
+      await user.selectOptions(within(form).getByLabelText('Categoria'), 'Alimentação');
+      await user.click(within(form).getByRole('button', { name: 'lançar' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Não foi possível carregar o extrato.',
-    );
+      expect(post).toHaveBeenCalledWith('/movements', {
+        accountId: WALLET.id,
+        date: toCivilDate(),
+        amountCents: -1250,
+        description: 'Pastel na feira',
+        categoryId: FOOD.id,
+      });
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('form', { name: 'Novo lançamento manual' }),
+        ).not.toBeInTheDocument(),
+      );
+    });
+
+    it('recusa valor que não é valor', async () => {
+      mockGetRequest('/accounts', { accounts: [WALLET] });
+      mockGetRequest('/movements', movementPage([]));
+      const post = vi.spyOn(api, 'post');
+      const user = userEvent.setup();
+
+      renderPage();
+      await user.click(await screen.findByRole('button', { name: 'novo lançamento' }));
+      await user.type(screen.getByLabelText('Valor'), 'doze');
+      await user.type(screen.getByLabelText('Descrição'), 'Café');
+      await user.click(screen.getByRole('button', { name: 'lançar' }));
+
+      expect(await screen.findByText('Use um valor como 12,50')).toBeInTheDocument();
+      expect(post.mock.calls.filter(([path]) => path === '/movements')).toHaveLength(0);
+    });
+
+    it('apaga um lançamento manual pelo editor', async () => {
+      const typed = movement({ description: 'Pastel', accountId: WALLET.id, isManual: true });
+      mockGetRequest('/accounts', { accounts: [WALLET] });
+      mockGetRequest('/movements', movementPage([typed]));
+      mockDeleteRequest(`/movements/${typed.id}`);
+      const remove = vi.spyOn(api, 'delete');
+      const user = userEvent.setup();
+
+      renderPage();
+      await screen.findByText('Pastel');
+      expect(within(rowOf('Pastel')).getByText('manual')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Classificar Pastel' }));
+      await user.click(screen.getByRole('button', { name: 'apagar lançamento' }));
+
+      await waitFor(() => expect(remove).toHaveBeenCalledWith(`/movements/${typed.id}`));
+    });
   });
 });

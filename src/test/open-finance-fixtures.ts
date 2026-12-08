@@ -1,5 +1,11 @@
 import { type IConnection } from '@features/connections/connections-api';
 import { type IMovement, type IMovementPage } from '@features/movements/movements-api';
+import { type IAccountListItem } from '@features/accounts/accounts-api';
+import {
+  type IAnnotation,
+  type ICategory,
+  type IRule,
+} from '@features/classification/classification-api';
 
 export const CHECKING = {
   id: 'acc-checking',
@@ -62,6 +68,76 @@ export function movement(overrides: Partial<IMovement> = {}): IMovement {
     counterpartyName: null,
     installment: null,
     billId: null,
+    isManual: false,
+    annotation: annotation(),
+    ...overrides,
+  };
+}
+
+export function annotation(overrides: Partial<IAnnotation> = {}): IAnnotation {
+  return {
+    classification: 'EXPENSE',
+    classificationSource: 'DEFAULT',
+    categoryId: null,
+    categorySource: null,
+    ruleId: null,
+    linkedMovementId: null,
+    needsReview: false,
+    ...overrides,
+  };
+}
+
+export const FOOD: ICategory = {
+  id: 'cat-food',
+  name: 'Alimentação',
+  kind: 'EXPENSE',
+  color: '#F97316',
+  archived: false,
+};
+export const MARKET: ICategory = {
+  id: 'cat-market',
+  name: 'Mercado',
+  kind: 'EXPENSE',
+  color: '#84CC16',
+  archived: false,
+};
+export const SALARY: ICategory = {
+  id: 'cat-salary',
+  name: 'Salário',
+  kind: 'INCOME',
+  color: '#16A34A',
+  archived: false,
+};
+export const CATEGORIES: readonly ICategory[] = [FOOD, MARKET, SALARY];
+
+export const WALLET: IAccountListItem = {
+  id: 'acc-wallet',
+  origin: 'MANUAL',
+  institution: null,
+  type: 'BANK',
+  subtype: 'CASH',
+  name: 'Carteira',
+  numberLast4: null,
+  balanceCents: 5000,
+  currencyCode: 'BRL',
+  credit: null,
+};
+
+/** As contas como `GET /accounts` as devolve. */
+export const ACCOUNTS: readonly IAccountListItem[] = [
+  { ...CHECKING, origin: 'PROVIDER', institution: 'Pluggy Bank' },
+  { ...CARD, origin: 'PROVIDER', institution: 'Pluggy Bank' },
+];
+
+export function rule(overrides: Partial<IRule> = {}): IRule {
+  return {
+    id: 'rule-1',
+    field: 'DESCRIPTION',
+    contains: 'PADARIA',
+    direction: 'OUT',
+    classification: null,
+    categoryId: FOOD.id,
+    createdAt: '2026-12-08T10:00:00.000Z',
     ...overrides,
   };
 }

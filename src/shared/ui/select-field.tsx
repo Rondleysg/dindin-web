@@ -1,4 +1,4 @@
-import { useId, type SelectHTMLAttributes } from 'react';
+import { forwardRef, useId, type SelectHTMLAttributes } from 'react';
 import { clsx } from 'clsx';
 
 export interface ISelectFieldProps extends SelectHTMLAttributes<HTMLSelectElement> {
@@ -7,7 +7,10 @@ export interface ISelectFieldProps extends SelectHTMLAttributes<HTMLSelectElemen
 }
 
 /** Seleção com rótulo visível, no mesmo desenho do `TextField`. */
-export function SelectField({ label, options, className, id, ...rest }: ISelectFieldProps) {
+export const SelectField = forwardRef<HTMLSelectElement, ISelectFieldProps>(function SelectField(
+  { label, options, className, id, ...rest },
+  ref,
+) {
   const generatedId = useId();
   const selectId = id ?? generatedId;
   return (
@@ -16,6 +19,7 @@ export function SelectField({ label, options, className, id, ...rest }: ISelectF
         {label}
       </label>
       <select
+        ref={ref}
         id={selectId}
         className={clsx(
           'h-12 rounded-field border border-line bg-surface px-4 text-base text-ink',
@@ -32,4 +36,4 @@ export function SelectField({ label, options, className, id, ...rest }: ISelectF
       </select>
     </div>
   );
-}
+});

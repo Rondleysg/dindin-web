@@ -99,3 +99,20 @@ export function toCivilDate(instant: Date = new Date()): string {
 export function daysUntil(iso: string, now: Date = new Date()): number {
   return Math.floor((new Date(iso).getTime() - now.getTime()) / 86_400_000);
 }
+
+/**
+ * O que a pessoa digitou num campo de valor → centavos positivos, ou `null`
+ * se não é um valor. Aceita "12", "12,5", "1.234,56" e "1234.56".
+ */
+export function parseCents(input: string): number | null {
+  const cleaned = input.replace(/[R$\s]/g, '');
+  if (!/^\d{1,3}(\.\d{3})*(,\d{1,2})?$|^\d+([.,]\d{1,2})?$/.test(cleaned)) return null;
+  const lastSeparator = Math.max(cleaned.lastIndexOf(','), cleaned.lastIndexOf('.'));
+  const decimals = lastSeparator >= 0 ? cleaned.length - lastSeparator - 1 : 0;
+  // "1.234" é milhar, não decimal: separador seguido de 3 dígitos não é centavo.
+  const hasCents = lastSeparator >= 0 && decimals <= 2;
+  const integer = (hasCents ? cleaned.slice(0, lastSeparator) : cleaned).replace(/[.,]/g, '');
+  const fraction = hasCents ? cleaned.slice(lastSeparator + 1).padEnd(2, '0') : '00';
+  const cents = Number(integer) * 100 + Number(fraction);
+  return Number.isSafeInteger(cents) && cents > 0 ? cents : null;
+}
