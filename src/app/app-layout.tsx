@@ -14,6 +14,7 @@ const NAV_ITEMS = [
   { to: '/pessoas', label: 'pessoas' },
   { to: '/conexoes', label: 'conexões' },
   { to: '/categorias', label: 'categorias' },
+  { to: '/configuracoes', label: 'configurações' },
 ] as const;
 
 export function AppLayout() {

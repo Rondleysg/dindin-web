@@ -22,6 +22,7 @@ describe('LoginPage', () => {
   beforeEach(() => {
     mockGetRequest('/health/ready', { status: 'ok', checks: { database: 'up' } });
     mockGetRequest('/dashboard', monthSummary());
+    mockGetRequest('/connections', { connections: [] });
   });
 
   it('sem sessão, manda para o login', async () => {

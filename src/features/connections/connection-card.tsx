@@ -1,21 +1,12 @@
 import { useState } from 'react';
 import { clsx } from 'clsx';
 import { ApiError } from '@shared/lib/api-client';
-import {
-  daysUntil,
-  formatCents,
-  formatDateTime,
-  formatFullDate,
-  formatShortDate,
-} from '@shared/lib/format';
+import { formatCents, formatDateTime, formatFullDate, formatShortDate } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
 import { Badge } from '@shared/ui/badge';
 import { Button } from '@shared/ui/button';
 import { type IAccount, type IConnection, type ISyncSummary } from './connections-api';
 import { useSyncConnection } from './use-connections';
-
-/** Avisa 30 dias antes de o consentimento do Open Finance vencer. */
-export const CONSENT_WARNING_DAYS = 30;
 
 const STATUS_LABEL: Record<string, string> = {
   UPDATED: 'atualizada',
@@ -35,14 +26,22 @@ function describeSummary(summary: ISyncSummary): string {
   return parts.length > 0 ? `Sincronizado: ${parts.join(', ')}.` : 'Sincronizado: nada mudou.';
 }
 
-function ConsentBadge({ expiresAt }: { readonly expiresAt: string | null }) {
+/**
+ * Só a data. Quantos dias faltam e o que fazer vêm no aviso da API, que conta
+ * pelo calendário de São Paulo: contar de novo aqui daria outro número.
+ */
+function ConsentBadge({ connection }: { readonly connection: IConnection }) {
+  const expiresAt = connection.consentExpiresAt;
   if (!expiresAt) return null;
-  const days = daysUntil(expiresAt);
-  if (days < 0) return <Badge tone="negative">consentimento vencido</Badge>;
-  if (days <= CONSENT_WARNING_DAYS) {
-    return <Badge tone="negative">consentimento vence em {days} dias</Badge>;
+  if (new Date(expiresAt).getTime() <= Date.now()) {
+    return <Badge tone="negative">consentimento vencido</Badge>;
   }
-  return <Badge>consentimento até {formatFullDate(expiresAt)}</Badge>;
+  const expiring = connection.alerts.some((alert) => alert.kind === 'CONSENT_EXPIRING');
+  return (
+    <Badge tone={expiring ? 'negative' : 'neutral'}>
+      consentimento até {formatFullDate(expiresAt)}
+    </Badge>
+  );
 }
 
 function InstitutionAvatar({ connection }: { readonly connection: IConnection }) {
@@ -136,7 +135,7 @@ export function ConnectionCard({ connection }: { readonly connection: IConnectio
             </Badge>
             {connection.isSandbox && <Badge>sandbox</Badge>}
             {connection.isOpenFinance && <Badge>open finance</Badge>}
-            <ConsentBadge expiresAt={connection.consentExpiresAt} />
+            <ConsentBadge connection={connection} />
           </div>
         </div>
         <Button variant="dark" className="h-10 px-5" loading={sync.isPending} onClick={runSync}>
@@ -159,7 +158,17 @@ export function ConnectionCard({ connection }: { readonly connection: IConnectio
           </p>
         )}
         {syncError && <Alert>{syncError}</Alert>}
-        {!syncError && connection.lastSyncError && <Alert>{connection.lastSyncError}</Alert>}
+        {connection.alerts.map((alert) => (
+          <Alert key={alert.kind} tone={alert.severity}>
+            {alert.message}
+          </Alert>
+        ))}
+        {!syncError &&
+          connection.lastSyncError &&
+          // O aviso de reautorização já diz o mesmo, com o que fazer.
+          !connection.alerts.some((alert) => alert.kind === 'REAUTHORIZE') && (
+            <Alert>{connection.lastSyncError}</Alert>
+          )}
       </div>
 
       {connection.accounts.length > 0 && (

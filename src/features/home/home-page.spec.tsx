@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { mockGetRequest, mockNetworkError } from '@mocks/server';
 import { renderWithProviders } from '@test/render-with-providers';
 import { mockSignedIn } from '@test/auth-fixtures';
-import { monthSummary, THIS_MONTH } from '@test/open-finance-fixtures';
+import { connection, monthSummary, THIS_MONTH } from '@test/open-finance-fixtures';
 import { routes } from '@app/routes';
 import { api } from '@shared/lib/api-client';
 
@@ -11,6 +11,7 @@ describe('HomePage', () => {
   beforeEach(() => {
     mockSignedIn();
     mockGetRequest('/dashboard', monthSummary());
+    mockGetRequest('/connections', { connections: [] });
   });
   afterEach(() => {
     vi.restoreAllMocks();
@@ -136,6 +137,65 @@ describe('HomePage', () => {
         await Promise.resolve();
       });
       expect(screen.queryByText(/de antes da data de início/)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('avisos das conexões', () => {
+    beforeEach(() => {
+      mockGetRequest('/health/ready', { status: 'ok', checks: { database: 'up' } });
+    });
+
+    it('lista o que cada banco precisa e leva às conexões', async () => {
+      mockGetRequest('/connections', {
+        connections: [
+          connection({
+            id: 'c-1',
+            institution: { name: 'Banco Azul', imageUrl: null, primaryColor: null },
+            alerts: [
+              {
+                kind: 'CONSENT_EXPIRING',
+                severity: 'warning',
+                message:
+                  'O consentimento vence em 12 dias. Renove a autorização no Meu Pluggy antes disso.',
+              },
+            ],
+          }),
+          connection({
+            id: 'c-2',
+            institution: { name: 'Banco Verde', imageUrl: null, primaryColor: null },
+            alerts: [
+              {
+                kind: 'REAUTHORIZE',
+                severity: 'danger',
+                message: 'O consentimento venceu e nada novo chega deste banco.',
+              },
+            ],
+          }),
+        ],
+      });
+
+      renderWithProviders(routes);
+
+      const banner = await screen.findByRole('region', { name: 'conexões precisam de você' });
+      expect(within(banner).getByText(/vence em 12 dias/)).toBeInTheDocument();
+      expect(within(banner).getByText('Banco Verde:')).toBeInTheDocument();
+      expect(within(banner).getByRole('link', { name: 'ver conexões' })).toHaveAttribute(
+        'href',
+        '/conexoes',
+      );
+    });
+
+    it('não mostra nada com tudo em dia', async () => {
+      const get = vi.spyOn(api, 'get');
+      mockGetRequest('/connections', { connections: [connection()] });
+
+      renderWithProviders(routes);
+      await screen.findByRole('heading', { name: 'oi, dona.' });
+      await act(async () => {
+        await vi.waitFor(() => expect(get).toHaveBeenCalledWith('/connections'));
+      });
+
+      expect(screen.queryByRole('region', { name: /precisa/ })).not.toBeInTheDocument();
     });
   });
 });

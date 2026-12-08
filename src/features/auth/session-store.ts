@@ -8,7 +8,11 @@ import { type IUser } from './auth-types';
  */
 export type SessionState =
   | { readonly status: 'unknown' }
-  | { readonly status: 'anonymous' }
+  | {
+      readonly status: 'anonymous';
+      /** Por que não há sessão, quando a tela de entrar precisa dizer. */
+      readonly reason?: 'account-deleted';
+    }
   | { readonly status: 'authenticated'; readonly user: IUser; readonly accessToken: string };
 
 const UNKNOWN: SessionState = { status: 'unknown' };

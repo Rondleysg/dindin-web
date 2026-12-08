@@ -20,6 +20,16 @@ export interface IAccount {
   readonly credit: ICreditInfo | null;
 }
 
+export type ConnectionAlertKind =
+  'REAUTHORIZE' | 'CONSENT_EXPIRED' | 'CONSENT_EXPIRING' | 'OUTDATED' | 'STALE';
+
+/** O que fazer por uma conexão. `danger`: nada novo chega; `warning`: ainda chega, mas vai parar. */
+export interface IConnectionAlert {
+  readonly kind: ConnectionAlertKind;
+  readonly severity: 'danger' | 'warning';
+  readonly message: string;
+}
+
 export interface IConnection {
   readonly id: string;
   readonly itemId: string;
@@ -36,6 +46,8 @@ export interface IConnection {
   readonly lastSyncAt: string | null;
   readonly lastSyncError: string | null;
   readonly isSyncing: boolean;
+  /** Do mais grave ao mais leve; vazio quando está tudo em dia. */
+  readonly alerts: readonly IConnectionAlert[];
   readonly accounts: readonly IAccount[];
 }
 

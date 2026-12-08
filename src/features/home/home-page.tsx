@@ -2,6 +2,7 @@ import { clsx } from 'clsx';
 import { Link } from 'react-router';
 import { useSession } from '@features/auth/session-store';
 import { MonthSummary } from '@features/dashboard/month-summary';
+import { ConnectionAlertsBanner } from '@features/connections/connection-alerts-banner';
 import { useApiStatus, type ApiStatus } from './use-api-status';
 
 const STATUS_COPY: Record<ApiStatus, { label: string; tone: 'muted' | 'ok' | 'bad' }> = {
@@ -66,6 +67,7 @@ export function HomePage() {
         />
         {status.label}
       </p>
+      <ConnectionAlertsBanner />
       <MonthSummary />
     </section>
   );

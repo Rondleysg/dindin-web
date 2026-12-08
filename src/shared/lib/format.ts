@@ -114,11 +114,6 @@ export function toCivilDate(instant: Date = new Date()): string {
   return civilFormatter.format(instant);
 }
 
-/** Dias inteiros de hoje até `iso` (negativo se já passou). */
-export function daysUntil(iso: string, now: Date = new Date()): number {
-  return Math.floor((new Date(iso).getTime() - now.getTime()) / 86_400_000);
-}
-
 /**
  * O que a pessoa digitou num campo de valor → centavos positivos, ou `null`
  * se não é um valor. Aceita "12", "12,5", "1.234,56" e "1234.56".
