@@ -2,6 +2,8 @@ import { type RouteObject } from 'react-router';
 import { AppLayout } from '@app/app-layout';
 import { NotFoundPage } from '@app/not-found-page';
 import { HomePage } from '@features/home/home-page';
+import { ConnectionsPage } from '@features/connections/connections-page';
+import { MovementsPage } from '@features/movements/movements-page';
 import { LoginPage } from '@features/auth/login-page';
 import { SessionGate } from '@features/auth/session-gate';
 import { ProtectedRoute, PublicOnlyRoute } from '@features/auth/route-guards';
@@ -22,6 +24,8 @@ export const routes: RouteObject[] = [
             element: <AppLayout />,
             children: [
               { index: true, element: <HomePage /> },
+              { path: '/extrato', element: <MovementsPage /> },
+              { path: '/conexoes', element: <ConnectionsPage /> },
               { path: '*', element: <NotFoundPage /> },
             ],
           },

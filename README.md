@@ -50,16 +50,18 @@ Aliases: `@app/*`, `@features/*`, `@shared/*`, `@mocks/*` e `@test/*`. Ao mudar 
 - A tela não recalcula dinheiro: todo número vem da API, em centavos inteiros.
 - Named exports apenas. Exceção: config de ferramenta.
 - Cores só pelos tokens de `index.css` (`brand`, `surface`, `ink`, `line`, `positive`, `negative`), que já trazem o tema escuro.
-- Visual: amarelo vivo, cantos bem arredondados, botões em pílula, títulos em minúsculas e fonte Sora. Os blocos prontos ficam em `shared/ui` (`Button`, `TextField`, `Alert`, `Wordmark`).
+- Visual: amarelo vivo, cantos bem arredondados, botões em pílula, títulos em minúsculas e fonte Sora. Os blocos prontos ficam em `shared/ui` (`Button`, `TextField`, `SelectField`, `Badge`, `Alert`, `Wordmark`).
+- Data civil (`YYYY-MM-DD`) é formatada como meio-dia UTC (`shared/lib/format.ts`): o fuso de quem abre a tela não muda o dia.
 
 ## Status
 
 A numeração das etapas é única para este repositório e a [dindin-api](https://github.com/Rondleysg/dindin-api); a tabela completa está lá.
 
-| Etapa        | Entrega                                                                                  |
-| ------------ | ---------------------------------------------------------------------------------------- |
-| 0 — Fundação | ✅ Toolchain, env com Zod, cliente de API com `ApiError`, layout, msw com os helpers, CI |
-| 1 — Login    | ✅ Tela de login, sessão em memória com refresh por cookie, rotas protegidas, sair       |
+| Etapa                          | Entrega                                                                                      |
+| ------------------------------ | -------------------------------------------------------------------------------------------- |
+| 0 — Fundação                   | ✅ Toolchain, env com Zod, cliente de API com `ApiError`, layout, msw com os helpers, CI     |
+| 1 — Login                      | ✅ Tela de login, sessão em memória com refresh por cookie, rotas protegidas, sair           |
+| 2 — Conexões, contas e extrato | ✅ Tela de Conexões (colar o itemId, contas, consentimento, sincronizar) e Extrato unificado |
 
 ### O que a etapa 0 entregou
 
@@ -68,6 +70,21 @@ A numeração das etapas é única para este repositório e a [dindin-api](https
   - erro sem corpo JSON, como um 502 de proxy;
   - API inacessível, com `status 0` e `NETWORK_ERROR`.
 - **A tela inicial** mostra o estado da API pelo `/health/ready`: no ar, banco fora (503) ou inacessível. É o teste ponta a ponta da fundação.
+
+### O que a etapa 2 entregou
+
+- **Conexões** (`/conexoes`):
+  - um formulário para colar o `itemId` do Meu Pluggy, com o caminho no Dashboard da Pluggy. O UUID é validado antes de ir à API;
+  - um cartão por banco, com estado do item, selo de sandbox e Open Finance, e as contas: saldo, final do número e, no cartão, vencimento e limite disponível;
+  - a validade do consentimento, que vira alerta 30 dias antes de vencer;
+  - "sincronizar", que diz o que mudou ("3 novos, 1 atualizado") ou mostra o aviso da API quando nada foi lido, como num banco pedindo nova autorização.
+- **Extrato** (`/extrato`):
+  - todas as contas numa lista só, agrupada por dia;
+  - em cada lançamento: conta, método, parcela, contraparte e o selo "pendente";
+  - filtros de conta, período e situação, guardados na URL (`?conta=…&de=…&ate=…&status=…`);
+  - "carregar mais" com `useInfiniteQuery`, 50 por página;
+  - sem banco conectado, leva às Conexões.
+- **A tela não recalcula dinheiro.** Os valores vêm da API em centavos, já com o sinal de quem tem a conta (negativo sai), e só são formatados.
 
 ### O que a etapa 1 entregou
 

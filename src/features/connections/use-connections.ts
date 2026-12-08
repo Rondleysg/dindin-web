@@ -1,0 +1,29 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { movementKeys } from '@features/movements/use-movements';
+import { createConnection, listConnections, syncConnection } from './connections-api';
+
+export const connectionKeys = { all: ['connections'] as const };
+
+export function useConnections() {
+  return useQuery({ queryKey: connectionKeys.all, queryFn: listConnections });
+}
+
+/** Conectar ou sincronizar muda as contas e o extrato: os dois são relidos. */
+function useInvalidateAfterSync() {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: connectionKeys.all }),
+      queryClient.invalidateQueries({ queryKey: movementKeys.all }),
+    ]);
+}
+
+export function useCreateConnection() {
+  const invalidate = useInvalidateAfterSync();
+  return useMutation({ mutationFn: createConnection, onSuccess: invalidate });
+}
+
+export function useSyncConnection() {
+  const invalidate = useInvalidateAfterSync();
+  return useMutation({ mutationFn: syncConnection, onSettled: invalidate });
+}
