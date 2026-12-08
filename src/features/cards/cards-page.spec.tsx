@@ -25,7 +25,9 @@ describe('CardsPage', () => {
     const meter = within(tile).getByRole('meter', { name: /limite usado/ });
     expect(meter).toHaveAttribute('aria-valuenow', '45000');
     expect(meter).toHaveAttribute('aria-valuemax', '100000');
-    expect(within(tile).getByText(/disponível R\$\s550,00 de R\$\s1\.000,00/)).toBeInTheDocument();
+    expect(meter.nextElementSibling).toHaveTextContent(
+      /usado R\$\s450,00\s*disponível R\$\s550,00 de R\$\s1\.000,00/,
+    );
 
     const open = within(tile).getByRole('link', { name: /aberta · janeiro de 2027/ });
     expect(open).toHaveAttribute('href', '/cartoes/acc-card/2027-01');

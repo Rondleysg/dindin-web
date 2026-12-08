@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { clsx } from 'clsx';
 import {
@@ -24,11 +24,20 @@ const CURRENT_YEAR = toCivilDate().slice(0, 4);
 
 function MonthStrip({ cardId, month }: { readonly cardId: string; readonly month: string }) {
   const bills = useBills(cardId);
-  if (!bills.isSuccess) return null;
+  const navRef = useRef<HTMLElement>(null);
+  const ready = bills.isSuccess;
+  // A faixa abre na fatura que está na tela, não na mais velha.
+  useEffect(() => {
+    const nav = navRef.current;
+    const current = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !current) return;
+    nav.scrollLeft = current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2;
+  }, [ready, month]);
+  if (!ready) return null;
   // Da mais velha para a mais nova, como um calendário.
   const ordered = [...bills.data.bills].reverse();
   return (
-    <nav aria-label="faturas" className="-mx-4 overflow-x-auto px-4">
+    <nav ref={navRef} aria-label="faturas" className="relative -mx-4 overflow-x-auto px-4">
       <ul className="flex gap-1.5 pb-1">
         {ordered.map((bill) => (
           <li key={bill.month}>
@@ -69,7 +78,7 @@ function Summary({ detail }: { readonly detail: IBillDetail }) {
     >
       <div className="flex flex-wrap items-center gap-2">
         <Badge>{BILL_STATE_LABEL[bill.state]}</Badge>
-        <Badge tone={status.tone}>{status.label}</Badge>
+        {bill.state === 'CLOSED' && <Badge tone={status.tone}>{status.label}</Badge>}
       </div>
       <p className="text-4xl font-extrabold tracking-tight tabular-nums">
         {formatCents(bill.totalCents)}

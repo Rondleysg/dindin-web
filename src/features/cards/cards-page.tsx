@@ -21,10 +21,13 @@ function LimitBar({ card }: { readonly card: ICard }) {
       >
         <div className="h-full rounded-full bg-brand" style={{ width: `${used}%` }} />
       </div>
-      <p className="flex justify-between text-xs text-ink-muted">
-        <span>usado {formatCents(card.usedCents)}</span>
+      <p className="flex flex-wrap justify-between gap-x-3 text-xs text-ink-muted">
+        <span className="whitespace-nowrap">usado {formatCents(card.usedCents)}</span>
         <span>
-          disponível {formatCents(card.availableCents ?? 0)} de {formatCents(card.limitCents)}
+          <span className="whitespace-nowrap">
+            disponível {formatCents(card.availableCents ?? 0)}
+          </span>{' '}
+          <span className="whitespace-nowrap">de {formatCents(card.limitCents)}</span>
         </span>
       </p>
     </div>
