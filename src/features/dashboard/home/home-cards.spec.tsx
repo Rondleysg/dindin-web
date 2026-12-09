@@ -287,8 +287,11 @@ describe('início: os cards do mês', () => {
     renderWithProviders(routes);
 
     const wealth = await screen.findByRole('region', { name: 'patrimônio' });
-    expect(await within(wealth).findByText(/^R\$\s14\.927,60$/)).toBeInTheDocument();
+    expect(await within(wealth).findByText(/^R\$\s17\.927,60$/)).toBeInTheDocument();
     expect(within(wealth).getByText(/^R\$\s15\.000,00$/)).toBeInTheDocument();
+    expect(within(wealth).getByText('investimentos').closest('div')).toHaveTextContent(
+      /R\$\s3\.000,00/,
+    );
     expect(within(wealth).getByText(/^R\$\s1\.040,00$/)).toBeInTheDocument();
     expect(within(wealth).getByText(/^R\$\s900,00$/)).toBeInTheDocument();
     expect(within(wealth).getByText(/^− R\$\s2\.012,40$/)).toBeInTheDocument();
