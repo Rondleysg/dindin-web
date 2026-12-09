@@ -137,3 +137,8 @@ export function centsToInput(cents: number): string {
   const absolute = Math.abs(cents);
   return `${cents < 0 ? '-' : ''}${Math.floor(absolute / 100)},${String(absolute % 100).padStart(2, '0')}`;
 }
+
+/** `1 parcela`, `2 parcelas`. */
+export function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}

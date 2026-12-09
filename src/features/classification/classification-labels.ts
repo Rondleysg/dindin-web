@@ -7,6 +7,8 @@ export const CLASSIFICATION_LABEL: Record<IClassification, string> = {
   CARD_BILL_PAYMENT: 'pagamento de fatura',
   OWN_TRANSFER: 'transferência minha',
   REFUND: 'estorno',
+  LOAN_DISBURSEMENT: 'empréstimo que fiz',
+  LOAN_REPAYMENT: 'parcela de empréstimo',
   UNCLASSIFIED: 'a classificar',
   IGNORED: 'ignorado',
 };
@@ -19,6 +21,8 @@ export const CHOOSABLE_CLASSIFICATIONS: readonly IClassification[] = [
   'CARD_BILL_PAYMENT',
   'OWN_TRANSFER',
   'REFUND',
+  'LOAN_DISBURSEMENT',
+  'LOAN_REPAYMENT',
   'IGNORED',
 ];
 
@@ -28,3 +32,15 @@ export const NEUTRAL_CLASSIFICATIONS: ReadonlySet<IClassification> = new Set([
   'OWN_TRANSFER',
   'IGNORED',
 ]);
+
+/** Os empréstimos têm sentido certo: o dinheiro sai emprestado e a parcela volta. */
+export const LOAN_CLASSIFICATIONS: readonly IClassification[] = [
+  'LOAN_DISBURSEMENT',
+  'LOAN_REPAYMENT',
+];
+
+/** As classificações que cabem num lançamento, pelo sentido do valor. */
+export function choosableFor(amountCents: number): readonly IClassification[] {
+  const wrongWay: IClassification = amountCents < 0 ? 'LOAN_REPAYMENT' : 'LOAN_DISBURSEMENT';
+  return CHOOSABLE_CLASSIFICATIONS.filter((value) => value !== wrongWay);
+}

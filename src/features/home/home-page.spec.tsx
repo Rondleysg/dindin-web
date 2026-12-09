@@ -112,6 +112,25 @@ describe('HomePage', () => {
       expect(within(recurrences).getByText(/^− R\$\s55,90$/)).toBeInTheDocument();
     });
 
+    it('mostra os empréstimos do mês só quando há algum', async () => {
+      renderWithProviders(routes);
+      await screen.findByRole('region', { name: 'gasto por categoria' });
+      expect(screen.queryByRole('region', { name: 'empréstimos' })).not.toBeInTheDocument();
+    });
+
+    it('mostra as parcelas de empréstimo do mês e o que falta', async () => {
+      mockGetRequest(
+        '/dashboard',
+        monthSummary({ loans: { expectedCents: 26000, receivedCents: 13000, lentCents: 50000 } }),
+      );
+      renderWithProviders(routes);
+
+      const loans = await screen.findByRole('region', { name: 'empréstimos' });
+      expect(within(loans).getByText('R$ 260,00')).toBeInTheDocument();
+      expect(within(loans).getAllByText('R$ 130,00')).toHaveLength(2);
+      expect(within(loans).getByText(/^− R\$\s500,00$/)).toBeInTheDocument();
+    });
+
     it('troca de mês pelas setas', async () => {
       const get = vi.spyOn(api, 'get');
       const user = userEvent.setup();

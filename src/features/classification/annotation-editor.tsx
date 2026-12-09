@@ -7,6 +7,8 @@ import { TextField } from '@shared/ui/text-field';
 import { type IMovement } from '@features/movements/movements-api';
 import { useDeleteMovement } from '@features/movements/use-movements';
 import { usePeople } from '@features/people/use-people';
+import { loanOptionLabel } from '@features/loans/loan-labels';
+import { useLoans } from '@features/loans/use-loans';
 import {
   AUTO,
   type IAnnotateInput,
@@ -14,7 +16,7 @@ import {
   type IClassification,
   type IRuleField,
 } from './classification-api';
-import { CHOOSABLE_CLASSIFICATIONS, CLASSIFICATION_LABEL } from './classification-labels';
+import { choosableFor, CLASSIFICATION_LABEL } from './classification-labels';
 import { suggestRulePattern } from './rule-pattern';
 import { useAnnotateMovement } from './use-classification';
 
@@ -76,6 +78,13 @@ export function AnnotationEditor({
     movement.annotation.personSource === 'MANUAL' ? (movement.annotation.personId ?? AUTO) : AUTO,
   );
   const people = usePeople();
+  // Confirmar uma parcela reconhecida confirma também o empréstimo dela.
+  const [loan, setLoan] = useState(
+    movement.annotation.loanSource === 'MANUAL' ||
+      (movement.annotation.needsReview && movement.annotation.loanId)
+      ? (movement.annotation.loanId ?? AUTO)
+      : AUTO,
+  );
   const [error, setError] = useState<string | null>(null);
   const annotate = useAnnotateMovement();
   const remove = useDeleteMovement();
@@ -98,23 +107,36 @@ export function AnnotationEditor({
   const autoPerson = people.data?.find((p) => p.id === annotation.personId);
   const personOptions = (people.data ?? []).filter((p) => !p.archived || p.id === person);
 
+  // O empréstimo só aparece numa parcela ou no dinheiro emprestado.
+  const isLoan = effective === 'LOAN_REPAYMENT' || effective === 'LOAN_DISBURSEMENT';
+  const loanChosen = isLoan && loan !== AUTO;
+  const loans = useLoans(undefined, { enabled: isLoan });
+  const autoLoan = loans.data?.find((l) => l.id === annotation.loanId);
+  const loanOptions = (loans.data ?? []).filter(
+    (l) => l.status === 'ACTIVE' || l.id === loan || l.id === annotation.loanId,
+  );
+
   const onSubmit = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
     setError(null);
     const input: IAnnotateInput = {
       ...(personChosen
         ? { classification: 'PERSON_REPAYMENT', personId: person }
-        : classification
-          ? { classification: classification as IClassification | typeof AUTO }
-          : {}),
+        : loanChosen
+          ? { classification: effective, loanId: loan }
+          : classification
+            ? { classification: classification as IClassification | typeof AUTO }
+            : {}),
       categoryId: category === NONE ? null : category,
-      // Voltar a pessoa ao automático desfaz a escolha manual.
+      // Voltar a pessoa ou o empréstimo ao automático desfaz a escolha manual.
       ...(!personChosen && annotation.personSource === 'MANUAL' ? { personId: AUTO } : {}),
+      ...(!loanChosen && annotation.loanSource === 'MANUAL' ? { loanId: AUTO } : {}),
       ...(ruleOn ? { rule: { field: ruleField, contains: ruleText } } : {}),
     };
     if (
       ruleOn &&
       !personChosen &&
+      !loanChosen &&
       (!classification || classification === AUTO) &&
       category === AUTO
     ) {
@@ -153,7 +175,7 @@ export function AnnotationEditor({
           options={[
             ...(initial.classification === '' ? [{ value: '', label: 'escolha…' }] : []),
             { value: AUTO, label: autoClassificationLabel },
-            ...CHOOSABLE_CLASSIFICATIONS.map((value) => ({
+            ...choosableFor(movement.amountCents).map((value) => ({
               value,
               label: CLASSIFICATION_LABEL[value],
             })),
@@ -184,6 +206,24 @@ export function AnnotationEditor({
                   : 'automático',
             },
             ...personOptions.map((p) => ({ value: p.id, label: p.name })),
+          ]}
+        />
+      )}
+
+      {isLoan && (
+        <SelectField
+          label="Qual empréstimo"
+          value={loan}
+          onChange={(event) => setLoan(event.target.value)}
+          options={[
+            {
+              value: AUTO,
+              label:
+                annotation.loanSource !== 'MANUAL' && autoLoan
+                  ? `automático · ${loanOptionLabel(autoLoan)}`
+                  : 'automático',
+            },
+            ...loanOptions.map((l) => ({ value: l.id, label: loanOptionLabel(l) })),
           ]}
         />
       )}

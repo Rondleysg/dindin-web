@@ -84,6 +84,8 @@ export interface INewManualMovement {
   readonly categoryId?: string;
   /** Recebimento em dinheiro: de quem. */
   readonly personId?: string;
+  /** Parcela recebida ou dinheiro emprestado em espécie: de qual empréstimo. */
+  readonly loanId?: string;
 }
 
 export async function createManualMovement(input: INewManualMovement): Promise<IMovement> {

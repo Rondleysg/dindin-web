@@ -11,6 +11,8 @@ import { TextField } from '@shared/ui/text-field';
 import { accountLabel, type IAccountListItem } from '@features/accounts/accounts-api';
 import { type ICategory } from '@features/classification/classification-api';
 import { usePeople } from '@features/people/use-people';
+import { loanOptionLabel } from '@features/loans/loan-labels';
+import { useLoans } from '@features/loans/use-loans';
 import { useCreateManualMovement } from './use-movements';
 
 const schema = z.object({
@@ -21,6 +23,7 @@ const schema = z.object({
   description: z.string().trim().min(1, 'Descreva o lançamento').max(120),
   categoryId: z.string(),
   personId: z.string(),
+  loanId: z.string(),
 });
 type IManualMovementForm = z.infer<typeof schema>;
 
@@ -52,10 +55,14 @@ export function ManualMovementForm({
       description: '',
       categoryId: '',
       personId: '',
+      loanId: '',
     },
   });
   const isInflow = watch('direction') === 'IN';
   const activePeople = (people.data ?? []).filter((person) => !person.archived);
+  const loans = useLoans();
+  const activeLoans = (loans.data ?? []).filter((loan) => loan.status === 'ACTIVE');
+  const loanChosen = watch('loanId') !== '';
 
   const onSubmit = handleSubmit(async (values) => {
     setSubmitError(null);
@@ -67,7 +74,11 @@ export function ManualMovementForm({
         amountCents: values.direction === 'OUT' ? -cents : cents,
         description: values.description,
         ...(values.categoryId ? { categoryId: values.categoryId } : {}),
-        ...(values.direction === 'IN' && values.personId ? { personId: values.personId } : {}),
+        ...(values.loanId
+          ? { loanId: values.loanId }
+          : values.direction === 'IN' && values.personId
+            ? { personId: values.personId }
+            : {}),
       });
       onClose();
     } catch (error) {
@@ -118,7 +129,17 @@ export function ManualMovementForm({
           ]}
           {...register('categoryId')}
         />
-        {isInflow && activePeople.length > 0 && (
+        {activeLoans.length > 0 && (
+          <SelectField
+            label={isInflow ? 'Parcela de empréstimo' : 'Dinheiro emprestado'}
+            options={[
+              { value: '', label: 'não é de empréstimo' },
+              ...activeLoans.map((loan) => ({ value: loan.id, label: loanOptionLabel(loan) })),
+            ]}
+            {...register('loanId')}
+          />
+        )}
+        {isInflow && !loanChosen && activePeople.length > 0 && (
           <SelectField
             label="Quem pagou"
             options={[

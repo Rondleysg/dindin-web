@@ -4,6 +4,7 @@ import { mockGetRequest, mockPatchRequest } from '@mocks/server';
 import { renderWithProviders } from '@test/render-with-providers';
 import { mockSignedIn } from '@test/auth-fixtures';
 import { ANA, balance, person } from '@test/open-finance-fixtures';
+import { loan } from '@test/loan-fixtures';
 import { routes } from '@app/routes';
 import { api } from '@shared/lib/api-client';
 import { type IPersonDetail } from './people-api';
@@ -61,6 +62,7 @@ describe('PersonPage', () => {
   beforeEach(() => {
     mockSignedIn();
     mockGetRequest(`/people/${ANA.id}`, DETAIL);
+    mockGetRequest('/loans', { loans: [] });
   });
   afterEach(() => {
     vi.restoreAllMocks();
@@ -94,6 +96,26 @@ describe('PersonPage', () => {
     const message = screen.getByRole('textbox', { name: 'Mensagem de cobrança' });
     expect((message as HTMLTextAreaElement).value).toMatch(/Ana/);
     expect((message as HTMLTextAreaElement).value).toMatch(/JANTAR/);
+  });
+
+  it('lista os empréstimos da pessoa e cobra a parcela atrasada', async () => {
+    mockGetRequest('/loans', { loans: [loan()] });
+    const get = vi.spyOn(api, 'get');
+    const user = userEvent.setup();
+
+    renderPage();
+
+    const loans = await screen.findByRole('list', { name: 'empréstimos' });
+    expect(
+      within(loans).getByRole('link', { name: 'Ana, R$ 1.000,00 em 10× mensais de R$ 130,00' }),
+    ).toHaveAttribute('href', '/emprestimos/loan-ana');
+    expect(get).toHaveBeenCalledWith('/loans', { searchParams: { personId: ANA.id } });
+
+    await user.click(screen.getByRole('button', { name: 'mensagem de cobrança' }));
+    const message = screen.getByRole('textbox', { name: 'Mensagem de cobrança' });
+    expect((message as HTMLTextAreaElement).value).toMatch(
+      /Do empréstimo:\n- R\$\s1\.000,00 em 10× de R\$\s130,00 · 1 parcela atrasada · falta R\$\s130,00/,
+    );
   });
 
   it('mostra por que não dá para arquivar', async () => {
