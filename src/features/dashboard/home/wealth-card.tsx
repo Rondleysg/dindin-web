@@ -1,0 +1,58 @@
+import { formatCents, formatSignedCents } from '@shared/lib/format';
+import { AnimatedNumber, SegmentedBar } from '@shared/ui/charts';
+import { type IDashboard } from '../dashboard-api';
+import { Card } from './card';
+
+/** Quanto tenho agora: contas e o que tenho a receber, menos as faturas em aberto. */
+export function WealthCard({ wealth }: { readonly wealth: IDashboard['wealth'] }) {
+  const parts = [
+    { key: 'accounts', name: 'nas contas', value: wealth.accountsCents, className: 'bg-series-1' },
+    {
+      key: 'loans',
+      name: 'empréstimos a receber',
+      value: wealth.loansCents,
+      className: 'bg-series-3',
+    },
+    {
+      key: 'people',
+      name: 'pessoas a receber',
+      value: wealth.peopleCents,
+      className: 'bg-series-4',
+    },
+  ];
+  return (
+    <Card title="patrimônio" axis="agora, seja qual for o mês">
+      <AnimatedNumber
+        value={wealth.netCents}
+        format={(cents) => (cents < 0 ? formatSignedCents(cents) : formatCents(cents))}
+        className="block text-4xl font-extrabold tracking-tight tabular-nums 2xl:text-5xl"
+      />
+      <SegmentedBar
+        segments={parts.map(({ key, value, className }) => ({
+          key,
+          value: Math.max(0, value),
+          className,
+        }))}
+        label="do que o patrimônio é feito"
+      />
+      <dl className="space-y-1.5 text-sm">
+        {parts.map((part) => (
+          <div key={part.key} className="flex items-center justify-between gap-3">
+            <dt className="flex items-center gap-2 text-ink-muted">
+              <span aria-hidden className={`size-2.5 rounded-sm ${part.className}`} />
+              {part.name}
+            </dt>
+            <dd className="tabular-nums">{formatCents(part.value)}</dd>
+          </div>
+        ))}
+        <div className="flex items-center justify-between gap-3 border-t border-line pt-1.5">
+          <dt className="flex items-center gap-2 text-ink-muted">
+            <span aria-hidden className="size-2.5 rounded-sm border border-ink-muted" />
+            faturas em aberto
+          </dt>
+          <dd className="tabular-nums">{formatSignedCents(-wealth.cardsOwedCents)}</dd>
+        </div>
+      </dl>
+    </Card>
+  );
+}

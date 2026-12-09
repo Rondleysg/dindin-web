@@ -1,5 +1,5 @@
 import { toCivilDate } from '@shared/lib/format';
-import { type IMonthSummary } from '@features/dashboard/dashboard-api';
+import { type IDashboard, type IMonthSummary } from '@features/dashboard/dashboard-api';
 import { type IOccurrence, type IRecurrence } from '@features/recurrences/recurrences-api';
 import { type IBalance, type IPerson } from '@features/people/people-api';
 import { type IConnection } from '@features/connections/connections-api';
@@ -360,7 +360,91 @@ export const SALARY_RECURRENCE = recurrence({
   ],
 });
 
-export function monthSummary(overrides: Partial<IMonthSummary> = {}): IMonthSummary {
+/** O mês `back` meses antes de THIS_MONTH, como `AAAA-MM`. */
+function monthsBefore(back: number): string {
+  const [year, month] = THIS_MONTH.split('-').map(Number) as [number, number];
+  const index = year * 12 + month - 1 - back;
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
+}
+
+/** O ritmo de um mês de 31 dias visto no dia 10: gastou 1.000 por dia, a média é 1.250. */
+function pace(): IDashboard['pace'] {
+  return {
+    days: Array.from({ length: 31 }, (_, i) => ({
+      day: i + 1,
+      cents: i < 10 ? (i + 1) * 100_000 : null,
+      averageCents: (i + 1) * 125_000,
+    })),
+    today: 10,
+    spentCents: 1_000_000,
+    averageToDateCents: 1_250_000,
+    baseMonths: 3,
+  };
+}
+
+export function monthSummary(overrides: Partial<IDashboard> = {}): IDashboard {
+  return {
+    previous: {
+      month: monthsBefore(1),
+      leftoverRealizedCents: 481105,
+      myExpenseCents: 200000,
+      categories: [{ categoryId: FOOD.id, cents: 100000 }],
+    },
+    // Seis meses, o último é o próprio mês.
+    trend: [5, 4, 3, 2, 1, 0].map((back, i) => ({
+      month: monthsBefore(back),
+      incomeCents: 800000,
+      myExpenseCents: 200000 + i * 10000,
+      leftoverCents: 600000 - i * 10000,
+    })),
+    pace: pace(),
+    wealth: {
+      accountsCents: 1_500_000,
+      cardsOwedCents: 201240,
+      loansCents: 104000,
+      peopleCents: 90000,
+      netCents: 1_500_000 + 104000 + 90000 - 201240,
+    },
+    upcoming: {
+      from: `${THIS_MONTH}-10`,
+      to: `${THIS_MONTH}-16`,
+      items: [
+        {
+          date: `${THIS_MONTH}-12`,
+          kind: 'BILL',
+          title: 'fatura UNICLASS BLACK',
+          amountCents: -201240,
+          ref: { cardId: CARD.id, month: THIS_MONTH },
+        },
+        {
+          date: `${THIS_MONTH}-15`,
+          kind: 'PERSON',
+          title: 'Ana te paga',
+          amountCents: 30000,
+          ref: { personId: ANA.id },
+        },
+      ],
+      inCents: 30000,
+      outCents: 201240,
+    },
+    insights: [
+      {
+        code: 'PACE_BELOW',
+        tone: 'POSITIVE',
+        text: 'você está gastando 20% menos que o normal para esta altura do mês',
+      },
+      {
+        code: 'BILL_DUE_SOON',
+        tone: 'ATTENTION',
+        text: 'a fatura UNICLASS BLACK vence em 2 dias e falta R$ 2.012,40',
+      },
+    ],
+    ...monthBase(),
+    ...overrides,
+  };
+}
+
+function monthBase(): IMonthSummary {
   return {
     month: THIS_MONTH,
     startDate: null,
@@ -405,6 +489,5 @@ export function monthSummary(overrides: Partial<IMonthSummary> = {}): IMonthSumm
       },
       { recurrenceId: 'rec-netflix', name: 'Netflix', kind: 'EXPENSE', occurrence: occurrence() },
     ],
-    ...overrides,
   };
 }

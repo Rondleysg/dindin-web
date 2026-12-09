@@ -1,0 +1,145 @@
+import { act, screen, within } from '@testing-library/react';
+import { mockGetRequest } from '@mocks/server';
+import { renderWithProviders } from '@test/render-with-providers';
+import { mockSignedIn } from '@test/auth-fixtures';
+import { ANA, CARD, monthSummary, THIS_MONTH } from '@test/open-finance-fixtures';
+import { routes } from '@app/routes';
+import { api } from '@shared/lib/api-client';
+import { paceMessage } from './pace-message';
+
+describe('início: os cards do mês', () => {
+  beforeEach(() => {
+    mockSignedIn();
+    mockGetRequest('/health/ready', { status: 'ok', checks: { database: 'up' } });
+    mockGetRequest('/connections', { connections: [] });
+    mockGetRequest('/dashboard', monthSummary());
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('mostra as frases do mês, com o tom dito em palavra', async () => {
+    renderWithProviders(routes);
+
+    const strip = await screen.findByRole('region', { name: 'o que chama atenção' });
+    const items = within(strip).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent(
+      'boa notícia: você está gastando 20% menos que o normal para esta altura do mês',
+    );
+    expect(items[1]).toHaveTextContent('atenção: a fatura UNICLASS BLACK vence em 2 dias');
+  });
+
+  it('sem frase nenhuma, a faixa não aparece', async () => {
+    mockGetRequest('/dashboard', monthSummary({ insights: [] }));
+    const get = vi.spyOn(api, 'get');
+
+    renderWithProviders(routes);
+    await screen.findByRole('region', { name: 'patrimônio' });
+    await act(async () => {
+      await vi.waitFor(() => expect(get).toHaveBeenCalledWith('/dashboard', expect.anything()));
+    });
+
+    expect(screen.queryByRole('region', { name: 'o que chama atenção' })).not.toBeInTheDocument();
+  });
+
+  it('mostra o patrimônio e do que ele é feito, com as faturas em aberto descontadas', async () => {
+    renderWithProviders(routes);
+
+    const wealth = await screen.findByRole('region', { name: 'patrimônio' });
+    expect(await within(wealth).findByText(/^R\$\s14\.927,60$/)).toBeInTheDocument();
+    expect(within(wealth).getByText(/^R\$\s15\.000,00$/)).toBeInTheDocument();
+    expect(within(wealth).getByText(/^R\$\s1\.040,00$/)).toBeInTheDocument();
+    expect(within(wealth).getByText(/^R\$\s900,00$/)).toBeInTheDocument();
+    expect(within(wealth).getByText(/^− R\$\s2\.012,40$/)).toBeInTheDocument();
+  });
+
+  it('compara o ritmo de gasto com a média dos meses anteriores', async () => {
+    renderWithProviders(routes);
+
+    const pace = await screen.findByRole('region', { name: 'ritmo de gasto' });
+    expect(
+      within(pace).getByText('até o dia 10, você gastou 20% menos que a média.'),
+    ).toBeInTheDocument();
+    expect(
+      within(pace).getByRole('img', { name: /contra a média de 3 meses/ }),
+    ).toBeInTheDocument();
+  });
+
+  it('mostra a variação de cada categoria contra o mês anterior', async () => {
+    renderWithProviders(routes);
+
+    const categories = await screen.findByRole('region', { name: 'gasto por categoria' });
+    const food = within(categories).getByText('Alimentação').closest('li')!;
+    expect(food).toHaveTextContent('+50%');
+    expect(within(categories).getByText('total')).toBeInTheDocument();
+  });
+
+  it('lista os próximos 7 dias, cada item levando à sua tela', async () => {
+    renderWithProviders(routes);
+
+    const upcoming = await screen.findByRole('region', { name: 'próximos 7 dias' });
+    expect(within(upcoming).getByRole('link', { name: /fatura UNICLASS BLACK/ })).toHaveAttribute(
+      'href',
+      `/cartoes/${CARD.id}/${THIS_MONTH}`,
+    );
+    expect(within(upcoming).getByRole('link', { name: /Ana te paga/ })).toHaveAttribute(
+      'href',
+      `/pessoas/${ANA.id}`,
+    );
+  });
+
+  it('sem nada previsto, diz que a semana está livre', async () => {
+    mockGetRequest(
+      '/dashboard',
+      monthSummary({
+        upcoming: {
+          from: `${THIS_MONTH}-10`,
+          to: `${THIS_MONTH}-16`,
+          items: [],
+          inCents: 0,
+          outCents: 0,
+        },
+      }),
+    );
+    renderWithProviders(routes);
+
+    const upcoming = await screen.findByRole('region', { name: 'próximos 7 dias' });
+    expect(
+      within(upcoming).getByText('nada previsto para os próximos 7 dias.'),
+    ).toBeInTheDocument();
+  });
+
+  it('mostra os últimos 6 meses, com a sobra de cada um', async () => {
+    renderWithProviders(routes);
+
+    const trend = await screen.findByRole('region', { name: 'últimos 6 meses' });
+    const months = within(trend).getAllByRole('listitem');
+    expect(months).toHaveLength(6);
+    expect(months[5]).toHaveAccessibleName(
+      /entrou R\$\s8\.000,00, meu gasto R\$\s2\.500,00, sobra \+ R\$\s5\.500,00/,
+    );
+  });
+});
+
+describe('paceMessage', () => {
+  const pace = monthSummary().pace;
+
+  it('sem meses anteriores, não compara', () => {
+    expect(paceMessage({ ...pace, baseMonths: 0 })).toBe(
+      'ainda não há meses anteriores para comparar.',
+    );
+  });
+
+  it('perto da média, diz que é o de costume', () => {
+    expect(paceMessage({ ...pace, spentCents: 1_260_000 })).toBe(
+      'até o dia 10, você está gastando como de costume.',
+    );
+  });
+
+  it('num mês que já passou, fala do mês inteiro', () => {
+    expect(paceMessage({ ...pace, today: null, spentCents: 1_500_000 })).toBe(
+      'no mês inteiro, você gastou 20% mais que a média.',
+    );
+  });
+});

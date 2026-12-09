@@ -1,0 +1,65 @@
+import { Link } from 'react-router';
+import { motion, useReducedMotion } from 'motion/react';
+import { formatCents, formatShortDate } from '@shared/lib/format';
+import { type IMonthSummary } from '../dashboard-api';
+import { Card } from './card';
+
+/** As faturas que vencem no mês: cada uma com a barra do que já foi pago. */
+export function BillsCard({ bills }: { readonly bills: IMonthSummary['bills'] }) {
+  const reduce = useReducedMotion();
+  return (
+    <Card title="faturas do mês" axis="pela fatura que vence no mês">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-2xl font-extrabold tabular-nums">{formatCents(bills.remainingCents)}</p>
+        <p className="text-sm text-ink-muted">
+          falta pagar, de <span className="tabular-nums">{formatCents(bills.dueCents)}</span>
+        </p>
+      </div>
+      {bills.items.length === 0 ? (
+        <p className="text-sm text-ink-muted">nenhuma fatura vence neste mês.</p>
+      ) : (
+        <ul className="space-y-3">
+          {bills.items.map((bill, index) => {
+            const paid = bill.paidCents ?? 0;
+            const fraction = bill.totalCents > 0 ? Math.min(1, paid / bill.totalCents) : 0;
+            return (
+              <li key={bill.cardId} className="space-y-1.5">
+                <div className="flex items-baseline justify-between gap-3 text-sm">
+                  <Link
+                    to={`/cartoes/${bill.cardId}/${bill.dueDate.slice(0, 7)}`}
+                    className="min-w-0 truncate font-semibold underline-offset-4 hover:underline"
+                  >
+                    {bill.cardName}{' '}
+                    <span className="font-normal text-ink-muted">
+                      vence {formatShortDate(bill.dueDate)}
+                    </span>
+                  </Link>
+                  <span className="shrink-0 tabular-nums">{formatCents(bill.totalCents)}</span>
+                </div>
+                <div
+                  role="img"
+                  aria-label={`${Math.round(fraction * 100)}% pago`}
+                  className="h-2 overflow-hidden rounded-full bg-raised"
+                >
+                  {fraction > 0 && (
+                    <motion.div
+                      className="h-full origin-left rounded-full bg-positive"
+                      style={{ width: `${fraction * 100}%` }}
+                      initial={reduce ? false : { scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{
+                        duration: 0.6,
+                        delay: 0.2 + index * 0.08,
+                        ease: [0.16, 1, 0.3, 1],
+                      }}
+                    />
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
+  );
+}

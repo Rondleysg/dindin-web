@@ -1,4 +1,3 @@
-import { Link } from 'react-router';
 import { useSession } from '@features/auth/session-store';
 import { MonthSummary } from '@features/dashboard/month-summary';
 import { ConnectionAlertsBanner } from '@features/connections/connection-alerts-banner';
@@ -19,33 +18,11 @@ export function HomePage() {
 
   return (
     <section className="space-y-6">
-      <div className="rounded-card bg-brand p-8 text-on-brand">
+      <div>
         <h1 className="text-3xl font-extrabold tracking-tight">
           {firstName ? `oi, ${firstName.toLowerCase()}.` : 'oi.'}
         </h1>
-        <p className="mt-2 max-w-md font-medium opacity-80">
-          suas contas num lugar só, lidas direto do banco.
-        </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link
-            to="/extrato"
-            className="inline-flex h-12 items-center rounded-full bg-on-brand px-6 text-sm font-semibold text-brand hover:opacity-90"
-          >
-            ver o extrato
-          </Link>
-          <Link
-            to="/recorrentes"
-            className="inline-flex h-12 items-center rounded-full border-2 border-on-brand px-6 text-sm font-semibold hover:bg-on-brand/10"
-          >
-            assinaturas e receitas
-          </Link>
-          <Link
-            to="/conexoes"
-            className="inline-flex h-12 items-center rounded-full border-2 border-on-brand px-6 text-sm font-semibold hover:bg-on-brand/10"
-          >
-            conectar um banco
-          </Link>
-        </div>
+        <p className="mt-1 text-ink-muted">o seu mês, lido direto do banco.</p>
       </div>
       {problem && <Alert>{problem}</Alert>}
       <ConnectionAlertsBanner />

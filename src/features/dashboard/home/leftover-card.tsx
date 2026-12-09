@@ -1,0 +1,57 @@
+import { formatMonth, formatSignedCents } from '@shared/lib/format';
+import { AnimatedNumber, Ring, Sparkline } from '@shared/ui/charts';
+import { type IDashboard } from '../dashboard-api';
+import { Card } from './card';
+
+/**
+ * A sobra: o número que conta, o anel do quanto da projetada já está na mão,
+ * a diferença para o mês anterior e a forma dos últimos 6 meses.
+ */
+export function LeftoverCard({ summary }: { readonly summary: IDashboard }) {
+  const { realizedCents, projectedCents } = summary.leftover;
+  const difference = realizedCents - summary.previous.leftoverRealizedCents;
+  const showRing = realizedCents > 0 && projectedCents > 0;
+  const previousName = formatMonth(summary.previous.month).split(' ')[0];
+
+  return (
+    <Card title="sobra do mês" tone="brand" axis="o que já entrou menos o que já saiu">
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <AnimatedNumber
+            value={realizedCents}
+            format={formatSignedCents}
+            className="block text-4xl font-extrabold tracking-tight tabular-nums 2xl:text-5xl"
+          />
+          <p className="mt-2 text-sm font-medium">
+            projetada:{' '}
+            <span className="font-bold tabular-nums">{formatSignedCents(projectedCents)}</span>
+          </p>
+          <p className="text-sm font-medium opacity-80">
+            {difference === 0
+              ? `igual a ${previousName}`
+              : `${formatSignedCents(difference)} em relação a ${previousName}`}
+          </p>
+        </div>
+        {showRing && (
+          <Ring
+            fraction={realizedCents / projectedCents}
+            label={`${Math.round(Math.min(1, realizedCents / projectedCents) * 100)}% da sobra projetada já está realizada`}
+            className="stroke-on-brand"
+            trackClassName="stroke-on-brand/15"
+            delay={0.3}
+          />
+        )}
+      </div>
+      {summary.trend.length > 1 && (
+        <div className="mt-auto flex items-end justify-between gap-4">
+          <p className="text-xs font-semibold opacity-75">sobra nos últimos 6 meses</p>
+          <Sparkline
+            values={summary.trend.map((t) => t.leftoverCents)}
+            label="a sobra dos últimos 6 meses"
+            className="h-10 w-32 text-on-brand"
+          />
+        </div>
+      )}
+    </Card>
+  );
+}

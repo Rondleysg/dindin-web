@@ -1,0 +1,154 @@
+import { type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { clsx } from 'clsx';
+import { motion } from 'motion/react';
+import { occurrenceLabel } from '@features/recurrences/recurrence-labels';
+import { formatCents, formatSignedCents } from '@shared/lib/format';
+import { Badge } from '@shared/ui/badge';
+import { type IMonthSummary, type ITimeAxis } from '../dashboard-api';
+import { CARD_ENTER } from './home-motion';
+
+/** Em que data cada número foi contado, dito para quem lê. */
+const AXIS_COPY: Record<ITimeAxis, string> = {
+  MOVEMENT_DATE: 'pela data do lançamento',
+  COMPETENCIA: 'pela fatura que vence no mês',
+  CASH_DATE: 'pela data em que o dinheiro entrou',
+  LIFETIME: 'de todos os meses',
+};
+
+function Line({
+  label,
+  value,
+  strong = false,
+}: {
+  readonly label: string;
+  readonly value: string;
+  readonly strong?: boolean;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 text-sm">
+      <dt className={strong ? 'font-semibold' : 'text-ink-muted'}>{label}</dt>
+      <dd className={clsx('tabular-nums', strong && 'text-base font-bold')}>{value}</dd>
+    </div>
+  );
+}
+
+function Panel({
+  title,
+  axis,
+  children,
+}: {
+  readonly title: string;
+  readonly axis: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <section
+      aria-label={title}
+      className="space-y-3 rounded-card border border-line bg-surface p-5"
+    >
+      <div>
+        <h3 className="font-bold">{title}</h3>
+        <p className="text-xs text-ink-muted">{axis}</p>
+      </div>
+      <dl className="space-y-1.5">{children}</dl>
+    </section>
+  );
+}
+
+/** O detalhe do mês, abaixo da dobra: cada conta com o seu eixo de tempo, e as recorrentes. */
+export function MonthDetails({ summary }: { readonly summary: IMonthSummary }) {
+  const { income, myExpense, otherExpenses, people, loans } = summary;
+  const hasLoans = loans.expectedCents + loans.receivedCents + loans.lentCents > 0;
+  const peopleLeft = Math.max(0, people.expectedCents - people.receivedCents);
+
+  return (
+    <motion.div variants={CARD_ENTER} className="space-y-6">
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <Panel title="receita" axis={AXIS_COPY[income.axis]}>
+          <Line label="recebida" value={formatCents(income.receivedCents)} />
+          <Line label="ainda esperada" value={formatCents(income.expectedCents)} />
+          <Line
+            label="total do mês"
+            value={formatCents(income.receivedCents + income.expectedCents)}
+            strong
+          />
+        </Panel>
+
+        <Panel title="meu gasto" axis={AXIS_COPY[myExpense.axis]}>
+          <Line label="gasto total" value={formatCents(myExpense.totalCents)} />
+          <Line label="parte dos outros" value={formatSignedCents(-myExpense.othersCents)} />
+          <Line label="meu gasto" value={formatCents(myExpense.myCents)} strong />
+        </Panel>
+
+        <Panel title="fora do cartão" axis={AXIS_COPY[otherExpenses.axis]}>
+          <Line label="já saiu" value={formatCents(otherExpenses.spentCents)} />
+          <Line label="ainda vai sair" value={formatCents(otherExpenses.expectedCents)} />
+        </Panel>
+
+        <Panel title="pessoas" axis="o que vence no mês, e o que entrou delas no mês">
+          <Line label="vence no mês" value={formatCents(people.expectedCents)} />
+          <Line label="recebido no mês" value={formatCents(people.receivedCents)} />
+          <Line label="falta receber no mês" value={formatCents(peopleLeft)} strong />
+          <Line
+            label={`falta receber, ${AXIS_COPY.LIFETIME}`}
+            value={formatCents(people.outstandingCents)}
+          />
+        </Panel>
+        {hasLoans && (
+          <Panel title="empréstimos" axis="as parcelas que vencem no mês e o que voltou no mês">
+            <Line label="parcelas do mês" value={formatCents(loans.expectedCents)} />
+            <Line label="recebido no mês" value={formatCents(loans.receivedCents)} />
+            <Line
+              label="falta receber no mês"
+              value={formatCents(Math.max(0, loans.expectedCents - loans.receivedCents))}
+              strong
+            />
+            {loans.lentCents > 0 && (
+              <Line label="emprestado no mês" value={formatSignedCents(-loans.lentCents)} />
+            )}
+          </Panel>
+        )}
+      </div>
+
+      {summary.recurrences.length > 0 && (
+        <section aria-label="recorrentes do mês" className="space-y-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 className="font-bold">recorrentes do mês</h3>
+            <Link to="/recorrentes" className="text-sm font-semibold underline underline-offset-4">
+              ver todas
+            </Link>
+          </div>
+          <ul className="divide-y divide-line rounded-card border border-line bg-surface">
+            {summary.recurrences.map((item) => {
+              const label = occurrenceLabel(item.occurrence, item.kind);
+              return (
+                <li
+                  key={item.recurrenceId}
+                  className="flex items-center justify-between gap-3 px-5 py-3"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{item.name}</span>
+                    <Badge tone={label.tone}>{label.text}</Badge>
+                  </span>
+                  <span
+                    className={clsx(
+                      'shrink-0 tabular-nums',
+                      item.kind === 'INCOME' && 'text-positive',
+                    )}
+                  >
+                    {formatSignedCents(
+                      item.kind === 'INCOME'
+                        ? item.occurrence.amountCents
+                        : -item.occurrence.amountCents,
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </motion.div>
+  );
+}

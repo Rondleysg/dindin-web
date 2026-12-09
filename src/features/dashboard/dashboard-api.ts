@@ -78,6 +78,77 @@ export interface IMonthSummary {
   }[];
 }
 
-export async function getMonthSummary(month: string): Promise<IMonthSummary> {
-  return api.get<IMonthSummary>('/dashboard', { searchParams: { month } });
+export interface IPaceDay {
+  readonly day: number;
+  /** O meu gasto acumulado até o dia; `null` depois de hoje. */
+  readonly cents: number | null;
+  /** A média dos meses anteriores no mesmo dia. */
+  readonly averageCents: number;
+}
+
+export type IUpcomingKind = 'BILL' | 'EXPENSE' | 'INCOME' | 'LOAN' | 'PERSON';
+
+export interface IUpcomingItem {
+  readonly date: string;
+  readonly kind: IUpcomingKind;
+  readonly title: string;
+  /** Com sinal: positivo entra, negativo sai. */
+  readonly amountCents: number;
+  readonly ref: {
+    readonly cardId?: string;
+    readonly month?: string;
+    readonly recurrenceId?: string;
+    readonly loanId?: string;
+    readonly personId?: string;
+  };
+}
+
+export type IInsightTone = 'POSITIVE' | 'ATTENTION' | 'NEGATIVE';
+
+/** O início: o resumo do mês e o que dá retorno sobre ele. */
+export interface IDashboard extends IMonthSummary {
+  readonly previous: {
+    readonly month: string;
+    readonly leftoverRealizedCents: number;
+    readonly myExpenseCents: number;
+    readonly categories: readonly { readonly categoryId: string | null; readonly cents: number }[];
+  };
+  readonly trend: readonly {
+    readonly month: string;
+    readonly incomeCents: number;
+    readonly myExpenseCents: number;
+    readonly leftoverCents: number;
+  }[];
+  readonly pace: {
+    readonly days: readonly IPaceDay[];
+    readonly today: number | null;
+    readonly spentCents: number;
+    readonly averageToDateCents: number;
+    readonly baseMonths: number;
+  };
+  /** Agora, seja qual for o mês escolhido. */
+  readonly wealth: {
+    readonly accountsCents: number;
+    readonly cardsOwedCents: number;
+    readonly loansCents: number;
+    readonly peopleCents: number;
+    readonly netCents: number;
+  };
+  /** De hoje a 6 dias, seja qual for o mês escolhido. */
+  readonly upcoming: {
+    readonly from: string;
+    readonly to: string;
+    readonly items: readonly IUpcomingItem[];
+    readonly inCents: number;
+    readonly outCents: number;
+  };
+  readonly insights: readonly {
+    readonly code: string;
+    readonly tone: IInsightTone;
+    readonly text: string;
+  }[];
+}
+
+export async function getMonthSummary(month: string): Promise<IDashboard> {
+  return api.get<IDashboard>('/dashboard', { searchParams: { month } });
 }

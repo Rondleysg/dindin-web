@@ -33,6 +33,17 @@
   /* Atenção: algo vai parar se nada for feito. Laranja, para não brigar com o amarelo da marca. */
   --color-warning: #b45309;
 
+  /*
+   * Séries dos gráficos, na ordem fixa: 1 azul, 2 laranja, 3 verde-água, 4
+   * violeta. Validadas para daltonismo nos dois temas; no claro, 2 e 3 ficam
+   * abaixo de 3:1 contra a superfície, então sempre vão com legenda e valor
+   * escrito. Texto nunca usa estas cores.
+   */
+  --color-series-1: #257de0;
+  --color-series-2: #f47230;
+  --color-series-3: #00b894;
+  --color-series-4: #6a4ce2;
+
   --radius-card: 1.75rem;
   --radius-field: 1rem;
 }
@@ -49,6 +60,10 @@
     --color-positive: #4ccf83;
     --color-negative: #ff6b61;
     --color-warning: #f59e0b;
+    --color-series-1: #338ced;
+    --color-series-2: #e76624;
+    --color-series-3: #00a888;
+    --color-series-4: #9887ef;
   }
 }
 
