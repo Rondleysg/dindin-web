@@ -5,7 +5,7 @@ import { motion } from 'motion/react';
 import { occurrenceLabel } from '@features/recurrences/recurrence-labels';
 import { formatCents, formatSignedCents } from '@shared/lib/format';
 import { Badge } from '@shared/ui/badge';
-import { type IMonthSummary, type ITimeAxis } from '../dashboard-api';
+import { type IDashboard, type ITimeAxis } from '../dashboard-api';
 import { CARD_ENTER } from './home-motion';
 import { unclassifiedIncomeLink } from './unclassified-income';
 
@@ -58,8 +58,8 @@ function Panel({
 }
 
 /** O detalhe do mês, abaixo da dobra: cada conta com o seu eixo de tempo, e as recorrentes. */
-export function MonthDetails({ summary }: { readonly summary: IMonthSummary }) {
-  const { income, myExpense, otherExpenses, people, loans } = summary;
+export function MonthDetails({ summary }: { readonly summary: IDashboard }) {
+  const { income, myExpense, otherExpenses, people, loans, avoidableCosts } = summary;
   const hasLoans = loans.expectedCents + loans.receivedCents + loans.lentCents > 0;
   const peopleLeft = Math.max(0, people.expectedCents - people.receivedCents);
   const hasPeople = people.expectedCents + people.receivedCents + people.outstandingCents > 0;
@@ -115,6 +115,15 @@ export function MonthDetails({ summary }: { readonly summary: IMonthSummary }) {
               label={`falta receber, ${AXIS_COPY.LIFETIME}`}
               value={formatCents(people.outstandingCents)}
             />
+          </Panel>
+        )}
+        {avoidableCosts.periodCents > 0 && (
+          <Panel title="dava para evitar" axis="pela data do lançamento">
+            {avoidableCosts.items.map((item) => (
+              <Line key={item.kind} label={item.name} value={formatCents(item.monthCents)} />
+            ))}
+            <Line label="no mês" value={formatCents(avoidableCosts.monthCents)} strong />
+            <Line label="nos últimos 12 meses" value={formatCents(avoidableCosts.periodCents)} />
           </Panel>
         )}
         {hasLoans && (
