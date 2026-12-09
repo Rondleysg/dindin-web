@@ -1,7 +1,9 @@
-import { formatMonth, formatSignedCents } from '@shared/lib/format';
+import { Link } from 'react-router';
+import { formatCents, formatMonth, formatSignedCents } from '@shared/lib/format';
 import { AnimatedNumber, Ring, Sparkline } from '@shared/ui/charts';
 import { type IDashboard } from '../dashboard-api';
 import { Card } from './card';
+import { unclassifiedIncomeLink } from './unclassified-income';
 
 /**
  * A sobra: o número que conta, o anel do quanto da projetada já está na mão,
@@ -31,6 +33,17 @@ export function LeftoverCard({ summary }: { readonly summary: IDashboard }) {
               ? `igual a ${previousName}`
               : `${formatSignedCents(difference)} em relação a ${previousName}`}
           </p>
+          {summary.income.unclassifiedCount > 0 && (
+            <p className="mt-2 text-sm font-medium">
+              sem contar {formatCents(summary.income.unclassifiedCents)} em entradas.{' '}
+              <Link
+                to={unclassifiedIncomeLink(summary.month)}
+                className="font-bold underline underline-offset-4"
+              >
+                classificar
+              </Link>
+            </p>
+          )}
         </div>
         {showRing && (
           <Ring

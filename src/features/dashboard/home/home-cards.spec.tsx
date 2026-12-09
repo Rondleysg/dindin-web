@@ -30,6 +30,46 @@ describe('início: os cards do mês', () => {
     expect(items[1]).toHaveTextContent('atenção: a fatura UNICLASS BLACK vence em 2 dias');
   });
 
+  it('as entradas a classificar aparecem na sobra e na receita, com link para o extrato do mês', async () => {
+    const base = monthSummary();
+    mockGetRequest(
+      '/dashboard',
+      monthSummary({
+        income: {
+          ...base.income,
+          receivedCents: 0,
+          unclassifiedCents: 4_235_000,
+          unclassifiedCount: 31,
+        },
+      }),
+    );
+    renderWithProviders(routes);
+
+    const leftover = await screen.findByRole('region', { name: 'sobra do mês' });
+    expect(leftover).toHaveTextContent(/sem contar R\$\s42\.350,00 em entradas/);
+    const [year, month] = base.month.split('-').map(Number) as [number, number];
+    const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const href = `/extrato?classificacao=UNCLASSIFIED&de=${base.month}-01&ate=${base.month}-${lastDay}`;
+    expect(within(leftover).getByRole('link', { name: 'classificar' })).toHaveAttribute(
+      'href',
+      href,
+    );
+
+    const income = screen.getByRole('region', { name: 'receita' });
+    expect(within(income).getByRole('link', { name: '31 entradas a classificar' })).toHaveAttribute(
+      'href',
+      href,
+    );
+  });
+
+  it('sem entradas a classificar, nada disso aparece', async () => {
+    renderWithProviders(routes);
+
+    const leftover = await screen.findByRole('region', { name: 'sobra do mês' });
+    expect(leftover).not.toHaveTextContent('sem contar');
+    expect(screen.queryByRole('link', { name: /a classificar/ })).not.toBeInTheDocument();
+  });
+
   it('sem frase nenhuma, a faixa não aparece', async () => {
     mockGetRequest('/dashboard', monthSummary({ insights: [] }));
     const get = vi.spyOn(api, 'get');

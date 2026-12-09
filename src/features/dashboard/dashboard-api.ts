@@ -28,6 +28,9 @@ export interface IMonthSummary {
   readonly income: {
     readonly receivedCents: number;
     readonly expectedCents: number;
+    /** Entradas do mês ainda sem classificação: não contam como receita nem na sobra. */
+    readonly unclassifiedCents: number;
+    readonly unclassifiedCount: number;
     readonly axis: 'CASH_DATE';
   };
   readonly myExpense: {
