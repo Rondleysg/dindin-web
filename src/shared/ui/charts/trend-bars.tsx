@@ -9,9 +9,11 @@ export interface ITrendMonth {
   readonly income: number;
   readonly expense: number;
   readonly leftover: number;
+  /** O saldo nas contas no mês, quando há. */
+  readonly cash?: number;
 }
 
-const BAR_MAX_PX = 24;
+const BAR_MAX_PX = 40;
 
 /**
  * Receita e gasto, mês a mês, em colunas lado a lado sobre a mesma base; a
@@ -38,7 +40,7 @@ export function TrendBars({
     <div className="space-y-3">
       <div className="flex gap-4 text-xs text-ink-muted" aria-hidden>
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-sm bg-series-1" /> entrou
+          <span className="size-2.5 rounded-sm bg-series-1" /> receita
         </span>
         <span className="flex items-center gap-1.5">
           <span className="size-2.5 rounded-sm bg-series-2" /> meu gasto
@@ -51,7 +53,7 @@ export function TrendBars({
             <li
               key={month.key}
               tabIndex={0}
-              aria-label={`${month.label}: entrou ${format(month.income)}, meu gasto ${format(month.expense)}, sobra ${formatLeftover(month.leftover)}`}
+              aria-label={`${month.label}: receita ${format(month.income)}, meu gasto ${format(month.expense)}, sobra ${formatLeftover(month.leftover)}${month.cash === undefined ? '' : `, nas contas ${formatLeftover(month.cash)}`}`}
               onPointerEnter={() => setActive(month.key)}
               onPointerLeave={() => setActive(null)}
               onFocus={() => setActive(month.key)}
@@ -61,7 +63,7 @@ export function TrendBars({
                 isActive && 'bg-raised',
               )}
             >
-              <div className="flex h-32 w-full items-end justify-center gap-0.5">
+              <div className="flex h-40 w-full items-end justify-center gap-1">
                 {[
                   { value: month.income, className: 'bg-series-1' },
                   { value: month.expense, className: 'bg-series-2' },
@@ -84,15 +86,31 @@ export function TrendBars({
                 ))}
               </div>
               <span className="text-xs font-semibold text-ink-muted">{month.label}</span>
-              <span
-                className={clsx(
-                  // No celular não cabe: a sobra fica no detalhe ao tocar.
-                  'hidden text-[11px] font-semibold whitespace-nowrap tabular-nums sm:block',
-                  month.leftover < 0 ? 'text-negative' : 'text-ink',
-                )}
-              >
-                {formatLeftover(month.leftover)}
+              {/* No celular não cabe: a sobra e o saldo ficam no detalhe ao tocar. */}
+              <span className="hidden text-center text-[11px] leading-tight sm:block">
+                <span className="block text-ink-muted">sobra</span>
+                <span
+                  className={clsx(
+                    'block font-semibold whitespace-nowrap tabular-nums',
+                    month.leftover < 0 ? 'text-negative' : 'text-ink',
+                  )}
+                >
+                  {formatLeftover(month.leftover)}
+                </span>
               </span>
+              {month.cash !== undefined && (
+                <span className="hidden text-center text-[11px] leading-tight sm:block">
+                  <span className="block text-ink-muted">nas contas</span>
+                  <span
+                    className={clsx(
+                      'block font-semibold whitespace-nowrap tabular-nums',
+                      month.cash < 0 ? 'text-negative' : 'text-ink',
+                    )}
+                  >
+                    {formatLeftover(month.cash)}
+                  </span>
+                </span>
+              )}
               {isActive && (
                 <div
                   role="status"
@@ -102,7 +120,7 @@ export function TrendBars({
                   <p className="flex items-center gap-2">
                     <span className="h-0.5 w-3 rounded-full bg-series-1" />
                     <span className="font-bold tabular-nums">{format(month.income)}</span>
-                    <span className="text-ink-muted">entrou</span>
+                    <span className="text-ink-muted">receita</span>
                   </p>
                   <p className="flex items-center gap-2">
                     <span className="h-0.5 w-3 rounded-full bg-series-2" />
@@ -114,6 +132,13 @@ export function TrendBars({
                     <span className="font-bold tabular-nums">{formatLeftover(month.leftover)}</span>
                     <span className="text-ink-muted">sobra</span>
                   </p>
+                  {month.cash !== undefined && (
+                    <p className="flex items-center gap-2">
+                      <span className="h-0.5 w-3" />
+                      <span className="font-bold tabular-nums">{formatLeftover(month.cash)}</span>
+                      <span className="text-ink-muted">nas contas</span>
+                    </p>
+                  )}
                 </div>
               )}
             </li>

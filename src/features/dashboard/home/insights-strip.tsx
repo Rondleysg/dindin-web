@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { clsx } from 'clsx';
 import { type IDashboard, type IInsightTone } from '../dashboard-api';
@@ -9,10 +10,15 @@ const TONES: Record<IInsightTone, { mark: string; word: string; className: strin
   NEGATIVE: { mark: '↘', word: 'cuidado', className: 'bg-negative/15 text-negative' },
 };
 
+/** Quantas frases o celular mostra antes do "ver mais": os números vêm logo depois. */
+const PHONE_LIMIT = 2;
+
 /** As frases da API sobre o mês, lado a lado: o que chama atenção agora. */
 export function InsightsStrip({ insights }: { readonly insights: IDashboard['insights'] }) {
   const reduce = useReducedMotion();
+  const [all, setAll] = useState(false);
   if (insights.length === 0) return null;
+  const hidden = insights.length - PHONE_LIMIT;
   return (
     <section aria-label="o que chama atenção">
       <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
@@ -24,7 +30,11 @@ export function InsightsStrip({ insights }: { readonly insights: IDashboard['ins
               initial={reduce ? false : { opacity: 0, x: -8 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.4, delay: 0.3 + index * 0.08, ease: [0.16, 1, 0.3, 1] }}
-              className="flex items-start gap-3 rounded-card border border-line bg-surface px-4 py-3"
+              className={clsx(
+                'flex items-start gap-3 rounded-card border border-line bg-surface px-4 py-3',
+                // No celular, as primeiras; o resto aparece ao pedir.
+                !all && index >= PHONE_LIMIT && 'hidden md:flex',
+              )}
             >
               <span
                 aria-hidden
@@ -43,6 +53,15 @@ export function InsightsStrip({ insights }: { readonly insights: IDashboard['ins
           );
         })}
       </ul>
+      {!all && hidden > 0 && (
+        <button
+          type="button"
+          onClick={() => setAll(true)}
+          className="mt-2 text-sm font-semibold underline underline-offset-4 md:hidden"
+        >
+          ver mais {hidden}
+        </button>
+      )}
     </section>
   );
 }

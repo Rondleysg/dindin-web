@@ -396,6 +396,7 @@ export function monthSummary(overrides: Partial<IDashboard> = {}): IDashboard {
       incomeCents: 800000,
       myExpenseCents: 200000 + i * 10000,
       leftoverCents: 600000 - i * 10000,
+      cashBalanceCents: 400000 - i * 10000,
     })),
     pace: pace(),
     wealth: {

@@ -3,6 +3,7 @@ import { formatCents, formatSignedCents } from '@shared/lib/format';
 import { AnimatedNumber } from '@shared/ui/charts';
 import { type IDashboard } from '../dashboard-api';
 import { Card } from './card';
+import { heroNumberClass } from './hero-number';
 
 /**
  * O saldo do mês nas contas: o que entrou menos o que saiu, classificado ou
@@ -22,7 +23,7 @@ export function CashCard({ cash }: { readonly cash: IDashboard['cash'] }) {
       <AnimatedNumber
         value={cash.balanceCents}
         format={formatSignedCents}
-        className="block text-4xl font-extrabold tracking-tight tabular-nums 2xl:text-5xl"
+        className={heroNumberClass(formatSignedCents(cash.balanceCents))}
       />
       {largest === 0 ? (
         <p className="text-sm text-ink-muted">nada entrou nem saiu das contas neste mês.</p>

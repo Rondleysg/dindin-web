@@ -67,7 +67,8 @@ export function AppLayout() {
       >
         <div
           className={clsx(
-            'mx-auto flex max-w-5xl items-center gap-4 px-4 py-3',
+            // No celular, o menu ganha uma linha só dele, abaixo da marca.
+            'mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:flex-nowrap',
             'xl:h-full xl:max-w-none xl:flex-col xl:items-stretch xl:gap-8 xl:px-4 xl:py-7',
           )}
         >
@@ -76,7 +77,9 @@ export function AppLayout() {
           <nav
             aria-label="Principal"
             className={clsx(
-              '-my-1 flex min-w-0 gap-1 overflow-x-auto py-1 text-sm font-medium [scrollbar-width:none]',
+              '-my-1 order-last flex min-w-0 basis-full gap-1 overflow-x-auto py-1 text-sm font-medium [scrollbar-width:none] sm:order-none sm:basis-auto',
+              // A borda some aos poucos: sinal de que há mais itens rolando de lado.
+              '[mask-image:linear-gradient(to_right,black_80%,transparent)] xl:[mask-image:none]',
               'xl:my-0 xl:flex-col xl:overflow-visible xl:py-0 xl:text-[0.95rem]',
             )}
           >

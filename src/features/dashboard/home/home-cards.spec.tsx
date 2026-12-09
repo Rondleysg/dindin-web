@@ -201,6 +201,51 @@ describe('início: os cards do mês', () => {
     });
   });
 
+  it('no celular, mostra duas frases e o resto ao pedir', async () => {
+    renderWithProviders(routes);
+    mockGetRequest(
+      '/dashboard',
+      monthSummary({
+        insights: ['um', 'dois', 'três'].map((text) => ({
+          code: 'X',
+          tone: 'ATTENTION' as const,
+          text,
+        })),
+      }),
+    );
+
+    const strip = await screen.findByRole('region', { name: 'o que chama atenção' });
+    const third = await within(strip).findByText('três');
+    expect(third.closest('li')).toHaveClass('hidden');
+    await userEvent.click(within(strip).getByRole('button', { name: 'ver mais 1' }));
+    expect(third.closest('li')).not.toHaveClass('hidden');
+  });
+
+  it('o gasto sem categoria leva ao extrato para categorizar', async () => {
+    renderWithProviders(routes);
+
+    const card = await screen.findByRole('region', { name: 'gasto por categoria' });
+    expect(card).toHaveTextContent(/R\$\s1\.000,00 ainda sem categoria/);
+    expect(within(card).getByRole('link', { name: 'categorizar' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/extrato\?classificacao=EXPENSE&categoria=none&de=/),
+    );
+  });
+
+  it('sem pessoas, o painel de pessoas não aparece', async () => {
+    const base = monthSummary();
+    mockGetRequest(
+      '/dashboard',
+      monthSummary({
+        people: { ...base.people, expectedCents: 0, receivedCents: 0, outstandingCents: 0 },
+      }),
+    );
+    renderWithProviders(routes);
+
+    await screen.findByRole('region', { name: 'receita' });
+    expect(screen.queryByRole('region', { name: 'pessoas' })).not.toBeInTheDocument();
+  });
+
   it('mostra o patrimônio e do que ele é feito, com as faturas em aberto descontadas', async () => {
     renderWithProviders(routes);
 
@@ -268,14 +313,14 @@ describe('início: os cards do mês', () => {
     ).toBeInTheDocument();
   });
 
-  it('mostra os últimos 6 meses, com a sobra de cada um', async () => {
+  it('mostra os últimos 6 meses, com a sobra e o saldo nas contas de cada um', async () => {
     renderWithProviders(routes);
 
     const trend = await screen.findByRole('region', { name: 'últimos 6 meses' });
     const months = within(trend).getAllByRole('listitem');
     expect(months).toHaveLength(6);
     expect(months[5]).toHaveAccessibleName(
-      /entrou R\$\s8\.000,00, meu gasto R\$\s2\.500,00, sobra \+ R\$\s5\.500,00/,
+      /receita R\$\s8\.000,00, meu gasto R\$\s2\.500,00, sobra \+ R\$\s5\.500,00, nas contas \+ R\$\s3\.500,00/,
     );
   });
 });

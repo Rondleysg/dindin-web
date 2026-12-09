@@ -48,7 +48,7 @@ export function IncomeSuggestions({
     >
       <div>
         <h3 className="font-bold">isto parece receita</h3>
-        <p className="text-sm text-ink-muted">
+        <p className="hidden text-sm text-ink-muted sm:block">
           entradas que voltam todo mês e ainda não contam na sobra. marque a que for salário ou
           outra receita fixa, e o Dindin passa a reconhecê-la sozinho.
         </p>
