@@ -427,6 +427,7 @@ export function monthSummary(overrides: Partial<IDashboard> = {}): IDashboard {
       inCents: 30000,
       outCents: 201240,
     },
+    incomeSuggestions: [],
     insights: [
       {
         code: 'PACE_BELOW',

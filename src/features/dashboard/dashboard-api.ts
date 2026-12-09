@@ -162,6 +162,18 @@ export interface IDashboard extends IMonthSummary {
     readonly tone: IInsightTone;
     readonly text: string;
   }[];
+  /** Agora: entradas sem classificação que voltam todo mês e parecem receita. */
+  readonly incomeSuggestions: readonly IIncomeSuggestion[];
+}
+
+export interface IIncomeSuggestion {
+  readonly name: string;
+  readonly accountId: string;
+  readonly contains: string;
+  readonly amountCents: number;
+  readonly dayOfMonth: number;
+  readonly tolerancePercent: number;
+  readonly months: number;
 }
 
 export async function getMonthSummary(month: string): Promise<IDashboard> {

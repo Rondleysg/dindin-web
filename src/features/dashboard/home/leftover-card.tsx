@@ -16,7 +16,7 @@ export function LeftoverCard({ summary }: { readonly summary: IDashboard }) {
   const previousName = formatMonth(summary.previous.month).split(' ')[0];
 
   return (
-    <Card title="sobra do mês" tone="brand" axis="o que já entrou menos o que já saiu">
+    <Card title="sobra do mês" tone="brand" axis="a receita menos as faturas e os gastos do mês">
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
           <AnimatedNumber
@@ -42,6 +42,12 @@ export function LeftoverCard({ summary }: { readonly summary: IDashboard }) {
               >
                 classificar
               </Link>
+              <span className="block opacity-80">
+                se todas forem receita:{' '}
+                <span className="font-bold tabular-nums">
+                  {formatSignedCents(realizedCents + summary.income.unclassifiedCents)}
+                </span>
+              </span>
             </p>
           )}
         </div>

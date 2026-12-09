@@ -8,6 +8,7 @@ import { type IDashboard } from './dashboard-api';
 import { BillsCard } from './home/bills-card';
 import { CashCard } from './home/cash-card';
 import { CategoriesCard } from './home/categories-card';
+import { IncomeSuggestions } from './home/income-suggestions';
 import { InsightsStrip } from './home/insights-strip';
 import { LeftoverCard } from './home/leftover-card';
 import { MonthDetails } from './home/month-details';
@@ -50,6 +51,7 @@ function DashboardBody({ summary }: { readonly summary: IDashboard }) {
         </p>
       )}
       <InsightsStrip insights={summary.insights} />
+      <IncomeSuggestions suggestions={summary.incomeSuggestions} />
       {/* 7 cards sem buraco: as categorias ocupam duas colunas, e os próximos 7 dias também em 3 colunas. */}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         <LeftoverCard summary={summary} />
