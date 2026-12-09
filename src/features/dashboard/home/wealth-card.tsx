@@ -2,6 +2,7 @@ import { formatCents, formatSignedCents } from '@shared/lib/format';
 import { AnimatedNumber, SegmentedBar } from '@shared/ui/charts';
 import { type IDashboard } from '../dashboard-api';
 import { Card } from './card';
+import { heroNumberClass } from './hero-number';
 
 /** Quanto tenho agora: contas e o que tenho a receber, menos as faturas em aberto. */
 export function WealthCard({ wealth }: { readonly wealth: IDashboard['wealth'] }) {
@@ -20,12 +21,14 @@ export function WealthCard({ wealth }: { readonly wealth: IDashboard['wealth'] }
       className: 'bg-series-4',
     },
   ];
+  const format = (cents: number): string =>
+    cents < 0 ? formatSignedCents(cents) : formatCents(cents);
   return (
     <Card title="patrimônio" axis="agora, seja qual for o mês">
       <AnimatedNumber
         value={wealth.netCents}
-        format={(cents) => (cents < 0 ? formatSignedCents(cents) : formatCents(cents))}
-        className="block text-4xl font-extrabold tracking-tight tabular-nums 2xl:text-5xl"
+        format={format}
+        className={heroNumberClass(format(wealth.netCents))}
       />
       <SegmentedBar
         segments={parts.map(({ key, value, className }) => ({

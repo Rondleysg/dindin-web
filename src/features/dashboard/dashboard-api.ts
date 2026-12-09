@@ -133,6 +133,8 @@ export interface IDashboard extends IMonthSummary {
     readonly incomeCents: number;
     readonly myExpenseCents: number;
     readonly leftoverCents: number;
+    /** O saldo do mês nas contas, classificado ou não. */
+    readonly cashBalanceCents: number;
   }[];
   readonly pace: {
     readonly days: readonly IPaceDay[];

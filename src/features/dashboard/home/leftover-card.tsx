@@ -3,6 +3,7 @@ import { formatCents, formatMonth, formatSignedCents } from '@shared/lib/format'
 import { AnimatedNumber, Ring, Sparkline } from '@shared/ui/charts';
 import { type IDashboard } from '../dashboard-api';
 import { Card } from './card';
+import { heroNumberClass } from './hero-number';
 import { unclassifiedIncomeLink } from './unclassified-income';
 
 /**
@@ -22,7 +23,7 @@ export function LeftoverCard({ summary }: { readonly summary: IDashboard }) {
           <AnimatedNumber
             value={realizedCents}
             format={formatSignedCents}
-            className="block text-4xl font-extrabold tracking-tight tabular-nums 2xl:text-5xl"
+            className={heroNumberClass(formatSignedCents(realizedCents))}
           />
           <p className="mt-2 text-sm font-medium">
             projetada:{' '}

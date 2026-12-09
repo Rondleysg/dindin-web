@@ -3,13 +3,13 @@ import { TrendBars } from '@shared/ui/charts';
 import { type IDashboard } from '../dashboard-api';
 import { Card } from './card';
 
-/** Os últimos 6 meses: o que entrou e o meu gasto, e a sobra de cada um. */
+/** Os últimos 6 meses: a receita e o meu gasto, e a sobra e o saldo nas contas de cada um. */
 export function TrendCard({ summary }: { readonly summary: IDashboard }) {
   const year = summary.month.slice(0, 4);
   return (
     <Card
       title="últimos 6 meses"
-      axis="o que entrou e o meu gasto; embaixo, a sobra realizada de cada mês"
+      axis="a receita e o meu gasto; embaixo, a sobra e o saldo nas contas de cada mês"
     >
       <TrendBars
         months={summary.trend.map((t) => ({
@@ -18,6 +18,7 @@ export function TrendCard({ summary }: { readonly summary: IDashboard }) {
           income: t.incomeCents,
           expense: t.myExpenseCents,
           leftover: t.leftoverCents,
+          cash: t.cashBalanceCents,
         }))}
         format={formatCents}
         formatLeftover={formatSignedCents}

@@ -1,3 +1,5 @@
+import { Link } from 'react-router';
+import { uncategorizedLink } from './unclassified-income';
 import { useState } from 'react';
 import { clsx } from 'clsx';
 import { formatCents } from '@shared/lib/format';
@@ -46,6 +48,7 @@ export function CategoriesCard({
       : []),
   ];
   const shown = rows.find((row) => row.key === active);
+  const uncategorized = items.find((item) => item.categoryId === null)?.cents ?? 0;
 
   return (
     <Card
@@ -107,6 +110,17 @@ export function CategoriesCard({
             ))}
           </ul>
         </div>
+      )}
+      {uncategorized > 0 && (
+        <p className="mt-auto text-sm text-ink-muted">
+          <span className="tabular-nums">{formatCents(uncategorized)}</span> ainda sem categoria.{' '}
+          <Link
+            to={uncategorizedLink(summary.month)}
+            className="font-semibold text-ink underline underline-offset-4"
+          >
+            categorizar
+          </Link>
+        </p>
       )}
     </Card>
   );

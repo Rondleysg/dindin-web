@@ -9,10 +9,13 @@ export function BillsCard({ bills }: { readonly bills: IMonthSummary['bills'] })
   const reduce = useReducedMotion();
   return (
     <Card title="faturas do mês" axis="pela fatura que vence no mês">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="text-2xl font-extrabold tabular-nums">{formatCents(bills.remainingCents)}</p>
+      <div>
+        <p className="text-2xl font-extrabold whitespace-nowrap tabular-nums">
+          {formatCents(bills.remainingCents)}
+        </p>
         <p className="text-sm text-ink-muted">
-          falta pagar, de <span className="tabular-nums">{formatCents(bills.dueCents)}</span>
+          falta pagar, de{' '}
+          <span className="whitespace-nowrap tabular-nums">{formatCents(bills.dueCents)}</span>
         </p>
       </div>
       {bills.items.length === 0 ? (
@@ -24,13 +27,13 @@ export function BillsCard({ bills }: { readonly bills: IMonthSummary['bills'] })
             const fraction = bill.totalCents > 0 ? Math.min(1, paid / bill.totalCents) : 0;
             return (
               <li key={bill.cardId} className="space-y-1.5">
-                <div className="flex items-baseline justify-between gap-3 text-sm">
+                <div className="flex items-start justify-between gap-3 text-sm">
                   <Link
                     to={`/cartoes/${bill.cardId}/${bill.dueDate.slice(0, 7)}`}
-                    className="min-w-0 truncate font-semibold underline-offset-4 hover:underline"
+                    className="min-w-0 underline-offset-4 hover:underline"
                   >
-                    {bill.cardName}{' '}
-                    <span className="font-normal text-ink-muted">
+                    <span className="block truncate font-semibold">{bill.cardName}</span>
+                    <span className="block text-xs text-ink-muted">
                       vence {formatShortDate(bill.dueDate)}
                     </span>
                   </Link>

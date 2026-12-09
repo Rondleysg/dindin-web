@@ -62,10 +62,12 @@ export function MonthDetails({ summary }: { readonly summary: IMonthSummary }) {
   const { income, myExpense, otherExpenses, people, loans } = summary;
   const hasLoans = loans.expectedCents + loans.receivedCents + loans.lentCents > 0;
   const peopleLeft = Math.max(0, people.expectedCents - people.receivedCents);
+  const hasPeople = people.expectedCents + people.receivedCents + people.outstandingCents > 0;
 
   return (
     <motion.div variants={CARD_ENTER} className="space-y-6">
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      {/* Sem pessoas nem empréstimos, os painéis que sobram ocupam a linha inteira. */}
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
         <Panel title="receita" axis={AXIS_COPY[income.axis]}>
           <Line label="recebida" value={formatCents(income.receivedCents)} />
           <Line label="ainda esperada" value={formatCents(income.expectedCents)} />
@@ -104,15 +106,17 @@ export function MonthDetails({ summary }: { readonly summary: IMonthSummary }) {
           <Line label="ainda vai sair" value={formatCents(otherExpenses.expectedCents)} />
         </Panel>
 
-        <Panel title="pessoas" axis="o que vence no mês, e o que entrou delas no mês">
-          <Line label="vence no mês" value={formatCents(people.expectedCents)} />
-          <Line label="recebido no mês" value={formatCents(people.receivedCents)} />
-          <Line label="falta receber no mês" value={formatCents(peopleLeft)} strong />
-          <Line
-            label={`falta receber, ${AXIS_COPY.LIFETIME}`}
-            value={formatCents(people.outstandingCents)}
-          />
-        </Panel>
+        {hasPeople && (
+          <Panel title="pessoas" axis="o que vence no mês, e o que entrou delas no mês">
+            <Line label="vence no mês" value={formatCents(people.expectedCents)} />
+            <Line label="recebido no mês" value={formatCents(people.receivedCents)} />
+            <Line label="falta receber no mês" value={formatCents(peopleLeft)} strong />
+            <Line
+              label={`falta receber, ${AXIS_COPY.LIFETIME}`}
+              value={formatCents(people.outstandingCents)}
+            />
+          </Panel>
+        )}
         {hasLoans && (
           <Panel title="empréstimos" axis="as parcelas que vencem no mês e o que voltou no mês">
             <Line label="parcelas do mês" value={formatCents(loans.expectedCents)} />
