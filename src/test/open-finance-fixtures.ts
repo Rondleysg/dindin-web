@@ -429,6 +429,13 @@ export function monthSummary(overrides: Partial<IDashboard> = {}): IDashboard {
       outCents: 201240,
     },
     incomeSuggestions: [],
+    avoidableCosts: {
+      items: [],
+      monthCents: 0,
+      periodCents: 0,
+      periodFrom: monthsBefore(11),
+      axis: 'MOVEMENT_DATE',
+    },
     insights: [
       {
         code: 'PACE_BELOW',

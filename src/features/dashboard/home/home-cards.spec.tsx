@@ -232,6 +232,43 @@ describe('início: os cards do mês', () => {
     );
   });
 
+  it('mostra o que dava para evitar no mês e nos últimos 12 meses', async () => {
+    mockGetRequest(
+      '/dashboard',
+      monthSummary({
+        avoidableCosts: {
+          items: [
+            { kind: 'IOF', name: 'IOF', monthCents: 1_500, monthCount: 2, periodCents: 4_000 },
+            {
+              kind: 'BANK_FEES',
+              name: 'tarifas do banco',
+              monthCents: 0,
+              monthCount: 0,
+              periodCents: 1_000,
+            },
+          ],
+          monthCents: 1_500,
+          periodCents: 5_000,
+          periodFrom: '2026-01',
+          axis: 'MOVEMENT_DATE',
+        },
+      }),
+    );
+    renderWithProviders(routes);
+
+    const panel = await screen.findByRole('region', { name: 'dava para evitar' });
+    expect(panel).toHaveTextContent(/IOFR\$\s15,00/);
+    expect(panel).toHaveTextContent(/no mêsR\$\s15,00/);
+    expect(panel).toHaveTextContent(/nos últimos 12 mesesR\$\s50,00/);
+  });
+
+  it('sem nada a evitar, o painel não aparece', async () => {
+    renderWithProviders(routes);
+
+    await screen.findByRole('region', { name: 'receita' });
+    expect(screen.queryByRole('region', { name: 'dava para evitar' })).not.toBeInTheDocument();
+  });
+
   it('sem pessoas, o painel de pessoas não aparece', async () => {
     const base = monthSummary();
     mockGetRequest(

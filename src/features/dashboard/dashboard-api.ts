@@ -166,6 +166,20 @@ export interface IDashboard extends IMonthSummary {
   }[];
   /** Agora: entradas sem classificação que voltam todo mês e parecem receita. */
   readonly incomeSuggestions: readonly IIncomeSuggestion[];
+  /** O que dava para não pagar: o mês e os 12 meses até ele. */
+  readonly avoidableCosts: {
+    readonly items: readonly {
+      readonly kind: string;
+      readonly name: string;
+      readonly monthCents: number;
+      readonly monthCount: number;
+      readonly periodCents: number;
+    }[];
+    readonly monthCents: number;
+    readonly periodCents: number;
+    readonly periodFrom: string;
+    readonly axis: ITimeAxis;
+  };
 }
 
 export interface IIncomeSuggestion {
