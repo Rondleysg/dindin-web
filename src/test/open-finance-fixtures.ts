@@ -97,6 +97,8 @@ export function annotation(overrides: Partial<IAnnotation> = {}): IAnnotation {
     linkedMovementId: null,
     personId: null,
     personSource: null,
+    loanId: null,
+    loanSource: null,
     recurrenceId: null,
     recurrenceMonth: null,
     needsReview: false,
@@ -384,6 +386,7 @@ export function monthSummary(overrides: Partial<IMonthSummary> = {}): IMonthSumm
     },
     otherExpenses: { spentCents: 40000, expectedCents: 12000, axis: 'MOVEMENT_DATE' },
     people: { expectedCents: 30000, receivedCents: 10000, outstandingCents: 90000 },
+    loans: { expectedCents: 0, receivedCents: 0, lentCents: 0 },
     leftover: { realizedCents: 581105, projectedCents: 589105 },
     categories: {
       items: [

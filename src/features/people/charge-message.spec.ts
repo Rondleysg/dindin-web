@@ -1,3 +1,4 @@
+import { loan } from '@test/loan-fixtures';
 import { chargeMessage } from './charge-message';
 import { type IPersonDetail, type IScheduleEntry } from './people-api';
 
@@ -124,5 +125,51 @@ describe('chargeMessage', () => {
     expect(chargeMessage(detail({ outstandingCents: -1500 }), TODAY)).toBe(
       'Oi, Ana! Você me pagou R$ 15,00 a mais: fica de crédito para a próxima.',
     );
+  });
+
+  describe('com empréstimo', () => {
+    const LATE = '- R$ 1.000,00 em 10× de R$ 130,00 · 1 parcela atrasada · falta R$ 130,00';
+
+    it('soma as parcelas atrasadas à parte, depois do total do rateio', () => {
+      const message = chargeMessage(
+        detail({ upcomingCents: 2000, outstandingCents: 2000 }, [
+          entry({ dueDate: '2027-01-10', amountCents: 2000 }),
+        ]),
+        TODAY,
+        [loan()],
+      );
+
+      expect(
+        message.endsWith(['No total, falta R$ 20,00.', '', 'Do empréstimo:', LATE].join('\n')),
+      ).toBe(true);
+    });
+
+    it('sem nada do rateio, cobra só o empréstimo', () => {
+      expect(chargeMessage(detail({}), TODAY, [loan()])).toBe(
+        ['Oi, Ana! Segue o que está em aberto.', '', 'Do empréstimo:', LATE].join('\n'),
+      );
+    });
+
+    it('o crédito do rateio não abate o empréstimo', () => {
+      expect(chargeMessage(detail({ outstandingCents: -1500 }), TODAY, [loan()])).toBe(
+        [
+          'Oi, Ana! Segue o que está em aberto.',
+          '',
+          'Do empréstimo:',
+          LATE,
+          '',
+          'Do que a gente dividiu, você me pagou R$ 15,00 a mais.',
+        ].join('\n'),
+      );
+    });
+
+    it('empréstimo em dia ou perdido não entra na cobrança', () => {
+      const onTime = loan({ progress: { ...loan().progress, overdueCents: 0 } });
+      const lost = loan({ status: 'WRITTEN_OFF' });
+
+      expect(chargeMessage(detail({}), TODAY, [onTime, lost])).toBe(
+        'Oi, Ana! Está tudo certo entre a gente: nada em aberto.',
+      );
+    });
   });
 });

@@ -15,6 +15,9 @@ import { Badge } from '@shared/ui/badge';
 import { Button } from '@shared/ui/button';
 import { SelectField } from '@shared/ui/select-field';
 import { TextField } from '@shared/ui/text-field';
+import { type ILoan } from '@features/loans/loans-api';
+import { LoanTile } from '@features/loans/loan-tile';
+import { useLoans } from '@features/loans/use-loans';
 import { chargeMessage } from './charge-message';
 import { type IPerson, type IPersonDetail, type IScheduleEntry } from './people-api';
 import { openingCentsOf, outstandingLabel } from './people-labels';
@@ -89,13 +92,15 @@ function EntryList({
 function ChargeMessage({
   detail,
   today,
+  loans,
 }: {
   readonly detail: IPersonDetail;
   readonly today: string;
+  readonly loans: readonly ILoan[];
 }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const text = chargeMessage(detail, today);
+  const text = chargeMessage(detail, today, loans);
   const copy = async (): Promise<void> => {
     await navigator.clipboard.writeText(text);
     setCopied(true);
@@ -199,6 +204,7 @@ function EditPerson({
 export function PersonPage() {
   const { personId = '' } = useParams();
   const detail = usePerson(personId);
+  const loans = useLoans(personId);
   const update = useUpdatePerson();
   const [editing, setEditing] = useState(false);
   const [archiveError, setArchiveError] = useState<string | null>(null);
@@ -254,7 +260,7 @@ export function PersonPage() {
           </section>
 
           <div className="flex flex-wrap items-start gap-2">
-            <ChargeMessage detail={data} today={today} />
+            <ChargeMessage detail={data} today={today} loans={loans.data ?? []} />
             <Button variant="ghost" className="h-10" onClick={() => setEditing(!editing)}>
               editar
             </Button>
@@ -269,6 +275,17 @@ export function PersonPage() {
           </div>
           {archiveError && <Alert>{archiveError}</Alert>}
           {editing && <EditPerson person={data.person} onClose={() => setEditing(false)} />}
+
+          {(loans.data?.length ?? 0) > 0 && (
+            <section className="space-y-2">
+              <h2 className="font-bold">empréstimos</h2>
+              <ul aria-label="empréstimos" className="grid gap-3 lg:grid-cols-2">
+                {loans.data!.map((loan) => (
+                  <LoanTile key={loan.id} loan={loan} />
+                ))}
+              </ul>
+            </section>
+          )}
 
           {data.schedule.length === 0 && data.repayments.length === 0 && (
             <p className="rounded-card border border-dashed border-line p-6 text-center text-ink-muted">

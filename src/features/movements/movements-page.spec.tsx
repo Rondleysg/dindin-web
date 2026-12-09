@@ -21,6 +21,7 @@ import {
   SALARY,
   WALLET,
 } from '@test/open-finance-fixtures';
+import { loan } from '@test/loan-fixtures';
 import { routes } from '@app/routes';
 import { api } from '@shared/lib/api-client';
 import { toCivilDate } from '@shared/lib/format';
@@ -54,6 +55,7 @@ describe('MovementsPage', () => {
     mockSignedIn();
     mockGetRequest('/accounts', { accounts: ACCOUNTS });
     mockGetRequest('/people', { people: [] });
+    mockGetRequest('/loans', { loans: [] });
     mockGetRequest('/categories', { categories: CATEGORIES });
   });
   afterEach(() => {
@@ -349,6 +351,139 @@ describe('MovementsPage', () => {
       expect(patch).toHaveBeenCalledWith(`/movements/${target.id}/annotation`, {
         classification: 'INCOME',
         categoryId: 'AUTO',
+      });
+    });
+
+    describe('empréstimo', () => {
+      const OTHER = loan({ id: 'loan-bia', personName: 'Bia', personId: 'p-bia' });
+
+      it('confirmar a parcela reconhecida confirma também o empréstimo', async () => {
+        const target = movement({
+          description: 'PIX ANA',
+          amountCents: 13000,
+          annotation: annotation({
+            classification: 'LOAN_REPAYMENT',
+            classificationSource: 'DETECTION',
+            loanId: 'loan-ana',
+            loanSource: 'DETECTION',
+            needsReview: true,
+          }),
+        });
+        mockGetRequest('/movements', movementPage([target]));
+        mockGetRequest('/loans', { loans: [loan(), OTHER] });
+        mockPatchRequest(`/movements/${target.id}/annotation`, { movement: target, rule: null });
+        const patch = vi.spyOn(api, 'patch');
+        const user = userEvent.setup();
+
+        renderPage();
+        await user.click(await screen.findByRole('button', { name: 'Classificar PIX ANA' }));
+        const editor = screen.getByRole('form', { name: 'Classificar PIX ANA' });
+        const choice = await within(editor).findByLabelText('Qual empréstimo');
+        expect(choice).toHaveValue('loan-ana');
+        expect(
+          within(editor).queryByRole('option', { name: 'empréstimo que fiz' }),
+        ).not.toBeInTheDocument();
+        await user.click(within(editor).getByRole('button', { name: 'salvar' }));
+
+        expect(patch).toHaveBeenCalledWith(
+          `/movements/${target.id}/annotation`,
+          expect.objectContaining({ classification: 'LOAN_REPAYMENT', loanId: 'loan-ana' }),
+        );
+      });
+
+      it('troca o empréstimo, e voltar ao automático desfaz a escolha', async () => {
+        const target = movement({
+          description: 'PIX ANA',
+          amountCents: 13000,
+          annotation: annotation({
+            classification: 'LOAN_REPAYMENT',
+            classificationSource: 'MANUAL',
+            loanId: 'loan-bia',
+            loanSource: 'MANUAL',
+          }),
+        });
+        mockGetRequest('/movements', movementPage([target]));
+        mockGetRequest('/loans', { loans: [loan(), OTHER] });
+        mockPatchRequest(`/movements/${target.id}/annotation`, { movement: target, rule: null });
+        const patch = vi.spyOn(api, 'patch');
+        const user = userEvent.setup();
+
+        renderPage();
+        await user.click(await screen.findByRole('button', { name: 'Classificar PIX ANA' }));
+        const editor = screen.getByRole('form', { name: 'Classificar PIX ANA' });
+        const choice = await within(editor).findByLabelText('Qual empréstimo');
+        expect(choice).toHaveValue('loan-bia');
+        await user.selectOptions(choice, 'automático');
+        await user.click(within(editor).getByRole('button', { name: 'salvar' }));
+
+        expect(patch).toHaveBeenCalledWith(
+          `/movements/${target.id}/annotation`,
+          expect.objectContaining({ loanId: 'AUTO' }),
+        );
+      });
+
+      it('numa saída, oferece "empréstimo que fiz" e não a parcela', async () => {
+        const target = movement({ description: 'PIX PARA ANA', amountCents: -100000 });
+        mockGetRequest('/movements', movementPage([target]));
+        mockGetRequest('/loans', { loans: [loan()] });
+        mockPatchRequest(`/movements/${target.id}/annotation`, { movement: target, rule: null });
+        const patch = vi.spyOn(api, 'patch');
+        const user = userEvent.setup();
+
+        renderPage();
+        await user.click(await screen.findByRole('button', { name: 'Classificar PIX PARA ANA' }));
+        const editor = screen.getByRole('form', { name: 'Classificar PIX PARA ANA' });
+        expect(
+          within(editor).queryByRole('option', { name: 'parcela de empréstimo' }),
+        ).not.toBeInTheDocument();
+        await user.selectOptions(
+          within(editor).getByLabelText('Classificação'),
+          'empréstimo que fiz',
+        );
+        await user.selectOptions(
+          await within(editor).findByLabelText('Qual empréstimo'),
+          'loan-ana',
+        );
+        await user.click(within(editor).getByRole('button', { name: 'salvar' }));
+
+        expect(patch).toHaveBeenCalledWith(
+          `/movements/${target.id}/annotation`,
+          expect.objectContaining({ classification: 'LOAN_DISBURSEMENT', loanId: 'loan-ana' }),
+        );
+      });
+
+      it('lança em dinheiro a parcela de um empréstimo', async () => {
+        mockGetRequest('/accounts', { accounts: [...ACCOUNTS, WALLET] });
+        mockGetRequest('/movements', movementPage([movement()]));
+        mockGetRequest('/loans', { loans: [loan()] });
+        mockGetRequest('/people', { people: [ANA] });
+        mockPostRequest('/movements', { movement: movement({ isManual: true }) }, 201);
+        const post = vi.spyOn(api, 'post');
+        const user = userEvent.setup();
+
+        renderPage();
+        await user.click(await screen.findByRole('button', { name: 'novo lançamento' }));
+        const form = screen.getByRole('form', { name: 'Novo lançamento manual' });
+        await user.selectOptions(within(form).getByLabelText('Tipo'), 'entrada');
+        await user.type(within(form).getByLabelText('Valor'), '130,00');
+        await user.type(within(form).getByLabelText('Descrição'), 'Parcela da Ana');
+        await user.selectOptions(
+          await within(form).findByLabelText('Parcela de empréstimo'),
+          'loan-ana',
+        );
+        expect(within(form).queryByLabelText('Quem pagou')).not.toBeInTheDocument();
+        await user.click(within(form).getByRole('button', { name: 'lançar' }));
+
+        await waitFor(() =>
+          expect(post).toHaveBeenCalledWith(
+            '/movements',
+            expect.objectContaining({ amountCents: 13000, loanId: 'loan-ana' }),
+          ),
+        );
+        expect(post).not.toHaveBeenCalledWith(
+          '/movements',
+          expect.objectContaining({ personId: expect.anything() }),
+        );
       });
     });
 

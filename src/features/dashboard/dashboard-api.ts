@@ -53,6 +53,12 @@ export interface IMonthSummary {
     readonly receivedCents: number;
     readonly outstandingCents: number;
   };
+  /** Empréstimos a juros: as parcelas do mês, o que voltou e o que saiu emprestado. */
+  readonly loans: {
+    readonly expectedCents: number;
+    readonly receivedCents: number;
+    readonly lentCents: number;
+  };
   readonly leftover: { readonly realizedCents: number; readonly projectedCents: number };
   readonly categories: {
     readonly items: readonly {

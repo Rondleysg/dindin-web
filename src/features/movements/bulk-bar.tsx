@@ -10,6 +10,7 @@ import {
 } from '@features/classification/classification-api';
 import {
   CHOOSABLE_CLASSIFICATIONS,
+  LOAN_CLASSIFICATIONS,
   CLASSIFICATION_LABEL,
 } from '@features/classification/classification-labels';
 import { useAnnotateMovements } from '@features/classification/use-classification';
@@ -67,7 +68,10 @@ export function BulkBar({
           options={[
             { value: KEEP, label: 'manter' },
             { value: AUTO, label: 'automático' },
-            ...CHOOSABLE_CLASSIFICATIONS.map((value) => ({
+            // Empréstimo é um por vez, no editor: cada lançamento tem o seu.
+            ...CHOOSABLE_CLASSIFICATIONS.filter(
+              (value) => !LOAN_CLASSIFICATIONS.includes(value),
+            ).map((value) => ({
               value,
               label: CLASSIFICATION_LABEL[value],
             })),

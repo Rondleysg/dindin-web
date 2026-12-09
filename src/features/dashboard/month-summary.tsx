@@ -72,7 +72,8 @@ function Panel({
 }
 
 function SummaryBody({ summary }: { readonly summary: IMonthSummary }) {
-  const { income, myExpense, bills, otherExpenses, people, leftover, categories } = summary;
+  const { income, myExpense, bills, otherExpenses, people, loans, leftover, categories } = summary;
+  const hasLoans = loans.expectedCents + loans.receivedCents + loans.lentCents > 0;
   const peopleLeft = Math.max(0, people.expectedCents - people.receivedCents);
   const startsInMonth = summary.startDate?.slice(0, 7) === summary.month;
   const biggest = Math.max(1, ...categories.items.map((item) => item.cents));
@@ -165,6 +166,20 @@ function SummaryBody({ summary }: { readonly summary: IMonthSummary }) {
             value={formatCents(people.outstandingCents)}
           />
         </Panel>
+        {hasLoans && (
+          <Panel title="empréstimos" axis="as parcelas que vencem no mês e o que voltou no mês">
+            <Line label="parcelas do mês" value={formatCents(loans.expectedCents)} />
+            <Line label="recebido no mês" value={formatCents(loans.receivedCents)} />
+            <Line
+              label="falta receber no mês"
+              value={formatCents(Math.max(0, loans.expectedCents - loans.receivedCents))}
+              strong
+            />
+            {loans.lentCents > 0 && (
+              <Line label="emprestado no mês" value={formatSignedCents(-loans.lentCents)} />
+            )}
+          </Panel>
+        )}
       </div>
 
       <section aria-label="gasto por categoria" className="space-y-3">

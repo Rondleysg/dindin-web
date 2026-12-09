@@ -7,6 +7,8 @@ export type IClassification =
   | 'CARD_BILL_PAYMENT'
   | 'OWN_TRANSFER'
   | 'REFUND'
+  | 'LOAN_DISBURSEMENT'
+  | 'LOAN_REPAYMENT'
   | 'UNCLASSIFIED'
   | 'IGNORED';
 
@@ -23,6 +25,9 @@ export interface IAnnotation {
   /** Num recebimento de pessoa, quem pagou. */
   readonly personId: string | null;
   readonly personSource: IAnnotationSource | null;
+  /** Num empréstimo (o dinheiro que saiu ou a parcela que voltou), qual. */
+  readonly loanId: string | null;
+  readonly loanSource: IAnnotationSource | null;
   /** A assinatura ou receita recorrente de que ele é a ocorrência. */
   readonly recurrenceId: string | null;
   readonly recurrenceMonth: string | null;
@@ -63,6 +68,8 @@ export interface IAnnotationInput {
 }
 
 export interface IAnnotateInput extends IAnnotationInput {
+  /** O empréstimo da parcela ou do dinheiro emprestado; {@link AUTO} = automático. */
+  readonly loanId?: string;
   readonly rule?: { readonly field: IRuleField; readonly contains: string };
 }
 
