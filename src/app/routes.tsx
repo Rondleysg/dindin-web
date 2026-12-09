@@ -9,6 +9,7 @@ import { CardsPage } from '@features/cards/cards-page';
 import { BillPage } from '@features/cards/bill-page';
 import { LoansPage } from '@features/loans/loans-page';
 import { LoanPage } from '@features/loans/loan-page';
+import { InvestmentsPage } from '@features/investments/investments-page';
 import { PeoplePage } from '@features/people/people-page';
 import { PersonPage } from '@features/people/person-page';
 import { RecurrencesPage } from '@features/recurrences/recurrences-page';
@@ -39,6 +40,7 @@ export const routes: RouteObject[] = [
               { path: '/cartoes/:cardId/:month', element: <BillPage /> },
               { path: '/emprestimos', element: <LoansPage /> },
               { path: '/emprestimos/:loanId', element: <LoanPage /> },
+              { path: '/investimentos', element: <InvestmentsPage /> },
               { path: '/pessoas', element: <PeoplePage /> },
               { path: '/pessoas/:personId', element: <PersonPage /> },
               { path: '/recorrentes', element: <RecurrencesPage /> },
