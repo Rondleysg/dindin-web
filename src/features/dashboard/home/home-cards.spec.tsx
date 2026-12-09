@@ -1,5 +1,6 @@
 import { act, screen, within } from '@testing-library/react';
-import { mockGetRequest } from '@mocks/server';
+import { mockGetRequest, mockPostRequest } from '@mocks/server';
+import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '@test/render-with-providers';
 import { mockSignedIn } from '@test/auth-fixtures';
 import { ANA, CARD, monthSummary, THIS_MONTH } from '@test/open-finance-fixtures';
@@ -125,6 +126,79 @@ describe('início: os cards do mês', () => {
       await within(cash).findByText('nada entrou nem saiu das contas neste mês.'),
     ).toBeInTheDocument();
     expect(within(cash).queryByText('entrou')).not.toBeInTheDocument();
+  });
+
+  it('na sobra, diz quanto ela seria se as entradas a classificar fossem receita', async () => {
+    const base = monthSummary();
+    mockGetRequest(
+      '/dashboard',
+      monthSummary({
+        income: { ...base.income, unclassifiedCents: 1_000_000, unclassifiedCount: 3 },
+        leftover: { realizedCents: -891_766, projectedCents: -891_766 },
+      }),
+    );
+    renderWithProviders(routes);
+
+    const leftover = await screen.findByRole('region', { name: 'sobra do mês' });
+    expect(leftover).toHaveTextContent(/se todas forem receita:\s\+ R\$\s1\.082,34/);
+    expect(leftover).toHaveTextContent('a receita menos as faturas e os gastos do mês');
+  });
+
+  describe('isto parece receita', () => {
+    const SALARY = {
+      name: 'Transferência recebida',
+      accountId: 'acc-1',
+      contains: 'TRANSFERENCIA RECEBIDA',
+      amountCents: 243_582,
+      dayOfMonth: 1,
+      tolerancePercent: 15,
+      months: 3,
+    };
+    beforeEach(() => {
+      localStorage.clear();
+      mockGetRequest('/dashboard', monthSummary({ incomeSuggestions: [SALARY] }));
+    });
+
+    it('"é receita" cria a receita recorrente com o que foi visto', async () => {
+      const post = vi.spyOn(api, 'post');
+      mockPostRequest('/recurrences', { recurrence: { id: 'rec-1' } }, 201);
+      renderWithProviders(routes);
+
+      const box = await screen.findByRole('region', { name: 'parece receita' });
+      expect(box).toHaveTextContent(
+        /Transferência recebida: cerca de R\$\s2\.435,82, por volta do dia 1, em 3 dos últimos 6 meses/,
+      );
+      await userEvent.click(within(box).getByRole('button', { name: 'é receita' }));
+
+      await vi.waitFor(() =>
+        expect(post).toHaveBeenCalledWith('/recurrences', {
+          kind: 'INCOME',
+          name: 'Transferência recebida',
+          amountCents: 243_582,
+          dayOfMonth: 1,
+          accountId: 'acc-1',
+          contains: 'TRANSFERENCIA RECEBIDA',
+          tolerancePercent: 15,
+          categoryId: null,
+          shares: null,
+          startMonth: null,
+          endMonth: null,
+        }),
+      );
+    });
+
+    it('"não é" esconde a sugestão e lembra disso', async () => {
+      const { unmount } = renderWithProviders(routes);
+
+      const box = await screen.findByRole('region', { name: 'parece receita' });
+      await userEvent.click(within(box).getByRole('button', { name: 'não é' }));
+
+      expect(screen.queryByRole('region', { name: 'parece receita' })).not.toBeInTheDocument();
+      unmount();
+      renderWithProviders(routes);
+      await screen.findByRole('region', { name: 'sobra do mês' });
+      expect(screen.queryByRole('region', { name: 'parece receita' })).not.toBeInTheDocument();
+    });
   });
 
   it('mostra o patrimônio e do que ele é feito, com as faturas em aberto descontadas', async () => {
