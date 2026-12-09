@@ -6,6 +6,7 @@ import { formatDateTime } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
 import { Button } from '@shared/ui/button';
 import { TextField } from '@shared/ui/text-field';
+import { AssistantsSection } from './assistants-section';
 import { AUDIT_LABEL, describeIp, describeUserAgent, SUSPICIOUS } from './audit-labels';
 import { DELETE_CONFIRMATION } from './settings-api';
 import { useAuditEvents, useDeleteAccount, useExportData } from './use-settings';
@@ -78,6 +79,9 @@ function AuditSection() {
                 )}
               >
                 {AUDIT_LABEL[event.type]}
+                {event.detail && (
+                  <span className="font-normal text-ink-muted"> · {event.detail}</span>
+                )}
               </span>
               <span className="text-sm text-ink-muted">
                 {formatDateTime(event.at)} · {describeUserAgent(event.userAgent)}
@@ -174,6 +178,7 @@ export function SettingsPage() {
           seus dados: levar, conferir quem entrou e apagar.
         </p>
       </div>
+      <AssistantsSection />
       <ExportSection />
       <AuditSection />
       <DeleteSection />

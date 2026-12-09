@@ -19,6 +19,7 @@ function event(overrides: Partial<IAuditEvent>): IAuditEvent {
     at: '2026-12-08T13:00:00.000Z',
     ip: '127.0.0.1',
     userAgent: CHROME_LINUX,
+    detail: null,
     ...overrides,
   };
 }
@@ -38,6 +39,7 @@ describe('SettingsPage', () => {
   beforeEach(() => {
     mockSignedIn();
     mockGetRequest('/audit', { events: [] });
+    mockGetRequest('/tokens', { tokens: [] });
   });
   afterEach(() => {
     vi.restoreAllMocks();
