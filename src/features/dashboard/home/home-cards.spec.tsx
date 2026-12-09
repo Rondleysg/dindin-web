@@ -83,6 +83,50 @@ describe('início: os cards do mês', () => {
     expect(screen.queryByRole('region', { name: 'o que chama atenção' })).not.toBeInTheDocument();
   });
 
+  it('mostra o saldo do mês nas contas: o que entrou menos o que saiu', async () => {
+    renderWithProviders(routes);
+
+    const cash = await screen.findByRole('region', { name: 'saldo do mês' });
+    expect(await within(cash).findByText(/^\+ R\$\s5\.500,00$/)).toBeInTheDocument();
+    expect(within(cash).getByText('entrou').nextElementSibling).toHaveTextContent(
+      /^R\$\s9\.000,00$/,
+    );
+    expect(within(cash).getByText('saiu').nextElementSibling).toHaveTextContent(/^R\$\s3\.500,00$/);
+    expect(within(cash).queryByText(/caixinhas/)).not.toBeInTheDocument();
+  });
+
+  it('o que foi para caixinhas aparece à parte no saldo do mês', async () => {
+    const base = monthSummary();
+    mockGetRequest(
+      '/dashboard',
+      monthSummary({ cash: { ...base.cash, ownTransfersCents: -199_907 } }),
+    );
+    renderWithProviders(routes);
+
+    const cash = await screen.findByRole('region', { name: 'saldo do mês' });
+    expect(
+      await within(cash).findByText(
+        /R\$\s1\.999,07 foram para caixinhas ou contas suas fora do Dindin e não contam aqui/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('sem nada entrando nem saindo, o saldo do mês diz isso', async () => {
+    mockGetRequest(
+      '/dashboard',
+      monthSummary({
+        cash: { inCents: 0, outCents: 0, balanceCents: 0, ownTransfersCents: 0, axis: 'CASH_DATE' },
+      }),
+    );
+    renderWithProviders(routes);
+
+    const cash = await screen.findByRole('region', { name: 'saldo do mês' });
+    expect(
+      await within(cash).findByText('nada entrou nem saiu das contas neste mês.'),
+    ).toBeInTheDocument();
+    expect(within(cash).queryByText('entrou')).not.toBeInTheDocument();
+  });
+
   it('mostra o patrimônio e do que ele é feito, com as faturas em aberto descontadas', async () => {
     renderWithProviders(routes);
 

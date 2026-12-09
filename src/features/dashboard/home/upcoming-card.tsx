@@ -23,10 +23,20 @@ function dayLabel(date: string, today: string): string {
 }
 
 /** A agenda de hoje a 6 dias: o que vence, o que entra e o que sai. */
-export function UpcomingCard({ upcoming }: { readonly upcoming: IDashboard['upcoming'] }) {
+export function UpcomingCard({
+  upcoming,
+  className,
+}: {
+  readonly upcoming: IDashboard['upcoming'];
+  readonly className?: string;
+}) {
   const today = toCivilDate();
   return (
-    <Card title="próximos 7 dias" axis="de hoje a 6 dias, seja qual for o mês">
+    <Card
+      title="próximos 7 dias"
+      axis="de hoje a 6 dias, seja qual for o mês"
+      className={className}
+    >
       <div className="flex gap-6 text-sm">
         <p>
           <span className="block text-xs text-ink-muted">entra</span>
