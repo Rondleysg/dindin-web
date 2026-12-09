@@ -33,6 +33,18 @@ export interface IActiveInvestment extends IInvestmentRate {
   readonly transactions: readonly IInvestmentTransaction[];
 }
 
+/** Uma caixinha da conta: o banco manda o saldo e o rendimento, sem aplicações. */
+export interface IReserve {
+  readonly id: string;
+  /** O nome que eu dei; `null` quando o banco não manda. */
+  readonly name: string | null;
+  readonly accountName: string;
+  readonly institution: string | null;
+  readonly balanceCents: number;
+  readonly rate: number | null;
+  readonly rateType: string | null;
+}
+
 export interface IClosedInvestment extends IInvestmentRate {
   readonly id: string;
   readonly name: string;
@@ -85,6 +97,8 @@ export interface IInvestmentOverview {
     readonly count: number;
   };
   readonly active: readonly IActiveInvestment[];
+  /** As caixinhas das contas com saldo; já entram no total, por tipo e por banco. */
+  readonly reserves: readonly IReserve[];
   readonly closed: readonly IClosedInvestment[];
   readonly axis: 'NOW';
 }
