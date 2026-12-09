@@ -1,6 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { setSession } from '@features/auth/session-store';
-import { deleteAccount, exportData, listAuditEvents } from './settings-api';
+import {
+  createApiToken,
+  deleteAccount,
+  exportData,
+  listApiTokens,
+  listAuditEvents,
+  revokeApiToken,
+} from './settings-api';
 import { downloadJson } from './download-json';
 
 export const auditKeys = { all: ['audit'] as const };
@@ -35,4 +42,31 @@ export function useDeleteAccount() {
     },
     onError: () => queryClient.invalidateQueries({ queryKey: auditKeys.all }),
   });
+}
+
+export const apiTokenKeys = { all: ['api-tokens'] as const };
+
+export function useApiTokens() {
+  return useQuery({ queryKey: apiTokenKeys.all, queryFn: listApiTokens });
+}
+
+/** Criar e revogar mudam a lista e ganham registro nos acessos. */
+function useTokenMutation<TInput, TResult>(mutationFn: (input: TInput) => Promise<TResult>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: apiTokenKeys.all }),
+        queryClient.invalidateQueries({ queryKey: auditKeys.all }),
+      ]),
+  });
+}
+
+export function useCreateApiToken() {
+  return useTokenMutation(createApiToken);
+}
+
+export function useRevokeApiToken() {
+  return useTokenMutation(revokeApiToken);
 }

@@ -6,7 +6,10 @@ export type AuditEventType =
   | 'LOGIN_FAILED'
   | 'DATA_EXPORTED'
   | 'ACCOUNT_DELETE_REJECTED'
-  | 'ACCOUNT_DELETED';
+  | 'ACCOUNT_DELETED'
+  | 'TOKEN_CREATED'
+  | 'TOKEN_REVOKED'
+  | 'MCP_ANNOTATION';
 
 export interface IAuditEvent {
   readonly id: string;
@@ -14,6 +17,8 @@ export interface IAuditEvent {
   readonly at: string;
   readonly ip: string | null;
   readonly userAgent: string | null;
+  /** O nome da chave, e no assistente também a ação. */
+  readonly detail: string | null;
 }
 
 /** O que o usuário digita para confirmar a exclusão. Igual ao da API. */
@@ -36,4 +41,34 @@ export function exportData(): Promise<IDataExport> {
 
 export function deleteAccount(password: string): Promise<unknown> {
   return api.delete('/account', { password, confirmation: DELETE_CONFIRMATION });
+}
+
+export type ApiTokenScope = 'read' | 'annotate';
+
+/** Uma chave de assistente. O valor só aparece na criação. */
+export interface IApiToken {
+  readonly id: string;
+  readonly name: string;
+  /** O começo da chave, para reconhecer qual é. */
+  readonly prefix: string;
+  readonly scopes: readonly ApiTokenScope[];
+  readonly createdAt: string;
+  readonly lastUsedAt: string | null;
+  readonly revokedAt: string | null;
+}
+
+export async function listApiTokens(): Promise<readonly IApiToken[]> {
+  const { tokens } = await api.get<{ tokens: IApiToken[] }>('/tokens');
+  return tokens;
+}
+
+export function createApiToken(input: {
+  readonly name: string;
+  readonly scopes: readonly ApiTokenScope[];
+}): Promise<{ readonly token: string; readonly apiToken: IApiToken }> {
+  return api.post('/tokens', input);
+}
+
+export function revokeApiToken(id: string): Promise<{ readonly apiToken: IApiToken }> {
+  return api.delete(`/tokens/${id}`);
 }

@@ -7,6 +7,9 @@ export const AUDIT_LABEL: Record<AuditEventType, string> = {
   DATA_EXPORTED: 'exportou os dados',
   ACCOUNT_DELETE_REJECTED: 'tentou excluir com senha errada',
   ACCOUNT_DELETED: 'excluiu tudo',
+  TOKEN_CREATED: 'criou uma chave de assistente',
+  TOKEN_REVOKED: 'revogou uma chave de assistente',
+  MCP_ANNOTATION: 'um assistente anotou',
 };
 
 /** Os eventos que merecem atenção, em vermelho. */
