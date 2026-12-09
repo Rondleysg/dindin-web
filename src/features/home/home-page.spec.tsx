@@ -75,7 +75,8 @@ describe('HomePage', () => {
       renderWithProviders(routes);
 
       const leftover = await screen.findByRole('region', { name: 'sobra do mês' });
-      expect(within(leftover).getByText(/^\+ R\$\s5\.811,05$/)).toBeInTheDocument();
+      // O número conta até o valor.
+      expect(await within(leftover).findByText(/^\+ R\$\s5\.811,05$/)).toBeInTheDocument();
       expect(within(leftover).getByText(/^\+ R\$\s5\.891,05$/)).toBeInTheDocument();
     });
 
