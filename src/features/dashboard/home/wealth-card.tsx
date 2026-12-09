@@ -4,10 +4,16 @@ import { type IDashboard } from '../dashboard-api';
 import { Card } from './card';
 import { heroNumberClass } from './hero-number';
 
-/** Quanto tenho agora: contas e o que tenho a receber, menos as faturas em aberto. */
+/** Quanto tenho agora: contas, investimentos e o que tenho a receber, menos as faturas em aberto. */
 export function WealthCard({ wealth }: { readonly wealth: IDashboard['wealth'] }) {
   const parts = [
     { key: 'accounts', name: 'nas contas', value: wealth.accountsCents, className: 'bg-series-1' },
+    {
+      key: 'investments',
+      name: 'investimentos',
+      value: wealth.investmentsCents,
+      className: 'bg-series-2',
+    },
     {
       key: 'loans',
       name: 'empréstimos a receber',

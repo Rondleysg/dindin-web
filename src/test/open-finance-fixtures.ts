@@ -401,10 +401,11 @@ export function monthSummary(overrides: Partial<IDashboard> = {}): IDashboard {
     pace: pace(),
     wealth: {
       accountsCents: 1_500_000,
+      investmentsCents: 300_000,
       cardsOwedCents: 201240,
       loansCents: 104000,
       peopleCents: 90000,
-      netCents: 1_500_000 + 104000 + 90000 - 201240,
+      netCents: 1_500_000 + 300_000 + 104000 + 90000 - 201240,
     },
     upcoming: {
       from: `${THIS_MONTH}-10`,

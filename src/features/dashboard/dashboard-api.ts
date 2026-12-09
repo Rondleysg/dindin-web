@@ -146,6 +146,8 @@ export interface IDashboard extends IMonthSummary {
   /** Agora, seja qual for o mês escolhido. */
   readonly wealth: {
     readonly accountsCents: number;
+    /** O saldo dos investimentos lidos do banco, não resgatados. */
+    readonly investmentsCents: number;
     readonly cardsOwedCents: number;
     readonly loansCents: number;
     readonly peopleCents: number;
