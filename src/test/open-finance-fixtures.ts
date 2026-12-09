@@ -457,6 +457,13 @@ function monthBase(): IMonthSummary {
       axis: 'CASH_DATE',
     },
     myExpense: { totalCents: 300000, othersCents: 50000, myCents: 250000, axis: 'MOVEMENT_DATE' },
+    cash: {
+      inCents: 900000,
+      outCents: 350000,
+      balanceCents: 550000,
+      ownTransfersCents: 0,
+      axis: 'CASH_DATE',
+    },
     bills: {
       dueCents: 201240,
       paidCents: 0,

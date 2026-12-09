@@ -6,6 +6,7 @@ import { formatMonth, formatShortDate, toCivilDate } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
 import { type IDashboard } from './dashboard-api';
 import { BillsCard } from './home/bills-card';
+import { CashCard } from './home/cash-card';
 import { CategoriesCard } from './home/categories-card';
 import { InsightsStrip } from './home/insights-strip';
 import { LeftoverCard } from './home/leftover-card';
@@ -49,13 +50,15 @@ function DashboardBody({ summary }: { readonly summary: IDashboard }) {
         </p>
       )}
       <InsightsStrip insights={summary.insights} />
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {/* 7 cards sem buraco: as categorias ocupam duas colunas, e os próximos 7 dias também em 3 colunas. */}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         <LeftoverCard summary={summary} />
+        <CashCard cash={summary.cash} />
         <WealthCard wealth={summary.wealth} />
         <PaceCard pace={summary.pace} />
-        <CategoriesCard summary={summary} />
+        <CategoriesCard summary={summary} className="md:col-span-2" />
         <BillsCard bills={summary.bills} />
-        <UpcomingCard upcoming={summary.upcoming} />
+        <UpcomingCard upcoming={summary.upcoming} className="xl:col-span-2 2xl:col-span-1" />
       </div>
       <TrendCard summary={summary} />
       <MonthDetails summary={summary} />

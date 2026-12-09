@@ -11,7 +11,13 @@ const MAX_SLICES = 6;
 const OTHERS = 'others';
 
 /** Para onde foi o meu gasto: a rosca e as categorias, com a variação contra o mês anterior. */
-export function CategoriesCard({ summary }: { readonly summary: IDashboard }) {
+export function CategoriesCard({
+  summary,
+  className,
+}: {
+  readonly summary: IDashboard;
+  readonly className?: string;
+}) {
   const [active, setActive] = useState<string | null>(null);
   const { items, totalCents } = summary.categories;
   const before = new Map(summary.previous.categories.map((c) => [c.categoryId, c.cents]));
@@ -45,6 +51,7 @@ export function CategoriesCard({ summary }: { readonly summary: IDashboard }) {
     <Card
       title="para onde foi o meu gasto"
       label="gasto por categoria"
+      className={className}
       axis="pela data do lançamento"
     >
       {rows.length === 0 ? (

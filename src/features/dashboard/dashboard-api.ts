@@ -63,6 +63,18 @@ export interface IMonthSummary {
     readonly lentCents: number;
   };
   readonly leftover: { readonly realizedCents: number; readonly projectedCents: number };
+  /**
+   * O saldo do mês nas contas: o que entrou menos o que saiu, sem depender de
+   * classificação. O que foi para caixinhas ou contas suas fora do Dindin
+   * fica à parte, em `ownTransfersCents` (negativo quando saiu).
+   */
+  readonly cash: {
+    readonly inCents: number;
+    readonly outCents: number;
+    readonly balanceCents: number;
+    readonly ownTransfersCents: number;
+    readonly axis: 'CASH_DATE';
+  };
   readonly categories: {
     readonly items: readonly {
       readonly categoryId: string | null;
