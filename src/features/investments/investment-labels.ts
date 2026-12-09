@@ -26,6 +26,7 @@ const TYPE_LABELS: Readonly<Record<string, string>> = {
   SECURITY: 'previdência',
   PENSION: 'previdência',
   COE: 'COE',
+  RESERVE: 'caixinha',
 };
 
 /** `CDB`, `TREASURY` → o nome que se fala. */

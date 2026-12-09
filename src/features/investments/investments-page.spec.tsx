@@ -110,6 +110,52 @@ describe('InvestmentsPage', () => {
     expect(screen.getByRole('list', { name: 'investimentos resgatados' })).toBeInTheDocument();
   });
 
+  it('mostra as caixinhas da conta, mesmo sem investimento ativo', async () => {
+    mockGetRequest(
+      '/investments',
+      investmentOverview({
+        totalCents: 200_009,
+        byType: [{ key: 'RESERVE', cents: 200_009 }],
+        byInstitution: [{ name: 'Banco Verde', cents: 200_009 }],
+        active: [],
+        reserves: [
+          {
+            id: 'r-viagem',
+            name: 'Viagem',
+            accountName: 'Conta',
+            institution: 'Banco Verde',
+            balanceCents: 200_004,
+            rate: 120,
+            rateType: 'CDI',
+          },
+          {
+            id: 'r-sem-nome',
+            name: null,
+            accountName: 'Conta',
+            institution: null,
+            balanceCents: 5,
+            rate: null,
+            rateType: null,
+          },
+        ],
+      }),
+    );
+
+    renderPage();
+
+    const reserves = await screen.findByRole('list', { name: 'caixinhas' });
+    expect(within(reserves).getByText('Viagem')).toBeInTheDocument();
+    expect(within(reserves).getByText('120% do CDI · Banco Verde')).toBeInTheDocument();
+    expect(within(reserves).getByText('R$ 2.000,04')).toBeInTheDocument();
+    expect(within(reserves).getByText('caixinha sem nome')).toBeInTheDocument();
+    expect(screen.getByText('2 caixinhas')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'por tipo' })).getByText('caixinha'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'investimentos ativos' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/nenhum investimento ativo agora/)).not.toBeInTheDocument();
+  });
+
   it('está no menu', async () => {
     renderPage();
 

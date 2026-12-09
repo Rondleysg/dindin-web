@@ -12,6 +12,7 @@ import {
   type IActiveInvestment,
   type IClosedInvestment,
   type IInvestmentOverview,
+  type IReserve,
 } from './investments-api';
 import { useInvestments } from './use-investments';
 
@@ -226,6 +227,32 @@ function ActiveRow({ investment }: { readonly investment: IActiveInvestment }) {
   );
 }
 
+function ReserveRow({ reserve }: { readonly reserve: IReserve }) {
+  const rate = investmentRateLabel({ ...reserve, fixedAnnualRate: null });
+  const details = [rate, reserve.institution ? shortEntityName(reserve.institution) : null].filter(
+    Boolean,
+  );
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 py-3">
+      <div className="min-w-0">
+        <p className="truncate font-semibold">{reserve.name ?? 'caixinha sem nome'}</p>
+        {details.length > 0 && <p className="text-xs text-ink-muted">{details.join(' · ')}</p>}
+      </div>
+      <p className="font-bold whitespace-nowrap tabular-nums">
+        {formatCents(reserve.balanceCents)}
+      </p>
+    </li>
+  );
+}
+
+/** `2 investimentos ativos e 1 caixinha`. */
+function holdingsHint(overview: IInvestmentOverview): string {
+  const investments = plural(overview.active.length, 'investimento ativo', 'investimentos ativos');
+  if (overview.reserves.length === 0) return investments;
+  const reserves = plural(overview.reserves.length, 'caixinha', 'caixinhas');
+  return overview.active.length === 0 ? reserves : `${investments} e ${reserves}`;
+}
+
 function ClosedRow({ investment }: { readonly investment: IClosedInvestment }) {
   const rate = investmentRateLabel(investment);
   const details = [
@@ -293,7 +320,7 @@ export function InvestmentsPage() {
             <Stat
               label="investido agora"
               value={formatCents(data.totalCents)}
-              hint={plural(data.active.length, 'investimento ativo', 'investimentos ativos')}
+              hint={holdingsHint(data)}
             />
             <Stat
               label="rendimento"
@@ -325,7 +352,7 @@ export function InvestmentsPage() {
             />
           </div>
 
-          {data.active.length === 0 ? (
+          {data.active.length === 0 && data.reserves.length === 0 ? (
             <p className="rounded-card border border-dashed border-line p-6 text-center text-ink-muted">
               nenhum investimento ativo agora.
               {data.closed.length > 0 && ' Os já resgatados estão logo abaixo.'}
@@ -348,14 +375,29 @@ export function InvestmentsPage() {
                   }))}
                 />
               </div>
-              <section className="space-y-1 rounded-card border border-line bg-surface p-5">
-                <h2 className="font-bold">aplicados agora</h2>
-                <ul aria-label="investimentos ativos" className="divide-y divide-line">
-                  {data.active.map((investment) => (
-                    <ActiveRow key={investment.id} investment={investment} />
-                  ))}
-                </ul>
-              </section>
+              {data.active.length > 0 && (
+                <section className="space-y-1 rounded-card border border-line bg-surface p-5">
+                  <h2 className="font-bold">aplicados agora</h2>
+                  <ul aria-label="investimentos ativos" className="divide-y divide-line">
+                    {data.active.map((investment) => (
+                      <ActiveRow key={investment.id} investment={investment} />
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {data.reserves.length > 0 && (
+                <section className="space-y-1 rounded-card border border-line bg-surface p-5">
+                  <h2 className="font-bold">caixinhas</h2>
+                  <p className="text-xs text-ink-muted">
+                    dinheiro separado dentro da conta. Rende à parte e não aparece no saldo dela.
+                  </p>
+                  <ul aria-label="caixinhas" className="divide-y divide-line">
+                    {data.reserves.map((reserve) => (
+                      <ReserveRow key={reserve.id} reserve={reserve} />
+                    ))}
+                  </ul>
+                </section>
+              )}
             </>
           )}
 

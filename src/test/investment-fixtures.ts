@@ -104,6 +104,7 @@ export function investmentOverview(
         dueDate: '2029-03-01',
       }),
     ],
+    reserves: [],
     closed: [closedInvestment()],
     axis: 'NOW',
     ...overrides,
