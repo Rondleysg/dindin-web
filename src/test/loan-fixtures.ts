@@ -21,6 +21,7 @@ export function loan(overrides: Partial<ILoan> = {}): ILoan {
     lastDueDate: '2027-06-05',
     contains: null,
     note: null,
+    priorPayments: [],
     status: 'ACTIVE',
     writtenOffOn: null,
     returns: {
