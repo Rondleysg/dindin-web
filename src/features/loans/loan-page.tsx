@@ -8,7 +8,7 @@ import { Badge } from '@shared/ui/badge';
 import { Button } from '@shared/ui/button';
 import { LoanForm } from './loan-form';
 import { contractLabel, INSTALLMENT_STATUS, rateLabel, SITUATION } from './loan-labels';
-import { type ILoanInstallment, type ILoanMovement } from './loans-api';
+import { type ILoanInstallment, type ILoanMovement, type ILoanPriorPayment } from './loans-api';
 import { useDeleteLoan, useLoan, useWriteOff } from './use-loans';
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: 'negative' }) {
@@ -66,6 +66,33 @@ function MovementList({
               )}
             >
               {formatCents(Math.abs(item.amountCents))}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** O que chegou antes do Dindin: anotado em outro lugar, sem lançamento no extrato. */
+function PriorPayments({ items }: { readonly items: readonly ILoanPriorPayment[] }) {
+  if (items.length === 0) return null;
+  const label = 'recebido antes do Dindin';
+  return (
+    <section className="space-y-2">
+      <h2 className="font-bold">{label}</h2>
+      <ul
+        aria-label={label}
+        className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface"
+      >
+        {[...items].reverse().map((item, index) => (
+          <li
+            key={`${item.date}-${String(index)}`}
+            className="flex justify-between gap-3 px-5 py-3"
+          >
+            <span className="text-sm text-ink-muted">{dueLabel(item.date)}</span>
+            <span className="shrink-0 font-bold tabular-nums text-positive">
+              {formatCents(item.amountCents)}
             </span>
           </li>
         ))}
@@ -240,7 +267,7 @@ export function LoanPage() {
             </section>
 
             <div className="space-y-6">
-              {data.payments.length === 0 && (
+              {data.payments.length === 0 && data.loan.priorPayments.length === 0 && (
                 <section className="space-y-2">
                   <h2 className="font-bold">recebimentos</h2>
                   <p className="rounded-card border border-dashed border-line p-6 text-center text-ink-muted">
@@ -251,6 +278,7 @@ export function LoanPage() {
                 </section>
               )}
               <MovementList label="recebimentos" items={data.payments} />
+              <PriorPayments items={data.loan.priorPayments} />
               <MovementList label="dinheiro que saiu" items={data.disbursements} />
             </div>
           </div>

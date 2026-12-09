@@ -44,6 +44,27 @@ describe('LoanPage', () => {
     expect(within(payments).getByText('a revisar')).toBeInTheDocument();
   });
 
+  it('mostra o que foi recebido antes do Dindin', async () => {
+    mockGetRequest(
+      '/loans/loan-ana',
+      loanDetail({
+        loan: loan({
+          priorPayments: [
+            { date: '2026-09-05', amountCents: 13_000 },
+            { date: '2026-10-05', amountCents: 13_000 },
+          ],
+        }),
+        payments: [],
+      }),
+    );
+    renderPage();
+
+    const prior = await screen.findByRole('list', { name: 'recebido antes do Dindin' });
+    expect(within(prior).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(prior).getAllByText('R$ 130,00')).toHaveLength(2);
+    expect(screen.queryByText(/nenhuma parcela recebida ainda/)).not.toBeInTheDocument();
+  });
+
   it('dá como perdido e desfaz', async () => {
     mockPostRequest('/loans/loan-ana/write-off', {
       loan: loan({ status: 'WRITTEN_OFF', writtenOffOn: '2026-12-08' }),

@@ -50,10 +50,17 @@ export interface ILoan {
   /** Como a pessoa aparece no extrato; `null` = o nome dela. */
   readonly contains: string | null;
   readonly note: string | null;
+  /** O que foi recebido antes do Dindin, sem lançamento no extrato. */
+  readonly priorPayments: readonly ILoanPriorPayment[];
   readonly status: 'ACTIVE' | 'WRITTEN_OFF';
   readonly writtenOffOn: string | null;
   readonly returns: ILoanReturns;
   readonly progress: ILoanProgress;
+}
+
+export interface ILoanPriorPayment {
+  readonly date: string;
+  readonly amountCents: number;
 }
 
 export interface ILoanInstallment {
