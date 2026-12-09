@@ -449,7 +449,13 @@ function monthBase(): IMonthSummary {
     month: THIS_MONTH,
     startDate: null,
     beforeStart: false,
-    income: { receivedCents: 812345, expectedCents: 0, axis: 'CASH_DATE' },
+    income: {
+      receivedCents: 812345,
+      expectedCents: 0,
+      unclassifiedCents: 0,
+      unclassifiedCount: 0,
+      axis: 'CASH_DATE',
+    },
     myExpense: { totalCents: 300000, othersCents: 50000, myCents: 250000, axis: 'MOVEMENT_DATE' },
     bills: {
       dueCents: 201240,

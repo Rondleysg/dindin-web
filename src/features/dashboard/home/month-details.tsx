@@ -7,6 +7,7 @@ import { formatCents, formatSignedCents } from '@shared/lib/format';
 import { Badge } from '@shared/ui/badge';
 import { type IMonthSummary, type ITimeAxis } from '../dashboard-api';
 import { CARD_ENTER } from './home-motion';
+import { unclassifiedIncomeLink } from './unclassified-income';
 
 /** Em que data cada número foi contado, dito para quem lê. */
 const AXIS_COPY: Record<ITimeAxis, string> = {
@@ -73,6 +74,23 @@ export function MonthDetails({ summary }: { readonly summary: IMonthSummary }) {
             value={formatCents(income.receivedCents + income.expectedCents)}
             strong
           />
+          {income.unclassifiedCount > 0 && (
+            <div className="flex items-baseline justify-between gap-3 border-t border-line pt-2 text-sm">
+              <dt>
+                <Link
+                  to={unclassifiedIncomeLink(summary.month)}
+                  className="font-semibold underline underline-offset-4"
+                >
+                  {income.unclassifiedCount === 1
+                    ? '1 entrada a classificar'
+                    : `${income.unclassifiedCount} entradas a classificar`}
+                </Link>
+              </dt>
+              <dd className="tabular-nums text-ink-muted">
+                {formatCents(income.unclassifiedCents)}
+              </dd>
+            </div>
+          )}
         </Panel>
 
         <Panel title="meu gasto" axis={AXIS_COPY[myExpense.axis]}>
