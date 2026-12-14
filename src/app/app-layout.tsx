@@ -7,6 +7,8 @@ import {
   CardIcon,
   CategoryIcon,
   ConnectionIcon,
+  EyeIcon,
+  EyeOffIcon,
   HomeIcon,
   InvestmentIcon,
   LoanIcon,
@@ -15,6 +17,7 @@ import {
   SettingsIcon,
   StatementIcon,
 } from '@shared/ui/icons';
+import { useHideValues, useHideValuesShortcut } from '@shared/ui/hide-values';
 import { signOut } from '@features/auth/session';
 import { useSession } from '@features/auth/session-store';
 
@@ -48,6 +51,9 @@ export function AppLayout() {
   const session = useSession();
   const navigate = useNavigate();
   const [leaving, setLeaving] = useState(false);
+  const { hidden, toggle } = useHideValues();
+  useHideValuesShortcut();
+  const EyeToggleIcon = hidden ? EyeOffIcon : EyeIcon;
   const firstName = session.status === 'authenticated' ? session.user.name.split(' ')[0] : '';
 
   const leave = async (): Promise<void> => {
@@ -109,7 +115,17 @@ export function AppLayout() {
               'xl:mt-auto xl:ml-0 xl:justify-between xl:border-t xl:border-line xl:px-2 xl:pt-5',
             )}
           >
-            <span className="hidden text-sm text-ink-muted sm:inline">{firstName}</span>
+            <span className="hidden text-sm text-ink-muted sm:inline xl:mr-auto">{firstName}</span>
+            <button
+              type="button"
+              onClick={toggle}
+              aria-pressed={hidden}
+              aria-label={hidden ? 'mostrar valores' : 'ocultar valores'}
+              title={`${hidden ? 'mostrar valores' : 'ocultar valores'} (Shift+H)`}
+              className="grid size-10 shrink-0 place-items-center rounded-full text-ink-muted transition-colors hover:bg-raised hover:text-ink active:scale-95"
+            >
+              <EyeToggleIcon className="size-5" />
+            </button>
             <Button
               variant="ghost"
               className="h-10 px-4"

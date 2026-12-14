@@ -19,6 +19,7 @@ import {
 import { choosableFor, CLASSIFICATION_LABEL } from './classification-labels';
 import { suggestRulePattern } from './rule-pattern';
 import { useAnnotateMovement } from './use-classification';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
 
 const NONE = 'NONE';
 
@@ -64,6 +65,7 @@ export function AnnotationEditor({
   readonly categories: readonly ICategory[];
   readonly onClose: () => void;
 }) {
+  const { maskMoney } = useMoneyFormat();
   const ids = useId();
   const initial = initialValues(movement);
   const [classification, setClassification] = useState(initial.classification);
@@ -220,10 +222,10 @@ export function AnnotationEditor({
               value: AUTO,
               label:
                 annotation.loanSource !== 'MANUAL' && autoLoan
-                  ? `automático · ${loanOptionLabel(autoLoan)}`
+                  ? `automático · ${maskMoney(loanOptionLabel(autoLoan))}`
                   : 'automático',
             },
-            ...loanOptions.map((l) => ({ value: l.id, label: loanOptionLabel(l) })),
+            ...loanOptions.map((l) => ({ value: l.id, label: maskMoney(loanOptionLabel(l)) })),
           ]}
         />
       )}

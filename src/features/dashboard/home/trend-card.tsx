@@ -1,10 +1,12 @@
-import { formatShortMonth, formatSignedCents, formatCents } from '@shared/lib/format';
+import { formatShortMonth } from '@shared/lib/format';
 import { TrendBars } from '@shared/ui/charts';
 import { type IDashboard } from '../dashboard-api';
 import { Card } from './card';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
 
 /** Os últimos 6 meses: a receita e o meu gasto, e a sobra e o saldo nas contas de cada um. */
 export function TrendCard({ summary }: { readonly summary: IDashboard }) {
+  const { formatCents, formatSignedCents } = useMoneyFormat();
   const year = summary.month.slice(0, 4);
   return (
     <Card

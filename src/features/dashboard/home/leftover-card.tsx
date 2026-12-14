@@ -1,16 +1,19 @@
 import { Link } from 'react-router';
-import { formatCents, formatMonth, formatSignedCents } from '@shared/lib/format';
+import { formatMonth } from '@shared/lib/format';
 import { AnimatedNumber, Ring, Sparkline } from '@shared/ui/charts';
 import { type IDashboard } from '../dashboard-api';
 import { Card } from './card';
 import { heroNumberClass } from './hero-number';
 import { unclassifiedIncomeLink } from './unclassified-income';
+import { Money } from '@shared/ui/money';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
 
 /**
  * A sobra: o número que conta, o anel do quanto da projetada já está na mão,
  * a diferença para o mês anterior e a forma dos últimos 6 meses.
  */
 export function LeftoverCard({ summary }: { readonly summary: IDashboard }) {
+  const { formatSignedCents } = useMoneyFormat();
   const { realizedCents, projectedCents } = summary.leftover;
   const difference = realizedCents - summary.previous.leftoverRealizedCents;
   const showRing = realizedCents > 0 && projectedCents > 0;
@@ -27,7 +30,9 @@ export function LeftoverCard({ summary }: { readonly summary: IDashboard }) {
           />
           <p className="mt-2 text-sm font-medium">
             projetada:{' '}
-            <span className="font-bold tabular-nums">{formatSignedCents(projectedCents)}</span>
+            <span className="font-bold tabular-nums">
+              <Money cents={projectedCents} signed />
+            </span>
           </p>
           <p className="text-sm font-medium opacity-80">
             {difference === 0
@@ -36,7 +41,7 @@ export function LeftoverCard({ summary }: { readonly summary: IDashboard }) {
           </p>
           {summary.income.unclassifiedCount > 0 && (
             <p className="mt-2 text-sm font-medium">
-              sem contar {formatCents(summary.income.unclassifiedCents)} em entradas.{' '}
+              sem contar <Money cents={summary.income.unclassifiedCents} /> em entradas.{' '}
               <Link
                 to={unclassifiedIncomeLink(summary.month)}
                 className="font-bold underline underline-offset-4"
@@ -46,7 +51,7 @@ export function LeftoverCard({ summary }: { readonly summary: IDashboard }) {
               <span className="block opacity-80">
                 se todas forem receita:{' '}
                 <span className="font-bold tabular-nums">
-                  {formatSignedCents(realizedCents + summary.income.unclassifiedCents)}
+                  <Money cents={realizedCents + summary.income.unclassifiedCents} signed />
                 </span>
               </span>
             </p>

@@ -1,5 +1,10 @@
 import {
   centsToInput,
+  formatCompactCents,
+  formatPercent,
+  formatRelativeDay,
+  HIDDEN_MONEY,
+  maskMoneyText,
   formatMonth,
   formatShortMonth,
   formatCents,
@@ -71,5 +76,61 @@ describe('centsToInput', () => {
     expect(centsToInput(-1050)).toBe('-10,50');
     expect(centsToInput(0)).toBe('');
     expect(parseCents(centsToInput(123456))).toBe(123456);
+  });
+});
+
+describe('formatCompactCents', () => {
+  it.each([
+    [12345, 'R$ 123,45'],
+    [123456, 'R$ 1,2 mil'],
+    [100000, 'R$ 1 mil'],
+    [345678900, 'R$ 3,5 mi'],
+    [-123456, '-R$ 1,2 mil'],
+  ])('%d → %s', (cents, expected) => {
+    expect(formatCompactCents(cents)).toBe(expected);
+  });
+});
+
+describe('formatPercent', () => {
+  it('sem sinal e com sinal', () => {
+    expect(formatPercent(12)).toBe('12%');
+    expect(formatPercent(12.5)).toBe('12,5%');
+    expect(formatPercent(12, { signed: true })).toBe('+12%');
+    expect(formatPercent(-12, { signed: true })).toBe('−12%');
+    expect(formatPercent(0, { signed: true })).toBe('0%');
+  });
+});
+
+describe('formatRelativeDay', () => {
+  it.each([
+    ['2026-12-14', 'hoje'],
+    ['2026-12-15', 'amanhã'],
+    ['2026-12-13', 'ontem'],
+    ['2026-12-17', 'em 3 dias'],
+    ['2026-12-11', 'há 3 dias'],
+    ['2027-01-01', 'em 18 dias'],
+  ])('%s → %s', (civil, expected) => {
+    expect(formatRelativeDay(civil, '2026-12-14')).toBe(expected);
+  });
+});
+
+describe('maskMoneyText', () => {
+  it('troca os valores, com e sem sinal, e deixa percentuais, datas e contagens', () => {
+    expect(
+      maskMoneyText(
+        'faltam R$ 1.234,56 até 12/12; − R$ 10,00 e -R$ 5,00 e + R$ 3,00; 2 faturas, 12% a menos',
+        true,
+      ),
+    ).toBe(
+      `faltam ${HIDDEN_MONEY} até 12/12; ${HIDDEN_MONEY} e ${HIDDEN_MONEY} e ${HIDDEN_MONEY}; 2 faturas, 12% a menos`,
+    );
+  });
+
+  it('com os valores à mostra, devolve o texto como veio', () => {
+    expect(maskMoneyText('falta R$ 10,00', false)).toBe('falta R$ 10,00');
+  });
+
+  it('aceita o espaço não separável depois do símbolo', () => {
+    expect(maskMoneyText('R$\u00a01.000', true)).toBe(HIDDEN_MONEY);
   });
 });

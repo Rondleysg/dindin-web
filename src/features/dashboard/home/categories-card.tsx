@@ -2,11 +2,11 @@ import { Link } from 'react-router';
 import { uncategorizedLink } from './unclassified-income';
 import { useState } from 'react';
 import { clsx } from 'clsx';
-import { formatCents } from '@shared/lib/format';
 import { Donut } from '@shared/ui/charts';
 import { type IDashboard } from '../dashboard-api';
 import { Card } from './card';
 import { percentChange } from './home-motion';
+import { Money } from '@shared/ui/money';
 
 /** Até 6 fatias; o resto vira "outras", em cinza, para nenhuma cor se repetir. */
 const MAX_SLICES = 6;
@@ -72,7 +72,7 @@ export function CategoriesCard({
               {shown ? shown.name : 'total'}
             </span>
             <span className="text-sm font-extrabold tabular-nums">
-              {formatCents(shown ? shown.cents : totalCents)}
+              <Money cents={shown ? shown.cents : totalCents} />
             </span>
           </Donut>
           <ul className="w-full min-w-0 space-y-1">
@@ -104,7 +104,9 @@ export function CategoriesCard({
                       {Math.abs(row.change)}%
                     </span>
                   )}
-                  <span className="tabular-nums">{formatCents(row.cents)}</span>
+                  <span className="tabular-nums">
+                    <Money cents={row.cents} />
+                  </span>
                 </span>
               </li>
             ))}
@@ -113,7 +115,10 @@ export function CategoriesCard({
       )}
       {uncategorized > 0 && (
         <p className="mt-auto text-sm text-ink-muted">
-          <span className="tabular-nums">{formatCents(uncategorized)}</span> ainda sem categoria.{' '}
+          <span className="tabular-nums">
+            <Money cents={uncategorized} />
+          </span>{' '}
+          ainda sem categoria.{' '}
           <Link
             to={uncategorizedLink(summary.month)}
             className="font-semibold text-ink underline underline-offset-4"

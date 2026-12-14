@@ -1,24 +1,27 @@
 import { Link } from 'react-router';
-import { formatCents, formatShortDate } from '@shared/lib/format';
+import { formatShortDate } from '@shared/lib/format';
 import { Badge } from '@shared/ui/badge';
 import { contractLabel, rateLabel, SITUATION } from './loan-labels';
 import { type ILoan } from './loans-api';
+import { Money } from '@shared/ui/money';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
 
 /** Um empréstimo num cartão: a pessoa, o contrato, quantas parcelas foram e o que atrasou. */
 export function LoanTile({ loan }: { readonly loan: ILoan }) {
+  const { maskMoney } = useMoneyFormat();
   const situation = SITUATION[loan.progress.situation];
   const { progress } = loan;
   return (
     <li>
       <Link
         to={`/emprestimos/${loan.id}`}
-        aria-label={`${loan.personName}, ${contractLabel(loan)}`}
+        aria-label={`${loan.personName}, ${maskMoney(contractLabel(loan))}`}
         className="block space-y-3 rounded-card border border-line bg-surface p-5 transition-colors hover:border-ink"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate font-bold">{loan.personName}</p>
-            <p className="text-sm text-ink-muted">{contractLabel(loan)}</p>
+            <p className="text-sm text-ink-muted">{maskMoney(contractLabel(loan))}</p>
           </div>
           <span className="shrink-0">
             <Badge tone={situation.tone}>{situation.label}</Badge>
@@ -44,12 +47,12 @@ export function LoanTile({ loan }: { readonly loan: ILoan }) {
           </span>
           {progress.overdueCents > 0 ? (
             <span className="font-semibold text-negative">
-              {formatCents(progress.overdueCents)} atrasado
+              <Money cents={progress.overdueCents} /> atrasado
             </span>
           ) : progress.nextDue ? (
             <span className="text-ink-muted">
               próxima {formatShortDate(progress.nextDue.dueDate)} ·{' '}
-              {formatCents(progress.nextDue.amountCents)}
+              <Money cents={progress.nextDue.amountCents} />
             </span>
           ) : null}
         </p>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { clsx } from 'clsx';
 import { describeApiError } from '@shared/lib/describe-api-error';
-import { formatCents, formatFullDate, formatShortDate, toCivilDate } from '@shared/lib/format';
+import { formatFullDate, formatShortDate, toCivilDate } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
 import { Badge } from '@shared/ui/badge';
 import { Button } from '@shared/ui/button';
@@ -10,6 +10,8 @@ import { LoanForm } from './loan-form';
 import { contractLabel, INSTALLMENT_STATUS, rateLabel, SITUATION } from './loan-labels';
 import { type ILoanInstallment, type ILoanMovement, type ILoanPriorPayment } from './loans-api';
 import { useDeleteLoan, useLoan, useWriteOff } from './use-loans';
+import { Money } from '@shared/ui/money';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: 'negative' }) {
   return (
@@ -65,7 +67,7 @@ function MovementList({
                 item.amountCents > 0 && 'text-positive',
               )}
             >
-              {formatCents(Math.abs(item.amountCents))}
+              <Money cents={Math.abs(item.amountCents)} />
             </span>
           </li>
         ))}
@@ -92,7 +94,7 @@ function PriorPayments({ items }: { readonly items: readonly ILoanPriorPayment[]
           >
             <span className="text-sm text-ink-muted">{dueLabel(item.date)}</span>
             <span className="shrink-0 font-bold tabular-nums text-positive">
-              {formatCents(item.amountCents)}
+              <Money cents={item.amountCents} />
             </span>
           </li>
         ))}
@@ -103,6 +105,7 @@ function PriorPayments({ items }: { readonly items: readonly ILoanPriorPayment[]
 
 /** Um empréstimo: o cronograma parcela a parcela e o que chegou pelo extrato. */
 export function LoanPage() {
+  const { formatCents, maskMoney } = useMoneyFormat();
   const { loanId = '' } = useParams();
   const navigate = useNavigate();
   const detail = useLoan(loanId);
@@ -148,7 +151,7 @@ export function LoanPage() {
             </Badge>
           )}
         </h1>
-        {data && <p className="text-ink-muted">{contractLabel(data.loan)}</p>}
+        {data && <p className="text-ink-muted">{maskMoney(contractLabel(data.loan))}</p>}
       </div>
 
       {detail.isPending && <p className="text-ink-muted">Carregando…</p>}
@@ -161,7 +164,9 @@ export function LoanPage() {
           >
             {/* Dado como perdido, o destaque é a perda; o que faltava vai para baixo. */}
             <p className="text-4xl font-extrabold tracking-tight tabular-nums">
-              {formatCents(lost ? data.loan.progress.lossCents : data.loan.progress.remainingCents)}
+              <Money
+                cents={lost ? data.loan.progress.lossCents : data.loan.progress.remainingCents}
+              />
               <span className="ml-2 text-base font-semibold text-ink-muted">
                 {lost ? 'perdido' : 'a receber'}
               </span>
@@ -259,7 +264,7 @@ export function LoanPage() {
                       </span>
                     </span>
                     <span className="font-bold tabular-nums">
-                      {formatCents(installment.amountCents)}
+                      <Money cents={installment.amountCents} />
                     </span>
                   </li>
                 ))}

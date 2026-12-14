@@ -4,7 +4,7 @@ import { accountLabel } from '@features/accounts/accounts-api';
 import { useAccounts } from '@features/accounts/use-accounts';
 import { useCategories } from '@features/classification/use-classification';
 import { describeApiError } from '@shared/lib/describe-api-error';
-import { formatCents, formatShortMonth, toCivilDate } from '@shared/lib/format';
+import { formatShortMonth, toCivilDate } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
 import { Badge } from '@shared/ui/badge';
 import { Button } from '@shared/ui/button';
@@ -12,6 +12,7 @@ import { KIND_COPY, occurrenceLabel } from './recurrence-labels';
 import { RecurrenceForm } from './recurrence-form';
 import { type IRecurrence, type IRecurrenceKind } from './recurrences-api';
 import { useDeleteRecurrence, useRecurrences } from './use-recurrences';
+import { Money } from '@shared/ui/money';
 
 const KINDS: readonly IRecurrenceKind[] = ['EXPENSE', 'INCOME'];
 
@@ -72,7 +73,7 @@ function RecurrenceTile({ recurrence }: { readonly recurrence: IRecurrence }) {
           </p>
         </div>
         <p className="shrink-0 text-right font-bold tabular-nums">
-          {formatCents(recurrence.amountCents)}
+          <Money cents={recurrence.amountCents} />
         </p>
       </div>
 
@@ -190,7 +191,9 @@ export function RecurrencesPage() {
             <>
               <p className="text-sm text-ink-muted">
                 {kind === 'EXPENSE' ? 'por mês, em assinaturas: ' : 'por mês, em receitas: '}
-                <span className="font-bold text-ink tabular-nums">{formatCents(monthlyCents)}</span>
+                <span className="font-bold text-ink tabular-nums">
+                  <Money cents={monthlyCents} />
+                </span>
               </p>
               <ul className="grid gap-3 lg:grid-cols-2">
                 {visible.map((recurrence) => (

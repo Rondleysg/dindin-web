@@ -7,6 +7,7 @@ import { ANA, balance, person } from '@test/open-finance-fixtures';
 import { loan } from '@test/loan-fixtures';
 import { routes } from '@app/routes';
 import { api } from '@shared/lib/api-client';
+import { resetHideValues } from '@shared/ui/hide-values';
 import { type IPersonDetail } from './people-api';
 
 const ANA_OWING = person({
@@ -96,6 +97,23 @@ describe('PersonPage', () => {
     const message = screen.getByRole('textbox', { name: 'Mensagem de cobrança' });
     expect((message as HTMLTextAreaElement).value).toMatch(/Ana/);
     expect((message as HTMLTextAreaElement).value).toMatch(/JANTAR/);
+  });
+
+  it('com os valores ocultos, a mensagem aparece mascarada, mas copia os valores de verdade', async () => {
+    localStorage.setItem('dindin:ocultar-valores', '1');
+    resetHideValues();
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'mensagem de cobrança' }));
+
+    const message = screen.getByRole('textbox', { name: 'Mensagem de cobrança' });
+    expect((message as HTMLTextAreaElement).value).toMatch(/R\$\s••••/);
+    expect((message as HTMLTextAreaElement).value).not.toMatch(/R\$\s?\d/);
+
+    await user.click(screen.getByRole('button', { name: 'copiar' }));
+    expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/R\$\s\d/));
   });
 
   it('lista os empréstimos da pessoa e cobra a parcela atrasada', async () => {

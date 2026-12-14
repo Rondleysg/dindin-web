@@ -1,8 +1,9 @@
 import { Link } from 'react-router';
 import { clsx } from 'clsx';
-import { formatCents, formatShortDate, formatSignedCents, toCivilDate } from '@shared/lib/format';
+import { formatShortDate, toCivilDate } from '@shared/lib/format';
 import { type IDashboard, type IUpcomingItem } from '../dashboard-api';
 import { Card } from './card';
+import { Money } from '@shared/ui/money';
 
 /** Para onde cada item leva. */
 function hrefOf(item: IUpcomingItem): string {
@@ -40,11 +41,15 @@ export function UpcomingCard({
       <div className="flex gap-6 text-sm">
         <p>
           <span className="block text-xs text-ink-muted">entra</span>
-          <span className="font-bold tabular-nums">{formatCents(upcoming.inCents)}</span>
+          <span className="font-bold tabular-nums">
+            <Money cents={upcoming.inCents} />
+          </span>
         </p>
         <p>
           <span className="block text-xs text-ink-muted">sai</span>
-          <span className="font-bold tabular-nums">{formatCents(upcoming.outCents)}</span>
+          <span className="font-bold tabular-nums">
+            <Money cents={upcoming.outCents} />
+          </span>
         </p>
       </div>
       {upcoming.items.length === 0 ? (
@@ -66,7 +71,7 @@ export function UpcomingCard({
                 <span
                   className={clsx('shrink-0 tabular-nums', item.amountCents > 0 && 'text-positive')}
                 >
-                  {formatSignedCents(item.amountCents)}
+                  <Money cents={item.amountCents} signed />
                 </span>
               </Link>
             </li>

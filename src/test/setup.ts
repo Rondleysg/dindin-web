@@ -4,6 +4,7 @@ import { MotionGlobalConfig } from 'motion/react';
 import { server } from '@mocks/server';
 import { installApiAuth } from '@features/auth/session';
 import { resetSession } from '@features/auth/session-store';
+import { resetHideValues } from '@shared/ui/hide-values';
 
 installApiAuth();
 
@@ -19,5 +20,8 @@ afterEach(() => {
   cleanup();
   // A sessão é estado de módulo: sem isto, um teste herdaria o login do anterior.
   resetSession();
+  // O modo "ocultar valores" também: cada teste começa com os valores à mostra.
+  localStorage.clear();
+  resetHideValues();
 });
 afterAll(() => server.close());
