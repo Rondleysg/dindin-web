@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { formatCents } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
 import { useCreateRecurrence } from '@features/recurrences/use-recurrences';
 import { type IIncomeSuggestion } from '../dashboard-api';
+import { Money } from '@shared/ui/money';
 
 /** As sugestões que eu disse que não são receita, por conta e trecho. */
 const DISMISSED_KEY = 'dindin:income-suggestions-dismissed';
@@ -62,8 +62,10 @@ export function IncomeSuggestions({
           >
             <p className="min-w-0 text-sm">
               <span className="font-semibold">{suggestion.name}</span>:{' '}
-              <span className="tabular-nums">cerca de {formatCents(suggestion.amountCents)}</span>,
-              por volta do dia {suggestion.dayOfMonth}, em {suggestion.months} dos últimos 6 meses
+              <span className="tabular-nums">
+                cerca de <Money cents={suggestion.amountCents} />
+              </span>
+              , por volta do dia {suggestion.dayOfMonth}, em {suggestion.months} dos últimos 6 meses
             </p>
             <div className="flex shrink-0 gap-2">
               <button

@@ -1,14 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { clsx } from 'clsx';
-import {
-  formatCents,
-  formatMonth,
-  formatShortDate,
-  formatShortMonth,
-  formatSignedCents,
-  toCivilDate,
-} from '@shared/lib/format';
+import { formatMonth, formatShortDate, formatShortMonth, toCivilDate } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
 import { Badge } from '@shared/ui/badge';
 import { AnnotationChips } from '@features/classification/annotation-chips';
@@ -24,6 +17,8 @@ import { SplitEditor } from '@features/people/split-editor';
 import { usePeople } from '@features/people/use-people';
 import { PurchaseTimeline } from './purchase-timeline';
 import { useBill, useBills } from './use-cards';
+import { Money } from '@shared/ui/money';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
 
 const CURRENT_YEAR = toCivilDate().slice(0, 4);
 
@@ -55,7 +50,9 @@ function MonthStrip({ cardId, month }: { readonly cardId: string; readonly month
               )}
             >
               <span className="font-semibold">{formatShortMonth(bill.month, CURRENT_YEAR)}</span>
-              <span className="tabular-nums">{formatCents(bill.totalCents)}</span>
+              <span className="tabular-nums">
+                <Money cents={bill.totalCents} />
+              </span>
             </Link>
           </li>
         ))}
@@ -65,6 +62,7 @@ function MonthStrip({ cardId, month }: { readonly cardId: string; readonly month
 }
 
 function Summary({ detail }: { readonly detail: IBillDetail }) {
+  const { formatCents, maskMoney } = useMoneyFormat();
   const { bill } = detail;
   const status = billStatus(bill);
   const notes: Record<typeof bill.state, string> = {
@@ -83,10 +81,10 @@ function Summary({ detail }: { readonly detail: IBillDetail }) {
     >
       <div className="flex flex-wrap items-center gap-2">
         <Badge>{BILL_STATE_LABEL[bill.state]}</Badge>
-        {bill.state === 'CLOSED' && <Badge tone={status.tone}>{status.label}</Badge>}
+        {bill.state === 'CLOSED' && <Badge tone={status.tone}>{maskMoney(status.label)}</Badge>}
       </div>
       <p className="text-4xl font-extrabold tracking-tight tabular-nums">
-        {formatCents(bill.totalCents)}
+        <Money cents={bill.totalCents} />
       </p>
       <p className="text-sm text-ink-muted">
         fecha {formatShortDate(bill.closeDate)} · vence {formatShortDate(bill.dueDate)}
@@ -97,7 +95,7 @@ function Summary({ detail }: { readonly detail: IBillDetail }) {
         <ul aria-label="encargos" className="text-sm text-ink-muted">
           {bill.charges.map((charge) => (
             <li key={charge.type}>
-              {CHARGE_LABEL[charge.type] ?? charge.type}: {formatCents(charge.amountCents)}
+              {CHARGE_LABEL[charge.type] ?? charge.type}: <Money cents={charge.amountCents} />
             </li>
           ))}
         </ul>
@@ -125,7 +123,7 @@ function ExpectedRow({ item }: { readonly item: Extract<IBillItem, { kind: 'EXPE
           <p className="text-sm text-ink-muted">esperada em {formatShortDate(item.date)}</p>
         </div>
         <p className="shrink-0 font-bold whitespace-nowrap text-ink-muted tabular-nums">
-          {formatSignedCents(item.amountCents)}
+          <Money cents={item.amountCents} signed />
         </p>
       </div>
     </li>
@@ -217,7 +215,7 @@ function ItemRow({
                 : 'text-ink',
           )}
         >
-          {formatSignedCents(amountCents)}
+          <Money cents={amountCents} signed />
         </p>
       </div>
       {open && purchase && (

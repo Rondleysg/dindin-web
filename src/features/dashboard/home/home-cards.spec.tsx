@@ -19,6 +19,27 @@ describe('início: os cards do mês', () => {
     vi.restoreAllMocks();
   });
 
+  it('com os valores ocultos, nenhum valor em reais aparece, nem nas frases, eixos e detalhes', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(routes);
+    await screen.findByRole('region', { name: 'sobra do mês' });
+    expect(document.body).toHaveTextContent(/R\$\s?\d/);
+
+    await user.click(screen.getByRole('button', { name: 'ocultar valores' }));
+
+    expect(screen.getByRole('button', { name: 'mostrar valores' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(document.body).not.toHaveTextContent(/R\$\s?\d/);
+    expect(document.body).toHaveTextContent('R$ ••••');
+    // Os rótulos dos gráficos também escondem.
+    const labels = [...document.querySelectorAll('[aria-label]')].map((el) =>
+      el.getAttribute('aria-label'),
+    );
+    expect(labels.join(' ')).not.toMatch(/R\$\s?\d/);
+  });
+
   it('mostra as frases do mês, com o tom dito em palavra', async () => {
     renderWithProviders(routes);
 

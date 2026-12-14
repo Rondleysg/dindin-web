@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { clsx } from 'clsx';
 import { ApiError } from '@shared/lib/api-client';
-import { formatCents, formatDateTime, formatFullDate, formatShortDate } from '@shared/lib/format';
+import { formatDateTime, formatFullDate, formatShortDate } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
 import { Badge } from '@shared/ui/badge';
 import { Button } from '@shared/ui/button';
 import { type IAccount, type IConnection, type ISyncSummary } from './connections-api';
 import { useSyncConnection } from './use-connections';
+import { Money } from '@shared/ui/money';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
 
 const STATUS_LABEL: Record<string, string> = {
   UPDATED: 'atualizada',
@@ -63,6 +65,7 @@ function InstitutionAvatar({ connection }: { readonly connection: IConnection })
 }
 
 function AccountRow({ account }: { readonly account: IAccount }) {
+  const { formatCents } = useMoneyFormat();
   const isCard = account.type === 'CREDIT';
   return (
     <li className="flex items-center justify-between gap-4 py-3">
@@ -84,7 +87,7 @@ function AccountRow({ account }: { readonly account: IAccount }) {
             !isCard && account.balanceCents < 0 ? 'text-negative' : 'text-ink',
           )}
         >
-          {formatCents(account.balanceCents, account.currencyCode)}
+          <Money cents={account.balanceCents} currency={account.currencyCode} />
         </p>
         {isCard && account.credit?.availableCents != null && (
           <p className="text-sm text-ink-muted">

@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import { formatCents, formatShortDate, formatSignedCents, plural } from '@shared/lib/format';
+import { formatShortDate, plural } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
 import { SegmentedBar, Sparkline } from '@shared/ui/charts';
 import {
@@ -15,6 +15,8 @@ import {
   type IReserve,
 } from './investments-api';
 import { useInvestments } from './use-investments';
+import { Money } from '@shared/ui/money';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
 
 const SERIES = ['bg-series-1', 'bg-series-2', 'bg-series-3', 'bg-series-4'] as const;
 
@@ -88,7 +90,9 @@ function Split({
               <span aria-hidden className={`size-2.5 shrink-0 rounded-sm ${SERIES[index]}`} />
               <span className="truncate">{part.name}</span>
             </dt>
-            <dd className="font-semibold tabular-nums">{formatCents(part.cents)}</dd>
+            <dd className="font-semibold tabular-nums">
+              <Money cents={part.cents} />
+            </dd>
           </div>
         ))}
       </dl>
@@ -97,6 +101,7 @@ function Split({
 }
 
 function Evolution({ overview }: { readonly overview: IInvestmentOverview }) {
+  const { formatCents } = useMoneyFormat();
   const points = overview.evolution;
   const first = points[0];
   const last = points.at(-1);
@@ -138,15 +143,21 @@ function MonthMoves({ month }: { readonly month: IInvestmentOverview['month'] })
       <dl className="grid grid-cols-3 gap-3 text-sm">
         <div>
           <dt className="text-ink-muted">aplicado</dt>
-          <dd className="font-bold tabular-nums">{formatCents(month.appliedCents)}</dd>
+          <dd className="font-bold tabular-nums">
+            <Money cents={month.appliedCents} />
+          </dd>
         </div>
         <div>
           <dt className="text-ink-muted">resgatado</dt>
-          <dd className="font-bold tabular-nums">{formatCents(month.withdrawnCents)}</dd>
+          <dd className="font-bold tabular-nums">
+            <Money cents={month.withdrawnCents} />
+          </dd>
         </div>
         <div>
           <dt className="text-ink-muted">imposto e IOF</dt>
-          <dd className="font-bold tabular-nums">{formatCents(month.chargesCents)}</dd>
+          <dd className="font-bold tabular-nums">
+            <Money cents={month.chargesCents} />
+          </dd>
         </div>
       </dl>
       {month.moves.length === 0 ? (
@@ -163,7 +174,9 @@ function MonthMoves({ month }: { readonly month: IInvestmentOverview['month'] })
                 {shortEntityName(move.name)}
               </span>
               <span className="font-semibold whitespace-nowrap tabular-nums">
-                {formatCents(move.type === 'BUY' ? move.amountCents : (move.netAmountCents ?? 0))}
+                <Money
+                  cents={move.type === 'BUY' ? move.amountCents : (move.netAmountCents ?? 0)}
+                />
               </span>
             </li>
           ))}
@@ -193,6 +206,7 @@ function institutionOf(investment: INamed): string | null {
 }
 
 function ActiveRow({ investment }: { readonly investment: IActiveInvestment }) {
+  const { formatSignedCents } = useMoneyFormat();
   const rate = investmentRateLabel(investment);
   const details = [
     kindOf(investment),
@@ -208,7 +222,7 @@ function ActiveRow({ investment }: { readonly investment: IActiveInvestment }) {
       </div>
       <div className="text-right">
         <p className="font-bold whitespace-nowrap tabular-nums">
-          {formatCents(investment.balanceCents)}
+          <Money cents={investment.balanceCents} />
         </p>
         <p
           className={clsx(
@@ -239,7 +253,7 @@ function ReserveRow({ reserve }: { readonly reserve: IReserve }) {
         {details.length > 0 && <p className="text-xs text-ink-muted">{details.join(' · ')}</p>}
       </div>
       <p className="font-bold whitespace-nowrap tabular-nums">
-        {formatCents(reserve.balanceCents)}
+        <Money cents={reserve.balanceCents} />
       </p>
     </li>
   );
@@ -254,6 +268,7 @@ function holdingsHint(overview: IInvestmentOverview): string {
 }
 
 function ClosedRow({ investment }: { readonly investment: IClosedInvestment }) {
+  const { formatCents } = useMoneyFormat();
   const rate = investmentRateLabel(investment);
   const details = [
     kindOf(investment),
@@ -283,14 +298,17 @@ function ClosedRow({ investment }: { readonly investment: IClosedInvestment }) {
             toneOf(investment.profitCents) === 'negative' && 'text-negative',
           )}
         >
-          {formatSignedCents(investment.profitCents)}
+          <Money cents={investment.profitCents} signed />
         </p>
       )}
     </li>
   );
 }
 
-function profitHint(overview: IInvestmentOverview): string | undefined {
+function profitHint(
+  overview: IInvestmentOverview,
+  formatCents: (cents: number) => string,
+): string | undefined {
   if (overview.active.length === 0) return undefined;
   if (overview.profitKnown === 'NONE') return 'o banco não informa o valor aplicado';
   const base = `sobre ${formatCents(overview.investedCents)} aplicados`;
@@ -299,6 +317,7 @@ function profitHint(overview: IInvestmentOverview): string | undefined {
 
 /** O que está aplicado nos bancos conectados, quanto rende e o que já foi resgatado. */
 export function InvestmentsPage() {
+  const { formatCents, formatSignedCents } = useMoneyFormat();
   const query = useInvestments();
   const data = query.data;
 
@@ -325,7 +344,7 @@ export function InvestmentsPage() {
             <Stat
               label="rendimento"
               value={data.profitKnown === 'NONE' ? '—' : formatSignedCents(data.profitCents)}
-              hint={profitHint(data)}
+              hint={profitHint(data, formatCents)}
               tone={data.profitKnown === 'NONE' ? undefined : toneOf(data.profitCents)}
             />
             <Stat

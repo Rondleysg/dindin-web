@@ -1,16 +1,18 @@
 import { motion, useReducedMotion } from 'motion/react';
-import { formatCents, formatSignedCents } from '@shared/lib/format';
 import { AnimatedNumber } from '@shared/ui/charts';
 import { type IDashboard } from '../dashboard-api';
 import { Card } from './card';
 import { heroNumberClass } from './hero-number';
 import { DURATION, EASE_OUT } from '@shared/ui/motion/presets';
+import { Money } from '@shared/ui/money';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
 
 /**
  * O saldo do mês nas contas: o que entrou menos o que saiu, classificado ou
  * não. Cada lado tem a sua barra, do tamanho do maior dos dois.
  */
 export function CashCard({ cash }: { readonly cash: IDashboard['cash'] }) {
+  const { formatCents, formatSignedCents } = useMoneyFormat();
   const reduce = useReducedMotion();
   const largest = Math.max(cash.inCents, cash.outCents);
   const sides = [
@@ -34,7 +36,9 @@ export function CashCard({ cash }: { readonly cash: IDashboard['cash'] }) {
             <div key={side.key} className="space-y-1.5">
               <div className="flex items-baseline justify-between gap-3">
                 <dt className="text-ink-muted">{side.name}</dt>
-                <dd className="font-semibold tabular-nums">{formatCents(side.value)}</dd>
+                <dd className="font-semibold tabular-nums">
+                  <Money cents={side.value} />
+                </dd>
               </div>
               <div aria-hidden className="h-2 overflow-hidden rounded-full bg-raised">
                 {side.value > 0 && (

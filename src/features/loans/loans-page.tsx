@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { clsx } from 'clsx';
-import { formatCents, plural } from '@shared/lib/format';
+import { plural } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
 import { Button } from '@shared/ui/button';
 import { LoanChart } from './loan-chart';
@@ -9,6 +9,8 @@ import { rateLabel } from './loan-labels';
 import { LoanTile } from './loan-tile';
 import { type ILoanPeriodFlow } from './loans-api';
 import { useLoans, usePortfolio } from './use-loans';
+import { Money } from '@shared/ui/money';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
 
 function Stat({
   label,
@@ -31,7 +33,7 @@ function Stat({
           tone === 'positive' && cents > 0 && 'text-positive',
         )}
       >
-        {formatCents(cents)}
+        <Money cents={cents} />
       </p>
       {hint && <p className="mt-1 text-xs text-ink-muted">{hint}</p>}
     </div>
@@ -48,17 +50,21 @@ function Flow({ title, flow }: { readonly title: string; readonly flow: ILoanPer
       <dl className="grid grid-cols-3 gap-3 text-sm">
         <div>
           <dt className="text-ink-muted">previsto</dt>
-          <dd className="font-bold tabular-nums">{formatCents(flow.expectedCents)}</dd>
+          <dd className="font-bold tabular-nums">
+            <Money cents={flow.expectedCents} />
+          </dd>
         </div>
         <div>
           <dt className="text-ink-muted">recebido</dt>
           <dd className="font-bold text-positive tabular-nums">
-            {formatCents(flow.receivedCents)}
+            <Money cents={flow.receivedCents} />
           </dd>
         </div>
         <div>
           <dt className="text-ink-muted">falta</dt>
-          <dd className="font-bold tabular-nums">{formatCents(flow.outstandingCents)}</dd>
+          <dd className="font-bold tabular-nums">
+            <Money cents={flow.outstandingCents} />
+          </dd>
         </div>
       </dl>
     </section>
@@ -67,6 +73,7 @@ function Flow({ title, flow }: { readonly title: string; readonly flow: ILoanPer
 
 /** A carteira de empréstimos: o que está na rua, o que voltou e quanto disso é lucro. */
 export function LoansPage() {
+  const { formatCents } = useMoneyFormat();
   const portfolio = usePortfolio();
   const loans = useLoans();
   const [creating, setCreating] = useState(false);
@@ -135,7 +142,7 @@ export function LoansPage() {
               </p>
               {data.totals.lossCents > 0 && (
                 <p className="mt-1 text-xs text-negative">
-                  {formatCents(data.totals.lossCents)} perdido
+                  <Money cents={data.totals.lossCents} /> perdido
                 </p>
               )}
             </div>
@@ -164,16 +171,16 @@ export function LoansPage() {
                       <span className="block truncate font-semibold">{person.personName}</span>
                       <span className="text-sm text-ink-muted">
                         {plural(person.activeLoansCount, 'ativo', 'ativos')} · lucro{' '}
-                        {formatCents(person.realizedProfitCents)}
+                        <Money cents={person.realizedProfitCents} />
                       </span>
                     </span>
                     <span className="shrink-0 text-right">
                       <span className="block font-bold tabular-nums">
-                        {formatCents(person.remainingCents)}
+                        <Money cents={person.remainingCents} />
                       </span>
                       {person.overdueCents > 0 && (
                         <span className="text-sm text-negative">
-                          {formatCents(person.overdueCents)} atrasado
+                          <Money cents={person.overdueCents} /> atrasado
                         </span>
                       )}
                     </span>

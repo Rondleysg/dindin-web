@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { usePeople } from '@features/people/use-people';
 import { describeApiError } from '@shared/lib/describe-api-error';
-import { centsToInput, formatCents, parseCents, toCivilDate } from '@shared/lib/format';
+import { centsToInput, parseCents, toCivilDate } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
 import { Button } from '@shared/ui/button';
 import { SelectField } from '@shared/ui/select-field';
@@ -12,6 +12,7 @@ import { TextField } from '@shared/ui/text-field';
 import { FREQUENCY_OPTION, rateLabel } from './loan-labels';
 import { type ILoan, type ILoanTerms } from './loans-api';
 import { useCreateLoan, useLoanPreview, useUpdateLoan } from './use-loans';
+import { Money } from '@shared/ui/money';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const money = z
@@ -111,9 +112,14 @@ function Preview({ terms }: { readonly terms: ILoanTerms | null }) {
   return (
     <p className="text-sm" role="status" aria-label="taxa do empréstimo">
       rende <span className="font-bold">{rateLabel(monthlyRatePercent)}</span> · você recebe{' '}
-      <span className="font-semibold tabular-nums">{formatCents(totalExpectedCents)}</span>, com{' '}
-      <span className="font-semibold tabular-nums">{formatCents(expectedProfitCents)}</span> de
-      lucro
+      <span className="font-semibold tabular-nums">
+        <Money cents={totalExpectedCents} />
+      </span>
+      , com{' '}
+      <span className="font-semibold tabular-nums">
+        <Money cents={expectedProfitCents} />
+      </span>{' '}
+      de lucro
     </p>
   );
 }

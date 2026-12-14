@@ -1,9 +1,10 @@
 import { Link } from 'react-router';
 import { motion, useReducedMotion } from 'motion/react';
-import { formatCents, formatShortDate } from '@shared/lib/format';
+import { formatShortDate } from '@shared/lib/format';
 import { type IMonthSummary } from '../dashboard-api';
 import { Card } from './card';
 import { DURATION, EASE_OUT } from '@shared/ui/motion/presets';
+import { Money } from '@shared/ui/money';
 
 /** As faturas que vencem no mês: cada uma com a barra do que já foi pago. */
 export function BillsCard({ bills }: { readonly bills: IMonthSummary['bills'] }) {
@@ -12,11 +13,13 @@ export function BillsCard({ bills }: { readonly bills: IMonthSummary['bills'] })
     <Card title="faturas do mês" axis="pela fatura que vence no mês">
       <div>
         <p className="text-2xl font-extrabold whitespace-nowrap tabular-nums">
-          {formatCents(bills.remainingCents)}
+          <Money cents={bills.remainingCents} />
         </p>
         <p className="text-sm text-ink-muted">
           falta pagar, de{' '}
-          <span className="whitespace-nowrap tabular-nums">{formatCents(bills.dueCents)}</span>
+          <span className="whitespace-nowrap tabular-nums">
+            <Money cents={bills.dueCents} />
+          </span>
         </p>
       </div>
       {bills.items.length === 0 ? (
@@ -38,7 +41,9 @@ export function BillsCard({ bills }: { readonly bills: IMonthSummary['bills'] })
                       vence {formatShortDate(bill.dueDate)}
                     </span>
                   </Link>
-                  <span className="shrink-0 tabular-nums">{formatCents(bill.totalCents)}</span>
+                  <span className="shrink-0 tabular-nums">
+                    <Money cents={bill.totalCents} />
+                  </span>
                 </div>
                 <div
                   role="img"

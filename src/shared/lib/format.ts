@@ -30,6 +30,42 @@ export function formatSignedCents(cents: number, currency = 'BRL'): string {
   return absolute;
 }
 
+/** O que aparece no lugar de um valor quando os valores estão ocultos. */
+// Espaço não separável: o "R$" não fica sozinho no fim da linha.
+export const HIDDEN_MONEY = 'R$\u00a0••••';
+
+/**
+ * Valor de um resumo com pouco espaço: `123456` → `R$ 1,2 mil`,
+ * `345678900` → `R$ 3,5 mi`. Abaixo de R$ 1.000, igual a `formatCents`.
+ */
+export function formatCompactCents(cents: number, currency = 'BRL'): string {
+  const reais = Math.abs(cents) / 100;
+  if (reais < 1000) return formatCents(cents, currency);
+  const [value, unit] = reais >= 1_000_000 ? [reais / 1_000_000, 'mi'] : [reais / 1000, 'mil'];
+  const number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(value);
+  const symbol = formatCents(0, currency).replace(/[\d.,\s]/g, '');
+  return `${cents < 0 ? '-' : ''}${symbol} ${number} ${unit}`;
+}
+
+/** `12` → `12%`; com sinal, `+12%` e `−12%`. */
+export function formatPercent(value: number, { signed = false } = {}): string {
+  const number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(
+    Math.abs(value),
+  );
+  if (!signed || value === 0) return `${value < 0 ? '-' : ''}${number}%`;
+  return `${value > 0 ? '+' : '−'}${number}%`;
+}
+
+/**
+ * Troca cada valor em reais de um texto (`R$ 1.234,56`, `-R$ 10,00`,
+ * `+ R$ 10,00`) por `R$ ••••`. Percentuais, datas e contagens ficam. Com
+ * `hidden` falso, devolve o texto como veio.
+ */
+export function maskMoneyText(text: string, hidden: boolean): string {
+  if (!hidden) return text;
+  return text.replace(/(?:[+\-−]\s?)?R\$\s?\d[\d.]*(?:,\d{1,2})?/g, HIDDEN_MONEY);
+}
+
 /** Data civil (`YYYY-MM-DD`) lida como meio-dia UTC: o fuso de quem abre a tela não muda o dia. */
 function civilToDate(civil: string): Date {
   return new Date(`${civil}T12:00:00Z`);
@@ -141,4 +177,15 @@ export function centsToInput(cents: number): string {
 /** `1 parcela`, `2 parcelas`. */
 export function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
+}
+
+/** Distância em dias entre duas datas civis: `hoje`, `amanhã`, `ontem`, `em 3 dias`, `há 3 dias`. */
+export function formatRelativeDay(civil: string, today: string = toCivilDate()): string {
+  const days = Math.round(
+    (civilToDate(civil).getTime() - civilToDate(today).getTime()) / 86_400_000,
+  );
+  if (days === 0) return 'hoje';
+  if (days === 1) return 'amanhã';
+  if (days === -1) return 'ontem';
+  return days > 0 ? `em ${days} dias` : `há ${-days} dias`;
 }

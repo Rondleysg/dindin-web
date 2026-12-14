@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { clsx } from 'clsx';
-import { formatSignedCents } from '@shared/lib/format';
 import { Badge } from '@shared/ui/badge';
 import { accountLabel, type IAccountListItem } from '@features/accounts/accounts-api';
 import { AnnotationChips } from '@features/classification/annotation-chips';
@@ -12,6 +11,7 @@ import { isSplittable } from '@features/people/people-labels';
 import { SplitEditor } from '@features/people/split-editor';
 import { usePeople } from '@features/people/use-people';
 import { type IMovement, type IMovementMethod } from './movements-api';
+import { Money } from '@shared/ui/money';
 
 const METHOD_LABEL: Record<IMovementMethod, string | null> = {
   PIX: 'pix',
@@ -116,7 +116,7 @@ export function MovementRow({
             isNeutral ? 'text-ink-muted' : movement.amountCents > 0 ? 'text-positive' : 'text-ink',
           )}
         >
-          {formatSignedCents(movement.amountCents, account?.currencyCode)}
+          <Money cents={movement.amountCents} currency={account?.currencyCode} signed />
         </p>
       </div>
       {editing && (

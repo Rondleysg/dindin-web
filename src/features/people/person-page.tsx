@@ -4,7 +4,6 @@ import { clsx } from 'clsx';
 import { describeApiError } from '@shared/lib/describe-api-error';
 import {
   centsToInput,
-  formatCents,
   formatFullDate,
   formatShortDate,
   parseCents,
@@ -22,6 +21,8 @@ import { chargeMessage } from './charge-message';
 import { type IPerson, type IPersonDetail, type IScheduleEntry } from './people-api';
 import { openingCentsOf, outstandingLabel } from './people-labels';
 import { usePerson, useUpdatePerson } from './use-people';
+import { Money } from '@shared/ui/money';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
 
 function Stat({ label, cents, tone }: { label: string; cents: number; tone?: 'negative' }) {
   return (
@@ -33,13 +34,14 @@ function Stat({ label, cents, tone }: { label: string; cents: number; tone?: 'ne
           tone === 'negative' && cents > 0 && 'text-negative',
         )}
       >
-        {formatCents(cents)}
+        <Money cents={cents} />
       </p>
     </div>
   );
 }
 
 function EntryRow({ entry }: { readonly entry: IScheduleEntry }) {
+  const { formatCents } = useMoneyFormat();
   return (
     <li className="flex items-start justify-between gap-3 px-5 py-3">
       <div className="min-w-0">
@@ -100,7 +102,10 @@ function ChargeMessage({
 }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const { maskMoney } = useMoneyFormat();
+  // Ocultar valores vale para a tela; o texto copiado vai com os valores de verdade.
   const text = chargeMessage(detail, today, loans);
+  const shown = maskMoney(text);
   const copy = async (): Promise<void> => {
     await navigator.clipboard.writeText(text);
     setCopied(true);
@@ -115,8 +120,8 @@ function ChargeMessage({
           <textarea
             readOnly
             aria-label="Mensagem de cobrança"
-            value={text}
-            rows={Math.min(14, text.split('\n').length + 1)}
+            value={shown}
+            rows={Math.min(14, shown.split('\n').length + 1)}
             className="w-full rounded-field border border-line bg-surface p-4 text-sm"
           />
           <Button variant="ghost" className="h-10" onClick={() => void copy()}>
@@ -202,6 +207,7 @@ function EditPerson({
 }
 
 export function PersonPage() {
+  const { maskMoney } = useMoneyFormat();
   const { personId = '' } = useParams();
   const detail = usePerson(personId);
   const loans = useLoans(personId);
@@ -241,7 +247,7 @@ export function PersonPage() {
             className="space-y-4 rounded-card border border-line bg-surface p-5"
           >
             <p className="text-4xl font-extrabold tracking-tight tabular-nums">
-              {outstandingLabel(data.person.balance.outstandingCents)}
+              {maskMoney(outstandingLabel(data.person.balance.outstandingCents))}
             </p>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               <Stat label="vencido" cents={data.person.balance.overdueCents} tone="negative" />
@@ -317,7 +323,7 @@ export function PersonPage() {
                       </span>
                     </span>
                     <span className="shrink-0 font-bold text-positive tabular-nums">
-                      {formatCents(repayment.amountCents)}
+                      <Money cents={repayment.amountCents} />
                     </span>
                   </li>
                 ))}

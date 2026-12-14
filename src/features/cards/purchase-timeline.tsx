@@ -1,6 +1,7 @@
 import { clsx } from 'clsx';
-import { formatCents, formatFullDate, formatShortMonth } from '@shared/lib/format';
+import { formatFullDate, formatShortMonth } from '@shared/lib/format';
 import { type IPurchase } from './cards-api';
+import { Money } from '@shared/ui/money';
 
 /** As parcelas de uma compra: em que fatura caiu cada uma, e as que ainda vão cair. */
 export function PurchaseTimeline({
@@ -21,7 +22,7 @@ export function PurchaseTimeline({
           : ''}
         em {purchase.totalInstallments} parcelas · total estimado{' '}
         <span className="font-semibold text-ink">
-          {formatCents(Math.abs(purchase.estimatedTotalCents))}
+          <Money cents={Math.abs(purchase.estimatedTotalCents)} />
         </span>
       </p>
       {purchase.isRefunded && (

@@ -3,11 +3,12 @@ import { Link } from 'react-router';
 import { clsx } from 'clsx';
 import { motion } from 'motion/react';
 import { occurrenceLabel } from '@features/recurrences/recurrence-labels';
-import { formatCents, formatSignedCents } from '@shared/lib/format';
 import { Badge } from '@shared/ui/badge';
 import { type IDashboard, type ITimeAxis } from '../dashboard-api';
 import { ENTER } from '@shared/ui/motion/presets';
 import { unclassifiedIncomeLink } from './unclassified-income';
+import { Money } from '@shared/ui/money';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
 
 /** Em que data cada número foi contado, dito para quem lê. */
 const AXIS_COPY: Record<ITimeAxis, string> = {
@@ -59,6 +60,7 @@ function Panel({
 
 /** O detalhe do mês, abaixo da dobra: cada conta com o seu eixo de tempo, e as recorrentes. */
 export function MonthDetails({ summary }: { readonly summary: IDashboard }) {
+  const { formatCents, formatSignedCents } = useMoneyFormat();
   const { income, myExpense, otherExpenses, people, loans, avoidableCosts } = summary;
   const hasLoans = loans.expectedCents + loans.receivedCents + loans.lentCents > 0;
   const peopleLeft = Math.max(0, people.expectedCents - people.receivedCents);
@@ -89,7 +91,7 @@ export function MonthDetails({ summary }: { readonly summary: IDashboard }) {
                 </Link>
               </dt>
               <dd className="tabular-nums text-ink-muted">
-                {formatCents(income.unclassifiedCents)}
+                <Money cents={income.unclassifiedCents} />
               </dd>
             </div>
           )}
@@ -168,11 +170,14 @@ export function MonthDetails({ summary }: { readonly summary: IDashboard }) {
                       item.kind === 'INCOME' && 'text-positive',
                     )}
                   >
-                    {formatSignedCents(
-                      item.kind === 'INCOME'
-                        ? item.occurrence.amountCents
-                        : -item.occurrence.amountCents,
-                    )}
+                    <Money
+                      cents={
+                        item.kind === 'INCOME'
+                          ? item.occurrence.amountCents
+                          : -item.occurrence.amountCents
+                      }
+                      signed
+                    />
                   </span>
                 </li>
               );

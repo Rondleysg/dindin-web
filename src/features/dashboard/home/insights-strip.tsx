@@ -5,6 +5,7 @@ import { AttentionIcon, TrendDownIcon, TrendUpIcon } from '@shared/ui/icons';
 import { type Status, STATUS_TONES } from '@shared/ui/status-tones';
 import { type IDashboard, type IInsightTone } from '../dashboard-api';
 import { EASE_OUT } from '@shared/ui/motion/presets';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
 
 /** O tom vai em ícone e em palavra, além da cor do significado. */
 const TONES: Record<IInsightTone, { Mark: typeof TrendUpIcon; word: string; status: Status }> = {
@@ -18,6 +19,7 @@ const PHONE_LIMIT = 2;
 
 /** As frases da API sobre o mês, lado a lado: o que chama atenção agora. */
 export function InsightsStrip({ insights }: { readonly insights: IDashboard['insights'] }) {
+  const { maskMoney } = useMoneyFormat();
   const reduce = useReducedMotion();
   const [all, setAll] = useState(false);
   if (insights.length === 0) return null;
@@ -50,7 +52,7 @@ export function InsightsStrip({ insights }: { readonly insights: IDashboard['ins
               </span>
               <p className="text-sm">
                 <span className="sr-only">{tone.word}: </span>
-                {insight.text}
+                {maskMoney(insight.text)}
               </p>
             </motion.li>
           );

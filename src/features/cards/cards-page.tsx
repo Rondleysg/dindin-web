@@ -1,10 +1,12 @@
 import { Link } from 'react-router';
-import { formatCents, formatMonth, formatShortDate } from '@shared/lib/format';
+import { formatMonth, formatShortDate } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
 import { Badge } from '@shared/ui/badge';
 import { type ICard, type IBillSummary, cardLabel } from './cards-api';
 import { billStatus } from './bill-labels';
 import { useCards } from './use-cards';
+import { Money } from '@shared/ui/money';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
 
 function LimitBar({ card }: { readonly card: ICard }) {
   if (card.limitCents === null || card.usedCents === null || card.limitCents <= 0) return null;
@@ -22,12 +24,16 @@ function LimitBar({ card }: { readonly card: ICard }) {
         <div className="h-full rounded-full bg-brand" style={{ width: `${used}%` }} />
       </div>
       <p className="flex flex-wrap justify-between gap-x-3 text-xs text-ink-muted">
-        <span className="whitespace-nowrap">usado {formatCents(card.usedCents)}</span>
+        <span className="whitespace-nowrap">
+          usado <Money cents={card.usedCents} />
+        </span>
         <span>
           <span className="whitespace-nowrap">
-            disponível {formatCents(card.availableCents ?? 0)}
+            disponível <Money cents={card.availableCents ?? 0} />
           </span>{' '}
-          <span className="whitespace-nowrap">de {formatCents(card.limitCents)}</span>
+          <span className="whitespace-nowrap">
+            de <Money cents={card.limitCents} />
+          </span>
         </span>
       </p>
     </div>
@@ -43,6 +49,7 @@ function BillLink({
   readonly bill: IBillSummary;
   readonly title: string;
 }) {
+  const { maskMoney } = useMoneyFormat();
   const status = billStatus(bill);
   return (
     <Link
@@ -56,8 +63,10 @@ function BillLink({
         <span className="block text-xs text-ink-muted">vence {formatShortDate(bill.dueDate)}</span>
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1">
-        <span className="font-bold tabular-nums">{formatCents(bill.totalCents)}</span>
-        <Badge tone={status.tone}>{status.label}</Badge>
+        <span className="font-bold tabular-nums">
+          <Money cents={bill.totalCents} />
+        </span>
+        <Badge tone={status.tone}>{maskMoney(status.label)}</Badge>
       </span>
     </Link>
   );

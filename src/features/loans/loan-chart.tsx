@@ -1,6 +1,7 @@
 import { clsx } from 'clsx';
-import { formatCents, formatShortMonth, toCivilDate } from '@shared/lib/format';
+import { formatShortMonth, toCivilDate } from '@shared/lib/format';
 import { type ILoanPortfolio } from './loans-api';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
 
 const HEIGHT = 160;
 const BAR_GAP = 0.25;
@@ -10,6 +11,7 @@ const BAR_GAP = 0.25;
  * Um SVG simples, que o início novo vai trocar pelos gráficos animados.
  */
 export function LoanChart({ months }: { readonly months: ILoanPortfolio['monthly'] }) {
+  const { formatCents } = useMoneyFormat();
   if (months.length === 0) return null;
   const currentMonth = toCivilDate().slice(0, 7);
   const currentYear = currentMonth.slice(0, 4);

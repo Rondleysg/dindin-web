@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { allocateByLargestRemainder } from '@shared/lib/allocate';
 import { describeApiError } from '@shared/lib/describe-api-error';
-import { centsToInput, formatCents, parseCents } from '@shared/lib/format';
+import { centsToInput, parseCents } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
 import { Button } from '@shared/ui/button';
 import { TextField } from '@shared/ui/text-field';
 import { type IShare, type ISplit } from './people-api';
 import { usePeople, useSplit } from './use-people';
+import { Money } from '@shared/ui/money';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
 
 export interface ISplitTarget {
   /** O movimento que se rateia; numa parcela, o rateio vai para a compra. */
@@ -36,6 +38,7 @@ export function SplitEditor({
   readonly target: ISplitTarget;
   readonly onClose: () => void;
 }) {
+  const { formatCents } = useMoneyFormat();
   const people = usePeople();
   const split = useSplit();
   const currentShares = target.current?.shares ?? [];
@@ -180,7 +183,7 @@ export function SplitEditor({
           <p className="text-sm" aria-live="polite">
             minha parte:{' '}
             <span className={myCents < 0 ? 'font-semibold text-negative' : 'font-semibold'}>
-              {formatCents(myCents)}
+              <Money cents={myCents} />
             </span>
           </p>
         </>

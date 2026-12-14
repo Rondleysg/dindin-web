@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { describeApiError } from '@shared/lib/describe-api-error';
-import { formatCents, parseCents } from '@shared/lib/format';
+import { parseCents } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
 import { Badge } from '@shared/ui/badge';
 import { Button } from '@shared/ui/button';
@@ -14,6 +14,8 @@ import { type IPerson } from './people-api';
 import { openingCentsOf, outstandingLabel } from './people-labels';
 import { StartDateForm } from './start-date-form';
 import { useCreatePerson, usePeople, useUpdatePerson } from './use-people';
+import { Money } from '@shared/ui/money';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
 
 const personSchema = z.object({
   name: z.string().trim().min(1, 'Dê um nome').max(40, 'Até 40 letras'),
@@ -88,6 +90,7 @@ function NewPersonForm() {
 }
 
 function PersonTile({ person }: { readonly person: IPerson }) {
+  const { formatCents, maskMoney } = useMoneyFormat();
   const { balance } = person;
   return (
     <li>
@@ -107,7 +110,7 @@ function PersonTile({ person }: { readonly person: IPerson }) {
           </span>
         </span>
         <span className="shrink-0 text-right font-bold tabular-nums">
-          {outstandingLabel(balance.outstandingCents)}
+          {maskMoney(outstandingLabel(balance.outstandingCents))}
         </span>
       </Link>
     </li>
@@ -168,13 +171,13 @@ export function PeoplePage() {
             <div>
               <p className="text-sm font-semibold">a receber</p>
               <p className="text-4xl font-extrabold tracking-tight tabular-nums">
-                {formatCents(toReceive)}
+                <Money cents={toReceive} />
               </p>
             </div>
             <div>
               <p className="text-sm font-semibold">já vencido</p>
               <p className="text-4xl font-extrabold tracking-tight tabular-nums">
-                {formatCents(overdue)}
+                <Money cents={overdue} />
               </p>
             </div>
           </section>

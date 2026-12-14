@@ -14,6 +14,7 @@ import { usePeople } from '@features/people/use-people';
 import { loanOptionLabel } from '@features/loans/loan-labels';
 import { useLoans } from '@features/loans/use-loans';
 import { useCreateManualMovement } from './use-movements';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
 
 const schema = z.object({
   accountId: z.string().min(1, 'Escolha a conta'),
@@ -37,6 +38,7 @@ export function ManualMovementForm({
   readonly categories: readonly ICategory[];
   readonly onClose: () => void;
 }) {
+  const { maskMoney } = useMoneyFormat();
   const create = useCreateManualMovement();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const people = usePeople();
@@ -134,7 +136,10 @@ export function ManualMovementForm({
             label={isInflow ? 'Parcela de empréstimo' : 'Dinheiro emprestado'}
             options={[
               { value: '', label: 'não é de empréstimo' },
-              ...activeLoans.map((loan) => ({ value: loan.id, label: loanOptionLabel(loan) })),
+              ...activeLoans.map((loan) => ({
+                value: loan.id,
+                label: maskMoney(loanOptionLabel(loan)),
+              })),
             ]}
             {...register('loanId')}
           />

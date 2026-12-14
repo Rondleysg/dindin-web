@@ -8,7 +8,7 @@ import { useCategories } from '@features/classification/use-classification';
 import { type IShare } from '@features/people/people-api';
 import { usePeople } from '@features/people/use-people';
 import { describeApiError } from '@shared/lib/describe-api-error';
-import { centsToInput, formatCents, parseCents } from '@shared/lib/format';
+import { centsToInput, parseCents } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
 import { Button } from '@shared/ui/button';
 import { SelectField } from '@shared/ui/select-field';
@@ -16,6 +16,8 @@ import { TextField } from '@shared/ui/text-field';
 import { KIND_COPY } from './recurrence-labels';
 import { type IRecurrence, type IRecurrenceInput, type IRecurrenceKind } from './recurrences-api';
 import { useCreateRecurrence, useUpdateRecurrence } from './use-recurrences';
+import { Money } from '@shared/ui/money';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const optionalMonth = z
@@ -87,6 +89,7 @@ export function RecurrenceForm({
   readonly recurrence?: IRecurrence | null;
   readonly onDone?: () => void;
 }) {
+  const { formatCents } = useMoneyFormat();
   const copy = KIND_COPY[kind];
   const accounts = useAccounts();
   const categories = useCategories();
@@ -264,7 +267,7 @@ export function RecurrenceForm({
             <p className="text-sm" aria-live="polite">
               minha parte:{' '}
               <span className={myCents < 0 ? 'font-semibold text-negative' : 'font-semibold'}>
-                {formatCents(myCents)}
+                <Money cents={myCents} />
               </span>
             </p>
           )}

@@ -3,13 +3,14 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { describeApiError } from '@shared/lib/describe-api-error';
-import { formatCents, parseCents } from '@shared/lib/format';
+import { parseCents } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
 import { Button } from '@shared/ui/button';
 import { SelectField } from '@shared/ui/select-field';
 import { TextField } from '@shared/ui/text-field';
 import { type IManualAccountSubtype } from './accounts-api';
 import { useAccounts, useCreateManualAccount } from './use-accounts';
+import { Money } from '@shared/ui/money';
 
 const SUBTYPE_LABEL: Record<IManualAccountSubtype, string> = {
   CASH: 'dinheiro',
@@ -81,7 +82,7 @@ export function ManualAccountsSection() {
                 </span>
               </span>
               <span className="font-bold tabular-nums">
-                {formatCents(account.balanceCents, account.currencyCode)}
+                <Money cents={account.balanceCents} currency={account.currencyCode} />
               </span>
             </li>
           ))}

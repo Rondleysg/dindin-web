@@ -1,11 +1,13 @@
-import { formatCents, formatSignedCents } from '@shared/lib/format';
 import { AnimatedNumber, SegmentedBar } from '@shared/ui/charts';
 import { type IDashboard } from '../dashboard-api';
 import { Card } from './card';
 import { heroNumberClass } from './hero-number';
+import { Money } from '@shared/ui/money';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
 
 /** Quanto tenho agora: contas, investimentos e o que tenho a receber, menos as faturas em aberto. */
 export function WealthCard({ wealth }: { readonly wealth: IDashboard['wealth'] }) {
+  const { formatCents, formatSignedCents } = useMoneyFormat();
   const parts = [
     { key: 'accounts', name: 'nas contas', value: wealth.accountsCents, className: 'bg-series-1' },
     {
@@ -51,7 +53,9 @@ export function WealthCard({ wealth }: { readonly wealth: IDashboard['wealth'] }
               <span aria-hidden className={`size-2.5 rounded-sm ${part.className}`} />
               {part.name}
             </dt>
-            <dd className="tabular-nums">{formatCents(part.value)}</dd>
+            <dd className="tabular-nums">
+              <Money cents={part.value} />
+            </dd>
           </div>
         ))}
         <div className="flex items-center justify-between gap-3 border-t border-line pt-1.5">
@@ -59,7 +63,9 @@ export function WealthCard({ wealth }: { readonly wealth: IDashboard['wealth'] }
             <span aria-hidden className="size-2.5 rounded-sm border border-ink-muted" />
             faturas em aberto
           </dt>
-          <dd className="tabular-nums">{formatSignedCents(-wealth.cardsOwedCents)}</dd>
+          <dd className="tabular-nums">
+            <Money cents={-wealth.cardsOwedCents} signed />
+          </dd>
         </div>
       </dl>
     </Card>
