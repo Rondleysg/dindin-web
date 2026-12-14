@@ -7,7 +7,8 @@
 ## 0. Contexto e decisões já tomadas
 
 - **Base:** o dindin-web (React 19, Tailwind 4, `motion` 15, React Query, Vite). Os gráficos são SVG feito à mão, em `src/shared/ui/charts/`, sem biblioteca de gráficos. As cores vêm dos tokens de `src/index.css`.
-- **Tema escuro:** já existe e segue o sistema (`prefers-color-scheme`).
+- **Tema escuro:** já existe e segue o sistema (`prefers-color-scheme`). Continua assim, sem seletor manual.
+- **Ocultar valores:** lembra a última escolha, por navegador.
 - **Direção visual escolhida: "Amarelo vivo"** (seção 2). Evolui o visual atual, inspirado no will bank, sem a marca.
 - **Orçamento por categoria e metas de poupança ficam fora.** Hoje não existe dado para eles. O redesign usa só o que já existe, e as duas ideias ficam registradas como "a fazer" na seção 7.
 - **Textos de tela:** sem jargão técnico. Sempre em minúsculas, como já é o padrão do Dindin.
@@ -265,15 +266,15 @@ A cor diz o significado, nunca a direção. Os tokens novos ficam em `index.css`
 
 | Token novo                           | Significado                                               | Claro                                            | Escuro     | Sempre junto com                  |
 | ------------------------------------ | --------------------------------------------------------- | ------------------------------------------------ | ---------- | --------------------------------- |
-| `--color-good` (hoje `positive`)     | bom para mim: entrou, gastei menos, recebi                | `#1f9d55`                                        | `#4ccf83`  | sinal "+" ou seta, e ícone ↗      |
-| `--color-bad` (hoje `negative`)      | ruim para mim: saldo negativo, atraso, gastei mais        | `#d6453d`                                        | `#ff6b61`  | sinal "−", ícone ⚠ ou ↘ e o texto |
-| `--color-attention` (hoje `warning`) | algo pede ação logo: vence em 2 dias, limite perto do fim | `#b45309`                                        | `#f59e0b`  | ícone "!"                         |
+| `--color-good` (hoje `positive`)     | bom para mim: entrou, gastei menos, recebi                | `#258651`                                        | `#4ca871`  | sinal "+" ou seta, e ícone ↗      |
+| `--color-bad` (hoje `negative`)      | ruim para mim: saldo negativo, atraso, gastei mais        | `#a20519`                                        | `#fa6863`  | sinal "−", ícone ⚠ ou ↘ e o texto |
+| `--color-attention` (hoje `warning`) | algo pede ação logo: vence em 2 dias, limite perto do fim | `#9d6300`                                        | `#ad7c1d`  | ícone "!"                         |
 | `--color-projected`                  | o que ainda vai acontecer                                 | `ink-muted` a 55%, com traço tracejado e hachura | idem       | o rótulo "previsto"               |
 | `--color-neutral-data`               | dado sem julgamento: um total ou uma parte                | `ink` e `ink-muted`                              | idem       | —                                 |
 | `--color-series-1…4`                 | identidade de série (categoria, tipo, instituição)        | já existem                                       | já existem | legenda                           |
 
 - Gasto que **sobe** é `bad`, receita que **sobe** é `good`, e o "delta" decide a cor pelo significado (`Delta`, seção 3).
-- A paleta nova passa por `validate_palette.js` (skill `dataviz`) nos dois temas antes do primeiro uso. O par good/bad **nunca** depende só da cor.
+- A paleta acima já passou por `validate_palette.js` (skill `dataviz`) nos dois temas. Ela substitui a antiga, que reprovava em verde contra vermelho para daltônicos; o resultado está em [00-fundacao.md](00-fundacao.md). O par good/bad **nunca** depende só da cor.
 - Daqui em diante, `positive`, `negative` e `warning` viram apelidos dos tokens novos. A troca de nome acontece aos poucos, tela a tela.
 
 ### 2.3 Tipografia dos números
@@ -455,7 +456,7 @@ Cada tela tem uma assinatura. Nenhum destaque se repete entre telas.
 | 7   | **Recorrentes**                                                                                                                                                                                                                                                 | O `MonthAgenda`                                                                                                                                                                      |
 | 8   | **Categorias, conexões, configurações, entrar e página não encontrada**                                                                                                                                                                                         | Só acabamento, com risco baixo, e reaproveitam o kit inteiro                                                                                                                         |
 
-Cada etapa vira um plano de tela próprio (`docs/redesign/<tela>.md`) e um PR por repositório.
+Cada etapa vira um plano de tela próprio (`docs/redesign/<tela>.md`) e um PR por repositório. O da etapa 0 é [00-fundacao.md](00-fundacao.md).
 
 ### 6.2 Dependências
 
@@ -471,7 +472,7 @@ Cada etapa vira um plano de tela próprio (`docs/redesign/<tela>.md`) e um PR po
 
 ### 6.3 Riscos
 
-- **Algarismos tabulares da Sora:** confirmar se existem. Se não, os números passam para uma fonte com algarismos tabulares (por exemplo, a Inter Variable só para números) ou usam `font-variant-numeric` com largura fixa.
+- **Algarismos tabulares da Sora:** conferido no navegador, a Sora tem algarismos de mesma largura com `tabular-nums`. A fonte fica.
 - **Desempenho no extrato:** animar cada linha está proibido. O mapa de calor anima uma vez só.
 - **Bom e ruim para daltônicos:** obrigatoriamente com ícone e texto, validado pelo script.
 - **Ocultar valores e títulos-conclusão:** o título não pode vazar um valor. O texto de cada título usa `Money`.
@@ -479,9 +480,7 @@ Cada etapa vira um plano de tela próprio (`docs/redesign/<tela>.md`) e um PR po
 
 ### 6.4 Dúvidas que ficam para o plano de cada tela
 
-1. O "ocultar valores" começa ligado ao abrir o app, ou só quando a pessoa liga?
-2. O tema escuro ganha um seletor manual em configurações, ou continua seguindo o sistema?
-3. O `FlowBars` no início vale o espaço, ou basta a rosca de categorias? Será decidido no plano do início, com protótipo.
+1. O `FlowBars` no início vale o espaço, ou basta a rosca de categorias? Será decidido no plano do início, com protótipo.
 
 ---
 
