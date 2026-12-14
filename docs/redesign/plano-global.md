@@ -11,6 +11,7 @@
 - **Ocultar valores:** lembra a última escolha, por navegador.
 - **Direção visual escolhida: "Amarelo vivo"** (seção 2). Evolui o visual atual, inspirado no will bank, sem a marca.
 - **Orçamento por categoria e metas de poupança ficam fora.** Hoje não existe dado para eles. O redesign usa só o que já existe, e as duas ideias ficam registradas como "a fazer" na seção 7.
+- **Foco em ser bonito, sem trabalho de acessibilidade:** o Dindin tem um usuário só, que não precisa disso. Não entram validação para daltonismo, contraste mínimo, "ver como tabela", navegação de gráfico pelo teclado nem cuidados de movimento reduzido.
 - **Textos de tela:** sem jargão técnico. Sempre em minúsculas, como já é o padrão do Dindin.
 
 ---
@@ -243,7 +244,7 @@ A legenda dos tipos de dado usada na tabela de cada tela:
 
 1. Não existe esqueleto em nenhum lugar, só o texto "Carregando…".
 2. Não existe o modo "ocultar valores".
-3. Os tons bom e ruim usam só cor, mais o sinal em alguns lugares. Verde contra vermelho é o par que mais falha para daltônicos.
+3. Os tons bom e ruim são nomeados pela direção (`positive`, `negative`), não pelo significado, e quase nunca levam ícone.
 4. O amarelo da marca aparece como dado: a barra de limite usa amarelo.
 5. As projeções só se distinguem pela cor.
 6. Os títulos são rótulos, não conclusões.
@@ -266,20 +267,20 @@ A cor diz o significado, nunca a direção. Os tokens novos ficam em `index.css`
 
 | Token novo                           | Significado                                               | Claro                                            | Escuro     | Sempre junto com                  |
 | ------------------------------------ | --------------------------------------------------------- | ------------------------------------------------ | ---------- | --------------------------------- |
-| `--color-good` (hoje `positive`)     | bom para mim: entrou, gastei menos, recebi                | `#258651`                                        | `#4ca871`  | sinal "+" ou seta, e ícone ↗      |
-| `--color-bad` (hoje `negative`)      | ruim para mim: saldo negativo, atraso, gastei mais        | `#a20519`                                        | `#fa6863`  | sinal "−", ícone ⚠ ou ↘ e o texto |
-| `--color-attention` (hoje `warning`) | algo pede ação logo: vence em 2 dias, limite perto do fim | `#9d6300`                                        | `#ad7c1d`  | ícone "!"                         |
+| `--color-good` (hoje `positive`)     | bom para mim: entrou, gastei menos, recebi                | `#1f9d55`                                        | `#4ccf83`  | sinal "+" ou seta, e ícone ↗      |
+| `--color-bad` (hoje `negative`)      | ruim para mim: saldo negativo, atraso, gastei mais        | `#d6453d`                                        | `#ff6b61`  | sinal "−", ícone ⚠ ou ↘ e o texto |
+| `--color-attention` (hoje `warning`) | algo pede ação logo: vence em 2 dias, limite perto do fim | `#b45309`                                        | `#f59e0b`  | ícone "!"                         |
 | `--color-projected`                  | o que ainda vai acontecer                                 | `ink-muted` a 55%, com traço tracejado e hachura | idem       | o rótulo "previsto"               |
 | `--color-neutral-data`               | dado sem julgamento: um total ou uma parte                | `ink` e `ink-muted`                              | idem       | —                                 |
 | `--color-series-1…4`                 | identidade de série (categoria, tipo, instituição)        | já existem                                       | já existem | legenda                           |
 
 - Gasto que **sobe** é `bad`, receita que **sobe** é `good`, e o "delta" decide a cor pelo significado (`Delta`, seção 3).
-- A paleta acima já passou por `validate_palette.js` (skill `dataviz`) nos dois temas. Ela substitui a antiga, que reprovava em verde contra vermelho para daltônicos; o resultado está em [00-fundacao.md](00-fundacao.md). O par good/bad **nunca** depende só da cor.
+- Os valores são os de hoje. Só os nomes mudam, para falar de significado.
 - Daqui em diante, `positive`, `negative` e `warning` viram apelidos dos tokens novos. A troca de nome acontece aos poucos, tela a tela.
 
 ### 2.3 Tipografia dos números
 
-- **Família:** Sora Variable, a que já existe. Todos os números usam `tabular-nums` e `font-feature-settings: "tnum"`. Se a Sora não tiver algarismos tabulares de verdade, a alternativa vai para a seção 6.
+- **Família:** Sora Variable, a que já existe. Todos os números usam `tabular-nums` e `font-feature-settings: "tnum"`. Conferido no navegador: com `tabular-nums`, os algarismos da Sora têm a mesma largura.
 - **Escala** (as três primeiras ficam em `heroNumberClass`, que já se ajusta ao comprimento do texto):
 
 | Uso            | Tamanho e peso                       |
@@ -290,7 +291,7 @@ A cor diz o significado, nunca a direção. Os tokens novos ficam em `index.css`
 | Valor em lista | 15–16 px, peso 700                   |
 | Valor auxiliar | 12–13 px, peso 500, `ink-muted`      |
 
-- O "R$" e os centavos do número herói saem em 60% do tamanho e com peso 600, como no will bank. O valor inteiro fica legível para leitor de tela (`aria-label` com o valor completo).
+- O "R$" e os centavos do número herói saem em 60% do tamanho e com peso 600, como no will bank.
 
 ### 2.4 Cards
 
@@ -320,8 +321,7 @@ A cor diz o significado, nunca a direção. Os tokens novos ficam em `index.css`
 - **Quando não animar:**
   - num refetch sem mudança;
   - em listas longas, como cada linha do extrato;
-  - com o modo "ocultar valores" ligado;
-  - com movimento reduzido. Nesse caso só há troca de opacidade, ou nada, e o estado final aparece direto.
+  - com o modo "ocultar valores" ligado.
 
 ---
 
@@ -371,9 +371,9 @@ Tudo fica em `src/shared/ui/`: componentes em `ui/`, gráficos em `ui/charts/`, 
 | `RankBars`                                                                  | Ranking horizontal ordenado, com o valor escrito no fim e o rótulo à esquerda                   | `items`, `format`, `meaning`                                                                                                   | `scaleX` em sequência                                               | pessoas, empréstimos (por pessoa), categorias                            |
 | `MonthAgenda`                                                               | Os dias 1 a 31 numa faixa, com marcadores do que cai em cada dia e o que já caiu                | `items: {day, kind, done}`                                                                                                     | os marcadores aparecem em sequência                                 | recorrentes                                                              |
 | `FlowBars` (Sankey simplificado)                                            | Receita → destinos (cartões, contas, pessoas, sobra) em duas colunas ligadas por faixas         | `sources`, `targets`, `links`                                                                                                  | as faixas se desenham da esquerda para a direita                    | início (abaixo da dobra)                                                 |
-| `Skeleton` (`SkeletonText`, `SkeletonKpi`, `SkeletonChart`, `SkeletonList`) | O formato do conteúdo enquanto carrega                                                          | `lines`, `height`                                                                                                              | brilho de 1,2 s em loop; parado com movimento reduzido              | todas                                                                    |
+| `Skeleton` (`SkeletonText`, `SkeletonKpi`, `SkeletonChart`, `SkeletonList`) | O formato do conteúdo enquanto carrega                                                          | `lines`, `height`                                                                                                              | pulso de opacidade de 1,2 s em loop                                 | todas                                                                    |
 | `EmptyState` e `ErrorState`                                                 | Vazio e erro desenhados: ícone, frase e ação                                                    | `title`, `action?`, `onRetry?`                                                                                                 | entrada simples                                                     | todas                                                                    |
-| `ChartTooltip`, `ChartLegend` e `ViewAsTable`                               | Tooltip único para todos os gráficos, legenda padrão e o botão "ver como tabela"                | —                                                                                                                              | tooltip só com opacidade                                            | todos os gráficos                                                        |
+| `ChartTooltip` e `ChartLegend`                                              | Tooltip único para todos os gráficos e legenda padrão                                           | —                                                                                                                              | tooltip só com opacidade                                            | todos os gráficos                                                        |
 | `Reveal`                                                                    | Aparecer ao rolar, abaixo da dobra                                                              | `delay?`                                                                                                                       | `whileInView`, uma vez só                                           | telas longas                                                             |
 | `motion/presets.ts`                                                         | As curvas e durações da seção 2.5 num lugar só                                                  | —                                                                                                                              | —                                                                   | todas                                                                    |
 | `SectionHeader`                                                             | Título-conclusão, subtítulo com o eixo de tempo e a ação                                        | `title`, `axis?`, `action?`                                                                                                    | —                                                                   | todas                                                                    |
@@ -410,7 +410,7 @@ Cada tela tem uma assinatura. Nenhum destaque se repete entre telas.
 ### 5.1 Financeiras
 
 1. **Cor pelo significado, nunca pela direção.** O `Delta` recebe `meaning`: gasto que sobe é ruim, receita que sobe é boa.
-2. **Valores:** R$ com centavos em todo detalhe, lista e tooltip. A abreviação (`R$ 1,2 mil`) só aparece em resumos com pouco espaço: eixos, sparkline e `KpiCard` compacto. O valor completo fica sempre no tooltip ou no `aria-label`.
+2. **Valores:** R$ com centavos em todo detalhe, lista e tooltip. A abreviação (`R$ 1,2 mil`) só aparece em resumos com pouco espaço: eixos, sparkline e `KpiCard` compacto. O valor completo aparece no tooltip.
 3. **Saldo negativo inconfundível:** sinal "−", cor `bad` e ícone ⚠, as três coisas juntas.
 4. **Projeção diferente do realizado:** traço tracejado, preenchimento hachurado ou mais claro e o rótulo "previsto". Nunca só a cor.
 5. **Ocultar valores:** vale para todos os números de dinheiro, inclusive em eixos, tooltips e títulos-conclusão. Percentuais e contagens continuam visíveis. As capturas de PR são feitas com o modo ligado ou com dados de exemplo, porque o repositório é público.
@@ -424,19 +424,16 @@ Cada tela tem uma assinatura. Nenhum destaque se repete entre telas.
 4. Ao filtrar, o valor vai do antigo ao novo, nunca de zero.
 5. Nada anima de novo num re-render ou refetch sem mudança. O `AnimatedNumber` já faz isso.
 6. Abaixo da dobra, o conteúdo aparece ao rolar, uma vez só.
-7. `useReducedMotion`: nenhum movimento, no máximo opacidade.
-8. Só se animam `transform`, `opacity` e `pathLength` (SVG). Nada de `width` ou `height`; as barras atuais já usam `scale`.
+7. Só se animam `transform`, `opacity` e `pathLength` (SVG). Nada de `width` ou `height`; as barras atuais já usam `scale`.
 
 ### 5.3 Acabamento
 
 1. Títulos que são conclusões, calculados no cliente a partir dos dados ou pelos `insights` da API. Quando não há conclusão possível, o título vira rótulo.
 2. `tabular-nums` em todo número e formatação pt-BR (`format.ts`).
-3. Contraste AA para texto. As séries 2 e 3 no tema claro ficam abaixo de 3:1 e por isso sempre vão com legenda e valor escrito.
-4. Paleta validada para daltonismo (`validate_palette.js`). Bom e ruim sempre com ícone.
-5. Esqueleto, vazio e erro desenhados em toda tela.
-6. Pensado primeiro para o celular (375 px) e conferido em 1920x1080, nos temas claro e escuro.
-7. Teclado: os gráficos recebem foco, as setas andam entre os pontos, e todo gráfico tem "ver como tabela".
-8. Sem jargão: "a receber", "previsto", "já caiu". Nunca "competência", "OWN_TRANSFER" ou "snapshot".
+3. Bom e ruim com ícone e sinal, pela clareza de leitura rápida.
+4. Esqueleto, vazio e erro desenhados em toda tela.
+5. Pensado primeiro para o celular (375 px) e conferido em 1920x1080, nos temas claro e escuro.
+6. Sem jargão: "a receber", "previsto", "já caiu". Nunca "competência", "OWN_TRANSFER" ou "snapshot".
 
 ---
 
@@ -444,17 +441,17 @@ Cada tela tem uma assinatura. Nenhum destaque se repete entre telas.
 
 ### 6.1 Ordem
 
-| #   | Etapa                                                                                                                                                                                                                                                           | Por que nesta ordem                                                                                                                                                                  |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 0   | **Fundação do kit**: tokens semânticos, `motion/presets`, `Money` e `HideValuesProvider`, formatadores novos, `Panel`, `SectionHeader`, `KpiCard`, `Delta`, `StatusBadge`, `Skeleton`, `EmptyState`/`ErrorState`, `ChartTooltip`, `ChartLegend` e `ViewAsTable` | Todas as telas dependem disso. Fazer primeiro evita retrabalho e garante a mesma linguagem                                                                                           |
-| 1   | **Início**                                                                                                                                                                                                                                                      | Maior impacto, porque é a tela mais aberta, e menor risco, porque os gráficos já existem e o kit nasceu dela. Vira a tela de referência para as outras                               |
-| 2   | **Empréstimos e empréstimo**                                                                                                                                                                                                                                    | Troca o `LoanChart` provisório. O `PlanVsActualBars` e o `InstallmentTrack` nascem aqui. A tela é pequena e tem testes bons                                                          |
-| 3   | **Investimentos**                                                                                                                                                                                                                                               | O `ProjectionChart` nasce aqui. Os dados já existem e a tela é isolada                                                                                                               |
-| 4   | **Cartões e fatura**                                                                                                                                                                                                                                            | Reaproveitam o `Meter`, o `Donut` e o `InstallmentTrack`, que já existem nesse ponto                                                                                                 |
-| 5   | **Extrato**                                                                                                                                                                                                                                                     | É a tela mais usada, mas a de maior risco: lista longa, filtros, seleção em massa e o maior arquivo de testes. Entra depois que o kit estiver maduro. O `CalendarHeatmap` nasce aqui |
-| 6   | **Pessoas e pessoa**                                                                                                                                                                                                                                            | O `RankBars` e o `ProjectionChart` em degraus. O saldo ao longo do tempo pode precisar da API                                                                                        |
-| 7   | **Recorrentes**                                                                                                                                                                                                                                                 | O `MonthAgenda`                                                                                                                                                                      |
-| 8   | **Categorias, conexões, configurações, entrar e página não encontrada**                                                                                                                                                                                         | Só acabamento, com risco baixo, e reaproveitam o kit inteiro                                                                                                                         |
+| #   | Etapa                                                                                                                                                                                                                                            | Por que nesta ordem                                                                                                                                                                  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0   | **Fundação do kit**: tokens semânticos, `motion/presets`, `Money` e `HideValuesProvider`, formatadores novos, `Panel`, `SectionHeader`, `KpiCard`, `Delta`, `StatusBadge`, `Skeleton`, `EmptyState`/`ErrorState`, `ChartTooltip` e `ChartLegend` | Todas as telas dependem disso. Fazer primeiro evita retrabalho e garante a mesma linguagem                                                                                           |
+| 1   | **Início**                                                                                                                                                                                                                                       | Maior impacto, porque é a tela mais aberta, e menor risco, porque os gráficos já existem e o kit nasceu dela. Vira a tela de referência para as outras                               |
+| 2   | **Empréstimos e empréstimo**                                                                                                                                                                                                                     | Troca o `LoanChart` provisório. O `PlanVsActualBars` e o `InstallmentTrack` nascem aqui. A tela é pequena e tem testes bons                                                          |
+| 3   | **Investimentos**                                                                                                                                                                                                                                | O `ProjectionChart` nasce aqui. Os dados já existem e a tela é isolada                                                                                                               |
+| 4   | **Cartões e fatura**                                                                                                                                                                                                                             | Reaproveitam o `Meter`, o `Donut` e o `InstallmentTrack`, que já existem nesse ponto                                                                                                 |
+| 5   | **Extrato**                                                                                                                                                                                                                                      | É a tela mais usada, mas a de maior risco: lista longa, filtros, seleção em massa e o maior arquivo de testes. Entra depois que o kit estiver maduro. O `CalendarHeatmap` nasce aqui |
+| 6   | **Pessoas e pessoa**                                                                                                                                                                                                                             | O `RankBars` e o `ProjectionChart` em degraus. O saldo ao longo do tempo pode precisar da API                                                                                        |
+| 7   | **Recorrentes**                                                                                                                                                                                                                                  | O `MonthAgenda`                                                                                                                                                                      |
+| 8   | **Categorias, conexões, configurações, entrar e página não encontrada**                                                                                                                                                                          | Só acabamento, com risco baixo, e reaproveitam o kit inteiro                                                                                                                         |
 
 Cada etapa vira um plano de tela próprio (`docs/redesign/<tela>.md`) e um PR por repositório. O da etapa 0 é [00-fundacao.md](00-fundacao.md).
 
@@ -474,9 +471,8 @@ Cada etapa vira um plano de tela próprio (`docs/redesign/<tela>.md`) e um PR po
 
 - **Algarismos tabulares da Sora:** conferido no navegador, a Sora tem algarismos de mesma largura com `tabular-nums`. A fonte fica.
 - **Desempenho no extrato:** animar cada linha está proibido. O mapa de calor anima uma vez só.
-- **Bom e ruim para daltônicos:** obrigatoriamente com ícone e texto, validado pelo script.
 - **Ocultar valores e títulos-conclusão:** o título não pode vazar um valor. O texto de cada título usa `Money`.
-- **Testes:** os specs atuais buscam texto e `aria-label`. As trocas de componente mantêm os nomes acessíveis, e os mocks continuam só com os helpers de `@mocks/server`.
+- **Testes:** os specs atuais buscam texto e `aria-label`. As trocas de componente mantêm esses nomes, porque os testes acham as peças por eles, e os mocks continuam só com os helpers de `@mocks/server`.
 
 ### 6.4 Dúvidas que ficam para o plano de cada tela
 
