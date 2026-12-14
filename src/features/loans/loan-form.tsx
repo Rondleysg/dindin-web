@@ -13,6 +13,7 @@ import { FREQUENCY_OPTION, rateLabel } from './loan-labels';
 import { type ILoan, type ILoanTerms } from './loans-api';
 import { useCreateLoan, useLoanPreview, useUpdateLoan } from './use-loans';
 import { Money } from '@shared/ui/money';
+import { Loading, SkeletonText } from '@shared/ui/states';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const money = z
@@ -162,7 +163,13 @@ export function LoanForm({
   ];
 
   // As opções de pessoa precisam existir antes do formulário, para a escolhida aparecer.
-  if (people.isPending) return <p className="text-ink-muted">Carregando…</p>;
+  if (people.isPending) {
+    return (
+      <Loading label="carregando as pessoas">
+        <SkeletonText lines={4} />
+      </Loading>
+    );
+  }
 
   const onSubmit = async (values: ILoanFormValues): Promise<void> => {
     setSubmitError(null);

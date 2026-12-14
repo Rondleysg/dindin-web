@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { clsx } from 'clsx';
 import { Donut } from '@shared/ui/charts';
 import { type IDashboard } from '../dashboard-api';
-import { Card } from './card';
-import { percentChange } from './home-motion';
+import { Panel } from '@shared/ui/panel';
+import { percentChange } from '@shared/lib/delta';
 import { Money } from '@shared/ui/money';
 
 /** Até 6 fatias; o resto vira "outras", em cinza, para nenhuma cor se repetir. */
@@ -51,7 +51,7 @@ export function CategoriesCard({
   const uncategorized = items.find((item) => item.categoryId === null)?.cents ?? 0;
 
   return (
-    <Card
+    <Panel
       title="para onde foi o meu gasto"
       label="gasto por categoria"
       className={className}
@@ -127,6 +127,6 @@ export function CategoriesCard({
           </Link>
         </p>
       )}
-    </Card>
+    </Panel>
   );
 }

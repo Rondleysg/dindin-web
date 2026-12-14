@@ -16,6 +16,7 @@ import { StartDateForm } from './start-date-form';
 import { useCreatePerson, usePeople, useUpdatePerson } from './use-people';
 import { Money } from '@shared/ui/money';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
+import { EmptyState, ErrorState, Loading, SkeletonKpi, SkeletonList } from '@shared/ui/states';
 
 const personSchema = z.object({
   name: z.string().trim().min(1, 'Dê um nome').max(40, 'Até 40 letras'),
@@ -160,8 +161,18 @@ export function PeoplePage() {
         </p>
       </div>
 
-      {people.isPending && <p className="text-ink-muted">Carregando as pessoas…</p>}
-      {people.isError && <Alert>Não foi possível carregar as pessoas.</Alert>}
+      {people.isPending && (
+        <Loading label="carregando as pessoas">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SkeletonKpi />
+            <SkeletonKpi />
+          </div>
+          <SkeletonList rows={4} />
+        </Loading>
+      )}
+      {people.isError && (
+        <ErrorState title="Não foi possível carregar as pessoas." onRetry={people.refetch} />
+      )}
       {people.isSuccess && (
         <>
           <section
@@ -183,9 +194,7 @@ export function PeoplePage() {
           </section>
 
           {active.length === 0 ? (
-            <p className="rounded-card border border-dashed border-line p-6 text-center text-ink-muted">
-              ninguém ainda. cadastre abaixo quem divide gasto com você.
-            </p>
+            <EmptyState title={<>ninguém ainda. cadastre abaixo quem divide gasto com você.</>} />
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2">
               {active.map((person) => (

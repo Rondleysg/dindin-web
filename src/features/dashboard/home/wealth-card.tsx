@@ -1,7 +1,7 @@
 import { AnimatedNumber, SegmentedBar } from '@shared/ui/charts';
 import { type IDashboard } from '../dashboard-api';
-import { Card } from './card';
-import { heroNumberClass } from './hero-number';
+import { Panel } from '@shared/ui/panel';
+import { heroNumberClass } from '@shared/ui/hero-number';
 import { Money } from '@shared/ui/money';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
 
@@ -32,7 +32,7 @@ export function WealthCard({ wealth }: { readonly wealth: IDashboard['wealth'] }
   const format = (cents: number): string =>
     cents < 0 ? formatSignedCents(cents) : formatCents(cents);
   return (
-    <Card title="patrimônio" axis="agora, seja qual for o mês">
+    <Panel title="patrimônio" axis="agora, seja qual for o mês">
       <AnimatedNumber
         value={wealth.netCents}
         format={format}
@@ -68,6 +68,6 @@ export function WealthCard({ wealth }: { readonly wealth: IDashboard['wealth'] }
           </dd>
         </div>
       </dl>
-    </Card>
+    </Panel>
   );
 }

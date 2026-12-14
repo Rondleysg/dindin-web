@@ -1,6 +1,5 @@
 import { clsx } from 'clsx';
 import { formatShortDate, plural } from '@shared/lib/format';
-import { Alert } from '@shared/ui/alert';
 import { SegmentedBar, Sparkline } from '@shared/ui/charts';
 import {
   formatCivilDate,
@@ -17,6 +16,14 @@ import {
 import { useInvestments } from './use-investments';
 import { Money } from '@shared/ui/money';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
+import {
+  EmptyState,
+  ErrorState,
+  Loading,
+  SkeletonChart,
+  SkeletonKpi,
+  SkeletonList,
+} from '@shared/ui/states';
 
 const SERIES = ['bg-series-1', 'bg-series-2', 'bg-series-3', 'bg-series-4'] as const;
 
@@ -330,8 +337,20 @@ export function InvestmentsPage() {
         </p>
       </div>
 
-      {query.isPending && <p className="text-ink-muted">Carregando…</p>}
-      {query.isError && <Alert>Não foi possível carregar os investimentos.</Alert>}
+      {query.isPending && (
+        <Loading label="carregando os investimentos">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <SkeletonKpi />
+            <SkeletonKpi />
+            <SkeletonKpi />
+          </div>
+          <SkeletonChart />
+          <SkeletonList rows={3} />
+        </Loading>
+      )}
+      {query.isError && (
+        <ErrorState title="Não foi possível carregar os investimentos." onRetry={query.refetch} />
+      )}
 
       {data && (
         <>
@@ -372,10 +391,14 @@ export function InvestmentsPage() {
           </div>
 
           {data.active.length === 0 && data.reserves.length === 0 ? (
-            <p className="rounded-card border border-dashed border-line p-6 text-center text-ink-muted">
-              nenhum investimento ativo agora.
-              {data.closed.length > 0 && ' Os já resgatados estão logo abaixo.'}
-            </p>
+            <EmptyState
+              title={
+                <>
+                  nenhum investimento ativo agora.
+                  {data.closed.length > 0 && ' Os já resgatados estão logo abaixo.'}
+                </>
+              }
+            />
           ) : (
             <>
               <div className="grid gap-3 lg:grid-cols-2">

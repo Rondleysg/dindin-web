@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { motion, useReducedMotion } from 'motion/react';
 import { formatShortDate } from '@shared/lib/format';
 import { type IMonthSummary } from '../dashboard-api';
-import { Card } from './card';
+import { Panel } from '@shared/ui/panel';
 import { DURATION, EASE_OUT } from '@shared/ui/motion/presets';
 import { Money } from '@shared/ui/money';
 
@@ -10,7 +10,7 @@ import { Money } from '@shared/ui/money';
 export function BillsCard({ bills }: { readonly bills: IMonthSummary['bills'] }) {
   const reduce = useReducedMotion();
   return (
-    <Card title="faturas do mês" axis="pela fatura que vence no mês">
+    <Panel title="faturas do mês" axis="pela fatura que vence no mês">
       <div>
         <p className="text-2xl font-extrabold whitespace-nowrap tabular-nums">
           <Money cents={bills.remainingCents} />
@@ -69,6 +69,6 @@ export function BillsCard({ bills }: { readonly bills: IMonthSummary['bills'] })
           })}
         </ul>
       )}
-    </Card>
+    </Panel>
   );
 }

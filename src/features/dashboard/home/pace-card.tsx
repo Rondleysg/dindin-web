@@ -1,7 +1,7 @@
 import { plural } from '@shared/lib/format';
 import { PaceChart } from '@shared/ui/charts';
 import { type IDashboard } from '../dashboard-api';
-import { Card } from './card';
+import { Panel } from '@shared/ui/panel';
 import { paceMessage } from './pace-message';
 import { Money } from '@shared/ui/money';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
@@ -11,7 +11,7 @@ export function PaceCard({ pace }: { readonly pace: IDashboard['pace'] }) {
   const { formatCents, maskMoney } = useMoneyFormat();
   const base = `média de ${plural(pace.baseMonths, 'mês', 'meses')}`;
   return (
-    <Card title="ritmo de gasto" axis="o meu gasto acumulado, pela data do lançamento">
+    <Panel title="ritmo de gasto" axis="o meu gasto acumulado, pela data do lançamento">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <p className="text-2xl font-extrabold whitespace-nowrap tabular-nums">
           <Money cents={pace.spentCents} />
@@ -39,6 +39,6 @@ export function PaceCard({ pace }: { readonly pace: IDashboard['pace'] }) {
           </span>
         )}
       </div>
-    </Card>
+    </Panel>
   );
 }

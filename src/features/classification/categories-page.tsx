@@ -20,6 +20,7 @@ import {
   useRules,
   useUpdateCategory,
 } from './use-classification';
+import { EmptyState, ErrorState, Loading, SkeletonList } from '@shared/ui/states';
 
 const categorySchema = z.object({
   name: z.string().trim().min(1, 'Dê um nome').max(40, 'Até 40 letras'),
@@ -134,11 +135,11 @@ function RulesSection({ categories }: { readonly categories: readonly ICategory[
           já existe e para o que chegar. a correção manual sempre vence.
         </p>
       </div>
-      {rules.isError && <Alert>Não foi possível carregar as regras.</Alert>}
+      {rules.isError && (
+        <ErrorState title="Não foi possível carregar as regras." onRetry={rules.refetch} />
+      )}
       {rules.isSuccess && rules.data.length === 0 && (
-        <p className="rounded-card border border-dashed border-line p-6 text-center text-ink-muted">
-          nenhuma regra ainda.
-        </p>
+        <EmptyState title={<>nenhuma regra ainda.</>} />
       )}
       {rules.isSuccess && rules.data.length > 0 && (
         <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
@@ -177,8 +178,14 @@ export function CategoriesPage() {
 
       <NewCategoryForm />
 
-      {categories.isPending && <p className="text-ink-muted">Carregando as categorias…</p>}
-      {categories.isError && <Alert>Não foi possível carregar as categorias.</Alert>}
+      {categories.isPending && (
+        <Loading label="carregando as categorias">
+          <SkeletonList rows={5} />
+        </Loading>
+      )}
+      {categories.isError && (
+        <ErrorState title="Não foi possível carregar as categorias." onRetry={categories.refetch} />
+      )}
       {(['EXPENSE', 'INCOME'] as const).map((kind) => {
         const group = list.filter((category) => category.kind === kind);
         if (group.length === 0) return null;

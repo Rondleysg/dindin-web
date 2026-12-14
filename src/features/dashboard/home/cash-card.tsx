@@ -1,8 +1,8 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { AnimatedNumber } from '@shared/ui/charts';
 import { type IDashboard } from '../dashboard-api';
-import { Card } from './card';
-import { heroNumberClass } from './hero-number';
+import { Panel } from '@shared/ui/panel';
+import { heroNumberClass } from '@shared/ui/hero-number';
 import { DURATION, EASE_OUT } from '@shared/ui/motion/presets';
 import { Money } from '@shared/ui/money';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
@@ -22,7 +22,7 @@ export function CashCard({ cash }: { readonly cash: IDashboard['cash'] }) {
   const moved = Math.abs(cash.ownTransfersCents);
 
   return (
-    <Card title="saldo do mês" axis="o que entrou menos o que saiu das suas contas">
+    <Panel title="saldo do mês" axis="o que entrou menos o que saiu das suas contas">
       <AnimatedNumber
         value={cash.balanceCents}
         format={formatSignedCents}
@@ -71,6 +71,6 @@ export function CashCard({ cash }: { readonly cash: IDashboard['cash'] }) {
         )}
         <p>compras no cartão entram quando a fatura é paga.</p>
       </div>
-    </Card>
+    </Panel>
   );
 }

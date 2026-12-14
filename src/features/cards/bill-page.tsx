@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { clsx } from 'clsx';
 import { formatMonth, formatShortDate, formatShortMonth, toCivilDate } from '@shared/lib/format';
-import { Alert } from '@shared/ui/alert';
 import { Badge } from '@shared/ui/badge';
 import { AnnotationChips } from '@features/classification/annotation-chips';
 import { type ICategory } from '@features/classification/classification-api';
@@ -19,6 +18,7 @@ import { PurchaseTimeline } from './purchase-timeline';
 import { useBill, useBills } from './use-cards';
 import { Money } from '@shared/ui/money';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
+import { EmptyState, ErrorState, Loading, SkeletonKpi, SkeletonList } from '@shared/ui/states';
 
 const CURRENT_YEAR = toCivilDate().slice(0, 4);
 
@@ -262,8 +262,15 @@ export function BillPage() {
 
       <MonthStrip cardId={cardId} month={month} />
 
-      {bill.isPending && <p className="text-ink-muted">Carregando a fatura…</p>}
-      {bill.isError && <Alert>Não foi possível carregar esta fatura.</Alert>}
+      {bill.isPending && (
+        <Loading label="carregando a fatura">
+          <SkeletonKpi />
+          <SkeletonList rows={5} />
+        </Loading>
+      )}
+      {bill.isError && (
+        <ErrorState title="Não foi possível carregar esta fatura." onRetry={bill.refetch} />
+      )}
       {detail && (
         <>
           <Summary detail={detail} />
@@ -282,9 +289,7 @@ export function BillPage() {
             )}
           </div>
           {detail.items.length === 0 ? (
-            <p className="rounded-card border border-dashed border-line p-6 text-center text-ink-muted">
-              nada nesta fatura.
-            </p>
+            <EmptyState title={<>nada nesta fatura.</>} />
           ) : (
             <ul
               aria-label="lançamentos da fatura"
