@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { clsx } from 'clsx';
 import { formatMonth, formatShortDate, toCivilDate } from '@shared/lib/format';
-import { Alert } from '@shared/ui/alert';
+import { Reveal } from '@shared/ui/motion/reveal';
 import { type IDashboard } from './dashboard-api';
 import { BillsCard } from './home/bills-card';
 import { CashCard } from './home/cash-card';
@@ -18,6 +18,7 @@ import { UpcomingCard } from './home/upcoming-card';
 import { WealthCard } from './home/wealth-card';
 import { useMonthSummary } from './use-dashboard';
 import { DURATION, EASE_OUT, FIRST_LOAD } from '@shared/ui/motion/presets';
+import { ErrorState, Loading, SkeletonChart, SkeletonKpi } from '@shared/ui/states';
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -57,8 +58,13 @@ function DashboardBody({ summary }: { readonly summary: IDashboard }) {
         <BillsCard bills={summary.bills} />
         <UpcomingCard upcoming={summary.upcoming} className="xl:col-span-2 2xl:col-span-1" />
       </div>
-      <TrendCard summary={summary} />
-      <MonthDetails summary={summary} />
+      {/* Abaixo da dobra: aparecem ao rolar até eles. */}
+      <Reveal>
+        <TrendCard summary={summary} />
+      </Reveal>
+      <Reveal>
+        <MonthDetails summary={summary} />
+      </Reveal>
     </div>
   );
 }
@@ -107,8 +113,19 @@ export function MonthSummary() {
           </button>
         </div>
       </div>
-      {summary.isPending && <p className="text-ink-muted">Carregando o resumo…</p>}
-      {summary.isError && <Alert>Não foi possível carregar o resumo do mês.</Alert>}
+      {summary.isPending && (
+        <Loading label="carregando o resumo">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <SkeletonKpi />
+            <SkeletonKpi />
+            <SkeletonKpi />
+          </div>
+          <SkeletonChart />
+        </Loading>
+      )}
+      {summary.isError && (
+        <ErrorState title="Não foi possível carregar o resumo do mês." onRetry={summary.refetch} />
+      )}
       {data && (
         <div
           aria-busy={summary.isPlaceholderData}

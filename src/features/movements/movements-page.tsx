@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { clsx } from 'clsx';
 import { formatDayHeading, toCivilDate } from '@shared/lib/format';
-import { Alert } from '@shared/ui/alert';
 import { Button } from '@shared/ui/button';
 import { SelectField } from '@shared/ui/select-field';
 import { TextField } from '@shared/ui/text-field';
@@ -19,6 +18,7 @@ import { useMovementFilters } from './movement-filters';
 import { MovementRow } from './movement-row';
 import { type IMovement } from './movements-api';
 import { useMovements, useReviewCount } from './use-movements';
+import { EmptyState, ErrorState, Loading, SkeletonList } from '@shared/ui/states';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'todos' },
@@ -210,19 +210,35 @@ export function MovementsPage() {
       </form>
 
       {hasNoAccount && (
-        <p className="rounded-card border border-dashed border-line p-8 text-center text-ink-muted">
-          nenhum banco conectado ainda.{' '}
-          <Link to="/conexoes" className="font-semibold text-ink underline underline-offset-4">
-            conectar o primeiro
-          </Link>
-        </p>
+        <EmptyState
+          title={
+            <>
+              nenhum banco conectado ainda.{' '}
+              <Link to="/conexoes" className="font-semibold text-ink underline underline-offset-4">
+                conectar o primeiro
+              </Link>
+            </>
+          }
+        />
       )}
-      {movements.isPending && <p className="text-ink-muted">Carregando o extrato…</p>}
-      {movements.isError && <Alert>Não foi possível carregar o extrato.</Alert>}
+      {movements.isPending && (
+        <Loading label="carregando o extrato">
+          <SkeletonList rows={6} />
+        </Loading>
+      )}
+      {movements.isError && (
+        <ErrorState title="Não foi possível carregar o extrato." onRetry={movements.refetch} />
+      )}
       {movements.isSuccess && items.length === 0 && !hasNoAccount && (
-        <p className="rounded-card border border-dashed border-line p-8 text-center text-ink-muted">
-          {filters.review ? 'nada a revisar. tudo em dia.' : 'nenhum lançamento com esses filtros.'}
-        </p>
+        <EmptyState
+          title={
+            <>
+              {filters.review
+                ? 'nada a revisar. tudo em dia.'
+                : 'nenhum lançamento com esses filtros.'}
+            </>
+          }
+        />
       )}
 
       {items.length > 0 && (

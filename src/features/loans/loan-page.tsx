@@ -12,6 +12,7 @@ import { type ILoanInstallment, type ILoanMovement, type ILoanPriorPayment } fro
 import { useDeleteLoan, useLoan, useWriteOff } from './use-loans';
 import { Money } from '@shared/ui/money';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
+import { EmptyState, ErrorState, Loading, SkeletonKpi, SkeletonList } from '@shared/ui/states';
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: 'negative' }) {
   return (
@@ -154,8 +155,15 @@ export function LoanPage() {
         {data && <p className="text-ink-muted">{maskMoney(contractLabel(data.loan))}</p>}
       </div>
 
-      {detail.isPending && <p className="text-ink-muted">Carregando…</p>}
-      {detail.isError && <Alert>Não foi possível carregar este empréstimo.</Alert>}
+      {detail.isPending && (
+        <Loading label="carregando o empréstimo">
+          <SkeletonKpi />
+          <SkeletonList rows={4} />
+        </Loading>
+      )}
+      {detail.isError && (
+        <ErrorState title="Não foi possível carregar este empréstimo." onRetry={detail.refetch} />
+      )}
       {data && (
         <>
           <section
@@ -275,11 +283,15 @@ export function LoanPage() {
               {data.payments.length === 0 && data.loan.priorPayments.length === 0 && (
                 <section className="space-y-2">
                   <h2 className="font-bold">recebimentos</h2>
-                  <p className="rounded-card border border-dashed border-line p-6 text-center text-ink-muted">
-                    nenhuma parcela recebida ainda. Quando o Pix chegar, ele aparece aqui; se não
-                    aparecer, abra o lançamento no extrato e escolha &quot;parcela de
-                    empréstimo&quot;.
-                  </p>
+                  <EmptyState
+                    title={
+                      <>
+                        nenhuma parcela recebida ainda. Quando o Pix chegar, ele aparece aqui; se
+                        não aparecer, abra o lançamento no extrato e escolha &quot;parcela de
+                        empréstimo&quot;.
+                      </>
+                    }
+                  />
                 </section>
               )}
               <MovementList label="recebimentos" items={data.payments} />

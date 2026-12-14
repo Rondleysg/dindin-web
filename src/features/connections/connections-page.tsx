@@ -9,6 +9,7 @@ import { ManualAccountsSection } from '@features/accounts/manual-accounts-sectio
 import { ConnectionCard } from './connection-card';
 import { connectionFormSchema, type IConnectionForm } from './connection-schema';
 import { useConnections, useCreateConnection } from './use-connections';
+import { EmptyState, ErrorState, Loading, SkeletonList } from '@shared/ui/states';
 
 function describeCreateError(error: unknown): string {
   if (error instanceof ApiError) {
@@ -87,12 +88,18 @@ export function ConnectionsPage() {
         </div>
       </form>
 
-      {connections.isPending && <p className="text-ink-muted">Carregando as conexões…</p>}
-      {connections.isError && <Alert>Não foi possível carregar as conexões.</Alert>}
+      {connections.isPending && (
+        <Loading label="carregando as conexões">
+          <SkeletonList rows={2} />
+        </Loading>
+      )}
+      {connections.isError && (
+        <ErrorState title="Não foi possível carregar as conexões." onRetry={connections.refetch} />
+      )}
       {connections.isSuccess && connections.data.length === 0 && (
-        <p className="rounded-card border border-dashed border-line p-8 text-center text-ink-muted">
-          nenhum banco conectado ainda. siga os passos acima para conectar o primeiro.
-        </p>
+        <EmptyState
+          title={<>nenhum banco conectado ainda. siga os passos acima para conectar o primeiro.</>}
+        />
       )}
       {connections.data?.map((connection) => (
         <ConnectionCard key={connection.id} connection={connection} />

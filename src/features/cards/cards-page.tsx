@@ -1,12 +1,12 @@
 import { Link } from 'react-router';
 import { formatMonth, formatShortDate } from '@shared/lib/format';
-import { Alert } from '@shared/ui/alert';
 import { Badge } from '@shared/ui/badge';
 import { type ICard, type IBillSummary, cardLabel } from './cards-api';
 import { billStatus } from './bill-labels';
 import { useCards } from './use-cards';
 import { Money } from '@shared/ui/money';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
+import { EmptyState, ErrorState, Loading, SkeletonKpi } from '@shared/ui/states';
 
 function LimitBar({ card }: { readonly card: ICard }) {
   if (card.limitCents === null || card.usedCents === null || card.limitCents <= 0) return null;
@@ -100,16 +100,29 @@ export function CardsPage() {
           que ainda vão cair.
         </p>
       </div>
-      {cards.isPending && <p className="text-ink-muted">Carregando os cartões…</p>}
-      {cards.isError && <Alert>Não foi possível carregar os cartões.</Alert>}
+      {cards.isPending && (
+        <Loading label="carregando os cartões">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SkeletonKpi />
+            <SkeletonKpi />
+          </div>
+        </Loading>
+      )}
+      {cards.isError && (
+        <ErrorState title="Não foi possível carregar os cartões." onRetry={cards.refetch} />
+      )}
       {cards.isSuccess && cards.data.length === 0 && (
-        <p className="rounded-card border border-dashed border-line p-6 text-center text-ink-muted">
-          nenhum cartão ainda. conecte um banco em{' '}
-          <Link to="/conexoes" className="font-semibold text-ink underline underline-offset-4">
-            conexões
-          </Link>
-          .
-        </p>
+        <EmptyState
+          title={
+            <>
+              nenhum cartão ainda. conecte um banco em{' '}
+              <Link to="/conexoes" className="font-semibold text-ink underline underline-offset-4">
+                conexões
+              </Link>
+              .
+            </>
+          }
+        />
       )}
       {cards.isSuccess && cards.data.length > 0 && (
         <ul className="grid gap-4 sm:grid-cols-2">

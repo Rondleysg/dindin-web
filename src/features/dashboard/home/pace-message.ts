@@ -1,6 +1,6 @@
 import { formatCents } from '@shared/lib/format';
 import { type IDashboard } from '../dashboard-api';
-import { percentChange } from './home-motion';
+import { percentChange } from '@shared/lib/delta';
 
 /** A frase do ritmo: como o gasto de agora se compara ao dos meses anteriores. */
 export function paceMessage(pace: IDashboard['pace']): string {

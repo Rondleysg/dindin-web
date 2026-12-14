@@ -13,6 +13,7 @@ import { RecurrenceForm } from './recurrence-form';
 import { type IRecurrence, type IRecurrenceKind } from './recurrences-api';
 import { useDeleteRecurrence, useRecurrences } from './use-recurrences';
 import { Money } from '@shared/ui/money';
+import { EmptyState, ErrorState, Loading, SkeletonList } from '@shared/ui/states';
 
 const KINDS: readonly IRecurrenceKind[] = ['EXPENSE', 'INCOME'];
 
@@ -179,14 +180,21 @@ export function RecurrencesPage() {
         ))}
       </div>
 
-      {recurrences.isPending && <p className="text-ink-muted">Carregando as recorrentes…</p>}
-      {recurrences.isError && <Alert>Não foi possível carregar as recorrentes.</Alert>}
+      {recurrences.isPending && (
+        <Loading label="carregando as recorrentes">
+          <SkeletonList rows={4} />
+        </Loading>
+      )}
+      {recurrences.isError && (
+        <ErrorState
+          title="Não foi possível carregar as recorrentes."
+          onRetry={recurrences.refetch}
+        />
+      )}
       {recurrences.isSuccess && (
         <div role="tabpanel" aria-label={copy.tab} className="space-y-6">
           {visible.length === 0 ? (
-            <p className="rounded-card border border-dashed border-line p-6 text-center text-ink-muted">
-              {copy.empty}
-            </p>
+            <EmptyState title={<>{copy.empty}</>} />
           ) : (
             <>
               <p className="text-sm text-ink-muted">

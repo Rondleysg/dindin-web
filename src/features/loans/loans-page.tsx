@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { clsx } from 'clsx';
 import { plural } from '@shared/lib/format';
-import { Alert } from '@shared/ui/alert';
 import { Button } from '@shared/ui/button';
 import { LoanChart } from './loan-chart';
 import { LoanForm } from './loan-form';
@@ -11,6 +10,14 @@ import { type ILoanPeriodFlow } from './loans-api';
 import { useLoans, usePortfolio } from './use-loans';
 import { Money } from '@shared/ui/money';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
+import {
+  EmptyState,
+  ErrorState,
+  Loading,
+  SkeletonChart,
+  SkeletonKpi,
+  SkeletonList,
+} from '@shared/ui/states';
 
 function Stat({
   label,
@@ -99,15 +106,30 @@ export function LoansPage() {
 
       {creating && <LoanForm onDone={() => setCreating(false)} />}
 
-      {(portfolio.isPending || loans.isPending) && <p className="text-ink-muted">Carregando…</p>}
+      {(portfolio.isPending || loans.isPending) && (
+        <Loading label="carregando os empréstimos">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <SkeletonKpi />
+            <SkeletonKpi />
+            <SkeletonKpi />
+          </div>
+          <SkeletonChart />
+          <SkeletonList rows={3} />
+        </Loading>
+      )}
       {(portfolio.isError || loans.isError) && (
-        <Alert>Não foi possível carregar os empréstimos.</Alert>
+        <ErrorState
+          title="Não foi possível carregar os empréstimos."
+          onRetry={() => Promise.all([portfolio.refetch(), loans.refetch()])}
+        />
       )}
 
       {data && loans.data?.length === 0 && !creating && (
-        <p className="rounded-card border border-dashed border-line p-6 text-center text-ink-muted">
-          nenhum empréstimo ainda. Use &quot;novo empréstimo&quot; para cadastrar o primeiro.
-        </p>
+        <EmptyState
+          title={
+            <>nenhum empréstimo ainda. Use &quot;novo empréstimo&quot; para cadastrar o primeiro.</>
+          }
+        />
       )}
 
       {data && data.totals.loansCount > 0 && (

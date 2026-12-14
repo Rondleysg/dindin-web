@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { mockGetRequest } from '@mocks/server';
 import { renderWithProviders } from '@test/render-with-providers';
 import { mockSignedIn } from '@test/auth-fixtures';
@@ -83,5 +84,25 @@ describe('CardsPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Não foi possível carregar os cartões.',
     );
+  });
+
+  it('mostra o esqueleto enquanto carrega e tenta de novo depois de um erro', async () => {
+    mockGetRequest('/cards', { code: 'INTERNAL', message: 'falhou' }, 500);
+    const user = userEvent.setup();
+
+    renderPage();
+
+    expect(
+      await screen.findByRole('status', { name: 'carregando os cartões' }),
+    ).toBeInTheDocument();
+    await screen.findByRole('alert');
+
+    mockGetRequest('/cards', { cards: [card()] });
+    await user.click(screen.getByRole('button', { name: 'tentar de novo' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'UNICLASS BLACK •• 9437' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

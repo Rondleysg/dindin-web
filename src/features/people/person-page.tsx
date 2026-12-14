@@ -23,6 +23,7 @@ import { openingCentsOf, outstandingLabel } from './people-labels';
 import { usePerson, useUpdatePerson } from './use-people';
 import { Money } from '@shared/ui/money';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
+import { EmptyState, ErrorState, Loading, SkeletonKpi, SkeletonList } from '@shared/ui/states';
 
 function Stat({ label, cents, tone }: { label: string; cents: number; tone?: 'negative' }) {
   return (
@@ -238,8 +239,15 @@ export function PersonPage() {
         </h1>
       </div>
 
-      {detail.isPending && <p className="text-ink-muted">Carregando…</p>}
-      {detail.isError && <Alert>Não foi possível carregar esta pessoa.</Alert>}
+      {detail.isPending && (
+        <Loading label="carregando a pessoa">
+          <SkeletonKpi />
+          <SkeletonList rows={4} />
+        </Loading>
+      )}
+      {detail.isError && (
+        <ErrorState title="Não foi possível carregar esta pessoa." onRetry={detail.refetch} />
+      )}
       {data && (
         <>
           <section
@@ -294,10 +302,14 @@ export function PersonPage() {
           )}
 
           {data.schedule.length === 0 && data.repayments.length === 0 && (
-            <p className="rounded-card border border-dashed border-line p-6 text-center text-ink-muted">
-              nada rateado ainda. no extrato ou na fatura, abra um gasto e escolha
-              &quot;ratear&quot;.
-            </p>
+            <EmptyState
+              title={
+                <>
+                  nada rateado ainda. no extrato ou na fatura, abra um gasto e escolha
+                  &quot;ratear&quot;.
+                </>
+              }
+            />
           )}
           <EntryList
             label="já venceu"

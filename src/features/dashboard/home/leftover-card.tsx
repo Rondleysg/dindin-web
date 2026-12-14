@@ -2,8 +2,8 @@ import { Link } from 'react-router';
 import { formatMonth } from '@shared/lib/format';
 import { AnimatedNumber, Ring, Sparkline } from '@shared/ui/charts';
 import { type IDashboard } from '../dashboard-api';
-import { Card } from './card';
-import { heroNumberClass } from './hero-number';
+import { Panel } from '@shared/ui/panel';
+import { heroNumberClass } from '@shared/ui/hero-number';
 import { unclassifiedIncomeLink } from './unclassified-income';
 import { Money } from '@shared/ui/money';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
@@ -20,7 +20,7 @@ export function LeftoverCard({ summary }: { readonly summary: IDashboard }) {
   const previousName = formatMonth(summary.previous.month).split(' ')[0];
 
   return (
-    <Card title="sobra do mês" tone="brand" axis="a receita menos as faturas e os gastos do mês">
+    <Panel title="sobra do mês" tone="brand" axis="a receita menos as faturas e os gastos do mês">
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
           <AnimatedNumber
@@ -77,6 +77,6 @@ export function LeftoverCard({ summary }: { readonly summary: IDashboard }) {
           />
         </div>
       )}
-    </Card>
+    </Panel>
   );
 }

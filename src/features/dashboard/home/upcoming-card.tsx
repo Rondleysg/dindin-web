@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { clsx } from 'clsx';
 import { formatShortDate, toCivilDate } from '@shared/lib/format';
 import { type IDashboard, type IUpcomingItem } from '../dashboard-api';
-import { Card } from './card';
+import { Panel } from '@shared/ui/panel';
 import { Money } from '@shared/ui/money';
 
 /** Para onde cada item leva. */
@@ -33,7 +33,7 @@ export function UpcomingCard({
 }) {
   const today = toCivilDate();
   return (
-    <Card
+    <Panel
       title="próximos 7 dias"
       axis="de hoje a 6 dias, seja qual for o mês"
       className={className}
@@ -78,6 +78,6 @@ export function UpcomingCard({
           ))}
         </ul>
       )}
-    </Card>
+    </Panel>
   );
 }
