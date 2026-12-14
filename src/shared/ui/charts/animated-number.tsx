@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { animate, useReducedMotion } from 'motion/react';
-
-/** Uma curva que desacelera no fim: o número chega e assenta. */
-const COUNT_EASE = [0.16, 1, 0.3, 1] as const;
+import { DURATION, EASE_OUT } from '@shared/ui/motion/presets';
 
 /**
  * Um número que conta até o valor: de zero na primeira vez, do valor anterior
@@ -12,7 +10,7 @@ const COUNT_EASE = [0.16, 1, 0.3, 1] as const;
 export function AnimatedNumber({
   value,
   format,
-  duration = 0.9,
+  duration = DURATION.count,
   className,
 }: {
   readonly value: number;
@@ -33,7 +31,7 @@ export function AnimatedNumber({
     }
     const controls = animate(from, value, {
       duration,
-      ease: COUNT_EASE,
+      ease: EASE_OUT,
       onUpdate: (latest) => setShown(Math.round(latest)),
     });
     return () => controls.stop();

@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { clsx } from 'clsx';
+import { DURATION, EASE_OUT } from '@shared/ui/motion/presets';
 
 export interface ISegment {
   readonly key: string;
@@ -41,7 +42,7 @@ export function SegmentedBar({
             style={{ width: `${(segment.value / total) * 100}%` }}
             initial={reduce ? false : { scaleX: 0 }}
             animate={{ scaleX: 1 }}
-            transition={{ duration: 0.6, delay: 0.2 + index * 0.12, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: DURATION.bars, delay: 0.2 + index * 0.12, ease: EASE_OUT }}
           />
         ))}
     </div>

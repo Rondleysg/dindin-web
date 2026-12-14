@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { clsx } from 'clsx';
+import { EASE_OUT } from '@shared/ui/motion/presets';
 
 const WIDTH = 100;
 const HEIGHT = 32;
@@ -42,7 +43,7 @@ export function Sparkline({
           className={lineClassName}
           initial={reduce ? false : { pathLength: 0 }}
           animate={{ pathLength: 1 }}
-          transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 1.1, ease: EASE_OUT }}
         />
       </svg>
       <span

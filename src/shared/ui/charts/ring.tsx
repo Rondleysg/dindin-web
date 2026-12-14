@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { clsx } from 'clsx';
+import { DURATION, EASE_OUT } from '@shared/ui/motion/presets';
 
 /**
  * Um anel de progresso: a fração preenchida se desenha a partir do topo.
@@ -55,7 +56,7 @@ export function Ring({
           className={clsx('stroke-ink', className)}
           initial={reduce ? false : { pathLength: 0 }}
           animate={{ pathLength: clamped }}
-          transition={{ duration: 1, delay, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: DURATION.draw, delay, ease: EASE_OUT }}
         />
       )}
     </svg>

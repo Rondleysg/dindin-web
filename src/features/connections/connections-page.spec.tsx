@@ -80,7 +80,7 @@ describe('ConnectionsPage', () => {
 
     renderPage();
 
-    expect(await screen.findByText('consentimento até 20/12/2099')).toHaveClass('text-negative');
+    expect(await screen.findByText('consentimento até 20/12/2099')).toHaveClass('text-bad');
     expect(screen.getByText('O consentimento vence em 12 dias.')).toBeInTheDocument();
   });
 

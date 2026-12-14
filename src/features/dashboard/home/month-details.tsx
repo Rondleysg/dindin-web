@@ -6,7 +6,7 @@ import { occurrenceLabel } from '@features/recurrences/recurrence-labels';
 import { formatCents, formatSignedCents } from '@shared/lib/format';
 import { Badge } from '@shared/ui/badge';
 import { type IDashboard, type ITimeAxis } from '../dashboard-api';
-import { CARD_ENTER } from './home-motion';
+import { ENTER } from '@shared/ui/motion/presets';
 import { unclassifiedIncomeLink } from './unclassified-income';
 
 /** Em que data cada número foi contado, dito para quem lê. */
@@ -65,7 +65,7 @@ export function MonthDetails({ summary }: { readonly summary: IDashboard }) {
   const hasPeople = people.expectedCents + people.receivedCents + people.outstandingCents > 0;
 
   return (
-    <motion.div variants={CARD_ENTER} className="space-y-6">
+    <motion.div variants={ENTER} className="space-y-6">
       {/* Sem pessoas nem empréstimos, os painéis que sobram ocupam a linha inteira. */}
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
         <Panel title="receita" axis={AXIS_COPY[income.axis]}>
