@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { CARD_ENTER } from './home-motion';
+import { ENTER } from '@shared/ui/motion/presets';
 import { clsx } from 'clsx';
 
 /** Um card do início: título, de que tempo ele fala, e o conteúdo. */
@@ -24,7 +24,7 @@ export function Card({
 }) {
   return (
     <motion.section
-      variants={CARD_ENTER}
+      variants={ENTER}
       aria-label={label}
       className={clsx(
         'flex min-w-0 flex-col gap-4 rounded-card p-6',

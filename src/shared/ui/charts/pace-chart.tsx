@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import { DURATION, EASE_OUT } from '@shared/ui/motion/presets';
 
 export interface IPacePoint {
   readonly day: number;
@@ -108,7 +109,7 @@ export function PaceChart({
             className="stroke-ink-muted/60"
             initial={reduce ? false : { pathLength: 0 }}
             animate={{ pathLength: 1 }}
-            transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: DURATION.draw, ease: EASE_OUT }}
           />
           {spent.length > 1 && (
             <motion.path
@@ -121,7 +122,7 @@ export function PaceChart({
               className="stroke-series-2"
               initial={reduce ? false : { pathLength: 0 }}
               animate={{ pathLength: 1 }}
-              transition={{ duration: 1, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: DURATION.draw, delay: 0.2, ease: EASE_OUT }}
             />
           )}
         </svg>

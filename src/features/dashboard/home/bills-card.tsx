@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { formatCents, formatShortDate } from '@shared/lib/format';
 import { type IMonthSummary } from '../dashboard-api';
 import { Card } from './card';
+import { DURATION, EASE_OUT } from '@shared/ui/motion/presets';
 
 /** As faturas que vencem no mês: cada uma com a barra do que já foi pago. */
 export function BillsCard({ bills }: { readonly bills: IMonthSummary['bills'] }) {
@@ -51,9 +52,9 @@ export function BillsCard({ bills }: { readonly bills: IMonthSummary['bills'] })
                       initial={reduce ? false : { scaleX: 0 }}
                       animate={{ scaleX: 1 }}
                       transition={{
-                        duration: 0.6,
+                        duration: DURATION.bars,
                         delay: 0.2 + index * 0.08,
-                        ease: [0.16, 1, 0.3, 1],
+                        ease: EASE_OUT,
                       }}
                     />
                   )}

@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { clsx } from 'clsx';
+import { AttentionIcon, TrendDownIcon, TrendUpIcon } from '@shared/ui/icons';
+import { type Status, STATUS_TONES } from '@shared/ui/status-tones';
 import { type IDashboard, type IInsightTone } from '../dashboard-api';
+import { EASE_OUT } from '@shared/ui/motion/presets';
 
-/** O tom vai em ícone e em palavra, nunca só na cor. */
-const TONES: Record<IInsightTone, { mark: string; word: string; className: string }> = {
-  POSITIVE: { mark: '↗', word: 'boa notícia', className: 'bg-positive/15 text-positive' },
-  ATTENTION: { mark: '!', word: 'atenção', className: 'bg-warning/15 text-warning' },
-  NEGATIVE: { mark: '↘', word: 'cuidado', className: 'bg-negative/15 text-negative' },
+/** O tom vai em ícone e em palavra, além da cor do significado. */
+const TONES: Record<IInsightTone, { Mark: typeof TrendUpIcon; word: string; status: Status }> = {
+  POSITIVE: { Mark: TrendUpIcon, word: 'boa notícia', status: 'good' },
+  ATTENTION: { Mark: AttentionIcon, word: 'atenção', status: 'attention' },
+  NEGATIVE: { Mark: TrendDownIcon, word: 'cuidado', status: 'bad' },
 };
 
 /** Quantas frases o celular mostra antes do "ver mais": os números vêm logo depois. */
@@ -29,7 +32,7 @@ export function InsightsStrip({ insights }: { readonly insights: IDashboard['ins
               key={insight.code + insight.text}
               initial={reduce ? false : { opacity: 0, x: -8 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.4, delay: 0.3 + index * 0.08, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.4, delay: 0.3 + index * 0.08, ease: EASE_OUT }}
               className={clsx(
                 'flex items-start gap-3 rounded-card border border-line bg-surface px-4 py-3',
                 // No celular, as primeiras; o resto aparece ao pedir.
@@ -39,11 +42,11 @@ export function InsightsStrip({ insights }: { readonly insights: IDashboard['ins
               <span
                 aria-hidden
                 className={clsx(
-                  'grid size-7 shrink-0 place-items-center rounded-full text-sm font-extrabold',
-                  tone.className,
+                  'grid size-7 shrink-0 place-items-center rounded-full',
+                  STATUS_TONES[tone.status].className,
                 )}
               >
-                {tone.mark}
+                <tone.Mark className="size-4" strokeWidth={2.4} />
               </span>
               <p className="text-sm">
                 <span className="sr-only">{tone.word}: </span>

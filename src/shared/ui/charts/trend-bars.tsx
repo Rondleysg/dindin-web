@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { clsx } from 'clsx';
+import { DURATION, EASE_OUT } from '@shared/ui/motion/presets';
 
 export interface ITrendMonth {
   readonly key: string;
@@ -78,9 +79,9 @@ export function TrendBars({
                     initial={reduce ? false : { scaleY: 0 }}
                     animate={{ scaleY: 1 }}
                     transition={{
-                      duration: 0.6,
+                      duration: DURATION.bars,
                       delay: 0.1 + index * 0.06 + barIndex * 0.03,
-                      ease: [0.16, 1, 0.3, 1],
+                      ease: EASE_OUT,
                     }}
                   />
                 ))}

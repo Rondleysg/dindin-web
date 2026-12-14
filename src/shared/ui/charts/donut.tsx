@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { type ReactNode } from 'react';
+import { DURATION, EASE_OUT } from '@shared/ui/motion/presets';
 
 export interface IDonutSlice {
   readonly key: string;
@@ -84,9 +85,9 @@ export function Donut({
               strokeDasharray: {
                 duration: 0.7,
                 delay: 0.15 + index * 0.08,
-                ease: [0.16, 1, 0.3, 1],
+                ease: EASE_OUT,
               },
-              opacity: { duration: 0.15 },
+              opacity: { duration: DURATION.hover },
             }}
             onPointerEnter={() => onActive(slice.key)}
           />

@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useSearchParams } from 'react-router';
-import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { clsx } from 'clsx';
 import { formatMonth, formatShortDate, toCivilDate } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
@@ -17,6 +17,7 @@ import { TrendCard } from './home/trend-card';
 import { UpcomingCard } from './home/upcoming-card';
 import { WealthCard } from './home/wealth-card';
 import { useMonthSummary } from './use-dashboard';
+import { DURATION, EASE_OUT, FIRST_LOAD } from '@shared/ui/motion/presets';
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -26,12 +27,6 @@ function shiftMonth(month: string, delta: number): string {
   const index = year * 12 + (monthNumber - 1) + delta;
   return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
 }
-
-/** Na primeira carga, os cards entram um depois do outro. */
-const FIRST_LOAD: Variants = {
-  hidden: {},
-  shown: { transition: { staggerChildren: 0.06 } },
-};
 
 /** Quanto o mês desliza ao trocar, na direção da seta. */
 const SLIDE_PX = 32;
@@ -129,7 +124,7 @@ export function MonthSummary() {
               initial={reduce ? false : isFirst ? 'hidden' : { opacity: 0, x: slide }}
               animate={isFirst ? 'shown' : { opacity: 1, x: 0 }}
               exit={reduce ? { opacity: 1 } : { opacity: 0, x: -slide }}
-              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: DURATION.slide, ease: EASE_OUT }}
             >
               <DashboardBody summary={data} />
             </motion.div>

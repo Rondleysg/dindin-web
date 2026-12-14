@@ -4,6 +4,7 @@ import { AnimatedNumber } from '@shared/ui/charts';
 import { type IDashboard } from '../dashboard-api';
 import { Card } from './card';
 import { heroNumberClass } from './hero-number';
+import { DURATION, EASE_OUT } from '@shared/ui/motion/presets';
 
 /**
  * O saldo do mês nas contas: o que entrou menos o que saiu, classificado ou
@@ -43,9 +44,9 @@ export function CashCard({ cash }: { readonly cash: IDashboard['cash'] }) {
                     initial={reduce ? false : { scaleX: 0 }}
                     animate={{ scaleX: 1 }}
                     transition={{
-                      duration: 0.6,
+                      duration: DURATION.bars,
                       delay: 0.2 + index * 0.08,
-                      ease: [0.16, 1, 0.3, 1],
+                      ease: EASE_OUT,
                     }}
                   />
                 )}

@@ -6,8 +6,8 @@ type Tone = 'neutral' | 'brand' | 'positive' | 'negative';
 const TONES: Record<Tone, string> = {
   neutral: 'bg-raised text-ink-muted',
   brand: 'bg-brand text-on-brand',
-  positive: 'bg-positive/15 text-positive',
-  negative: 'bg-negative/15 text-negative',
+  positive: 'bg-good/15 text-good',
+  negative: 'bg-bad/15 text-bad',
 };
 
 /** Etiqueta curta em pílula: "pendente", "sandbox", "vence em 12 dias". */

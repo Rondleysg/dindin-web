@@ -28,10 +28,21 @@
   --color-line: #e6e3d9;
   --color-focus: #141414;
 
-  --color-positive: #1f9d55;
-  --color-negative: #d6453d;
-  /* Atenção: algo vai parar se nada for feito. Laranja, para não brigar com o amarelo da marca. */
-  --color-warning: #b45309;
+  /*
+   * Significado, nunca direção: `good` é bom para mim (entrou, gastei menos),
+   * `bad` é ruim para mim (saldo negativo, atraso), `attention` pede ação logo
+   * (laranja, para não brigar com o amarelo da marca) e `projected` é o que
+   * ainda vai acontecer.
+   */
+  --color-good: #1f9d55;
+  --color-bad: #d6453d;
+  --color-attention: #b45309;
+  --color-projected: color-mix(in oklab, var(--color-ink-muted) 55%, transparent);
+
+  /* Nomes antigos, apelidos dos de cima até cada tela trocar. */
+  --color-positive: var(--color-good);
+  --color-negative: var(--color-bad);
+  --color-warning: var(--color-attention);
 
   /*
    * Séries dos gráficos, na ordem fixa: 1 azul, 2 laranja, 3 verde-água, 4
@@ -57,9 +68,9 @@
     --color-ink-muted: #a3a19a;
     --color-line: #2c2c2a;
     --color-focus: #ffd60a;
-    --color-positive: #4ccf83;
-    --color-negative: #ff6b61;
-    --color-warning: #f59e0b;
+    --color-good: #4ccf83;
+    --color-bad: #ff6b61;
+    --color-attention: #f59e0b;
     --color-series-1: #338ced;
     --color-series-2: #e76624;
     --color-series-3: #00a888;
