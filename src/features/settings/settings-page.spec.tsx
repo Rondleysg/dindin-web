@@ -63,9 +63,10 @@ describe('SettingsPage', () => {
       expect(items).toHaveLength(4);
       expect(items[0]).toHaveTextContent('senha errada');
       expect(items[0]).toHaveTextContent('Chrome no Linux · 10.0.0.9');
-      expect(within(items[0] as HTMLElement).getByText('senha errada')).toHaveClass(
-        'text-negative',
-      );
+      expect(within(items[0] as HTMLElement).getByText('senha errada')).toHaveClass('text-bad');
+      expect(
+        screen.getByRole('heading', { name: /^\d+ tentativas? estranhas?$/ }),
+      ).toBeInTheDocument();
       expect(items[1]).toHaveTextContent('exportou os dados');
       expect(items[2]).toHaveTextContent('navegador desconhecido');
       expect(items[3]).toHaveTextContent('Chrome no Linux · neste computador');
