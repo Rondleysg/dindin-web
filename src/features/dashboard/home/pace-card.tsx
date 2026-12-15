@@ -1,5 +1,5 @@
 import { plural } from '@shared/lib/format';
-import { PaceChart } from '@shared/ui/charts';
+import { ChartLegend, PaceChart, projectPace } from '@shared/ui/charts';
 import { type IDashboard } from '../dashboard-api';
 import { Panel } from '@shared/ui/panel';
 import { paceMessage } from './pace-message';
@@ -37,16 +37,24 @@ export function PaceCard({
         format={formatCents}
         label={`o meu gasto acumulado no mês contra a ${base}`}
       />
-      <div className="flex gap-4 text-xs text-ink-muted" aria-hidden>
-        <span className="flex items-center gap-1.5">
-          <span className="h-0.5 w-3 rounded-full bg-series-2" /> meu gasto
-        </span>
-        {pace.baseMonths > 0 && (
-          <span className="flex items-center gap-1.5">
-            <span className="h-0.5 w-3 rounded-full bg-ink-muted" /> {base}
-          </span>
-        )}
-      </div>
+      <ChartLegend
+        items={[
+          { key: 'spent', label: 'meu gasto', className: 'bg-series-2' },
+          ...(projectPace(pace.days, pace.today) === null
+            ? []
+            : [
+                {
+                  key: 'projected',
+                  label: 'previsto',
+                  swatch: 'dashed' as const,
+                  className: 'border-series-2/60',
+                },
+              ]),
+          ...(pace.baseMonths > 0
+            ? [{ key: 'average', label: base, className: 'bg-ink-muted' }]
+            : []),
+        ]}
+      />
     </Panel>
   );
 }

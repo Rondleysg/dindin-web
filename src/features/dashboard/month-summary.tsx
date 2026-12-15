@@ -11,7 +11,7 @@ import { CategoriesCard } from './home/categories-card';
 import { IncomeSuggestions } from './home/income-suggestions';
 import { InsightsStrip } from './home/insights-strip';
 import { LeftoverCard } from './home/leftover-card';
-import { MonthDetails } from './home/month-details';
+import { FlowCard } from './home/flow-card';
 import { PaceCard } from './home/pace-card';
 import { TrendCard } from './home/trend-card';
 import { UpcomingCard } from './home/upcoming-card';
@@ -71,10 +71,10 @@ function DashboardBody({ summary }: { readonly summary: IDashboard }) {
       </div>
       {/* Abaixo da dobra: aparecem ao rolar até eles. */}
       <Reveal>
-        <TrendCard summary={summary} />
+        <FlowCard summary={summary} />
       </Reveal>
       <Reveal>
-        <MonthDetails summary={summary} />
+        <TrendCard summary={summary} />
       </Reveal>
     </div>
   );

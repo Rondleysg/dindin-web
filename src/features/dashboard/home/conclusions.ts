@@ -1,4 +1,5 @@
 import { type IDashboard, type ISummaryBill } from '../dashboard-api';
+import { type IMonthFlow } from './flow';
 
 /**
  * As frases-conclusão dos cards do início: o que o número quer dizer, em vez
@@ -77,4 +78,21 @@ export function trendConclusion(trend: IDashboard['trend']): string | undefined 
   if (positive === trend.length) return `sobrou em todos os últimos ${trend.length} meses`;
   if (positive === 0) return `faltou em todos os últimos ${trend.length} meses`;
   return `sobrou em ${positive} dos últimos ${trend.length} meses`;
+}
+
+/** Como cada destino do fluxo entra na frase. */
+const FLOW_TARGETS: Record<string, string> = {
+  bills: 'as faturas',
+  outside: 'os gastos fora do cartão',
+  lent: 'empréstimos',
+  leftover: 'a sobra',
+};
+
+/** O destino que mais leva do que entra no mês. */
+export function flowConclusion(flow: IMonthFlow): string | undefined {
+  const total = flow.targets.reduce((sum, node) => sum + node.cents, 0);
+  const top = [...flow.targets].sort((a, b) => b.cents - a.cents)[0];
+  if (!top || total <= 0) return undefined;
+  const share = Math.round((top.cents / total) * 100);
+  return `${share}% do que entra vai para ${FLOW_TARGETS[top.key] ?? top.label}`;
 }

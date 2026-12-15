@@ -6,3 +6,6 @@ export { SegmentedBar, type ISegment } from './segmented-bar';
 export { Sparkline } from './sparkline';
 export { TrendBars, type ITrendMonth } from './trend-bars';
 export { ChartLegend, type ILegendItem } from './chart-legend';
+export { ChartTooltip, TooltipRow } from './chart-tooltip';
+export { FlowBars, type IFlowNode, type IFlowTone } from './flow-bars';
+export { projectPace } from './pace-projection';

@@ -7,6 +7,11 @@ import { connection, monthSummary, THIS_MONTH } from '@test/open-finance-fixture
 import { routes } from '@app/routes';
 import { api } from '@shared/lib/api-client';
 
+/** Os detalhes do mês começam recolhidos: abre antes de procurar os painéis. */
+async function openMonthDetails(): Promise<void> {
+  await userEvent.click(await screen.findByRole('button', { name: 'ver detalhes do mês' }));
+}
+
 describe('HomePage', () => {
   beforeEach(() => {
     mockSignedIn();
@@ -90,6 +95,7 @@ describe('HomePage', () => {
 
     it('diz em que data cada número foi contado', async () => {
       renderWithProviders(routes);
+      await openMonthDetails();
 
       const income = await screen.findByRole('region', { name: 'receita' });
       expect(within(income).getByText('pela data em que o dinheiro entrou')).toBeInTheDocument();
@@ -110,6 +116,7 @@ describe('HomePage', () => {
 
     it('lista o gasto por categoria e as recorrentes do mês', async () => {
       renderWithProviders(routes);
+      await openMonthDetails();
 
       const categories = await screen.findByRole('region', { name: 'gasto por categoria' });
       expect(within(categories).getByText('Alimentação')).toBeInTheDocument();
@@ -133,6 +140,7 @@ describe('HomePage', () => {
         monthSummary({ loans: { expectedCents: 26000, receivedCents: 13000, lentCents: 50000 } }),
       );
       renderWithProviders(routes);
+      await openMonthDetails();
 
       const loans = await screen.findByRole('region', { name: 'empréstimos' });
       expect(within(loans).getByText('R$ 260,00')).toBeInTheDocument();
