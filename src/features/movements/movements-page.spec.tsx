@@ -127,6 +127,7 @@ describe('MovementsPage', () => {
 
       const { router } = renderPage();
       await screen.findByText('CONDOMINIO EDIFICIO SOLAR');
+      await user.click(screen.getByRole('button', { name: 'filtros' }));
       await user.selectOptions(screen.getByLabelText('Conta'), 'UNICLASS BLACK •••• 9437');
 
       await waitFor(() => expect(lastMovementsQuery(get)).toMatchObject({ accountId: CARD.id }));
@@ -151,6 +152,7 @@ describe('MovementsPage', () => {
         page: 1,
         pageSize: 50,
       });
+      await userEvent.setup().click(screen.getByRole('button', { name: 'filtros · 4' }));
       expect(screen.getByLabelText('Situação')).toHaveValue('PENDING');
       expect(screen.getByLabelText('Classificação')).toHaveValue('INCOME');
     });
@@ -321,6 +323,100 @@ describe('MovementsPage', () => {
       await user.click(await screen.findByRole('button', { name: 'revisar agora' }));
 
       expect(router.state.location.search).toBe('?revisar=1');
+    });
+  });
+
+  describe('busca e filtros', () => {
+    it('a busca espera a pessoa parar de digitar e vai para a URL', async () => {
+      mockGetRequest('/movements', movementPage([movement()]));
+      const get = vi.spyOn(api, 'get');
+      const user = userEvent.setup();
+
+      const { router } = renderPage();
+      await screen.findByText('CONDOMINIO EDIFICIO SOLAR');
+      await user.type(screen.getByRole('searchbox', { name: 'Buscar' }), 'pizza');
+
+      await waitFor(() => expect(lastMovementsQuery(get)).toMatchObject({ q: 'pizza' }));
+      expect(router.state.location.search).toBe('?busca=pizza');
+      // Uma chamada só com o texto inteiro, não uma por letra.
+      expect(
+        get.mock.calls.filter(
+          ([path, options]) =>
+            path === '/movements' &&
+            (options as { searchParams: { q?: string } }).searchParams.q !== undefined,
+        ),
+      ).toHaveLength(1);
+    });
+
+    it('cada filtro ligado vira uma etiqueta que o desliga, e "limpar tudo" tira todos', async () => {
+      mockGetRequest('/movements', movementPage([]));
+      const user = userEvent.setup();
+
+      const { router } = renderPage(
+        `/extrato?conta=${CARD.id}&categoria=none&de=2026-11-01&ate=2026-11-15&busca=pizza`,
+      );
+      const chips = await screen.findByRole('list', { name: 'filtros ligados' });
+      expect(await within(chips).findByText('UNICLASS BLACK •••• 9437')).toBeInTheDocument();
+      expect(within(chips).getByText('sem categoria')).toBeInTheDocument();
+      expect(within(chips).getByText('de 01/11 a 15/11')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'filtros · 3' })).toBeInTheDocument();
+      expect(screen.getByRole('searchbox', { name: 'Buscar' })).toHaveValue('pizza');
+
+      await user.click(screen.getByRole('button', { name: 'tirar o filtro sem categoria' }));
+      expect(router.state.location.search).not.toContain('categoria');
+
+      await user.click(screen.getByRole('button', { name: 'limpar tudo' }));
+      expect(router.state.location.search).toBe('?busca=pizza');
+      await waitFor(() =>
+        expect(screen.queryByRole('list', { name: 'filtros ligados' })).not.toBeInTheDocument(),
+      );
+    });
+
+    it('o painel de filtros fecha no Esc e no clique fora', async () => {
+      mockGetRequest('/movements', movementPage([movement()]));
+      const user = userEvent.setup();
+
+      renderPage();
+      await user.click(await screen.findByRole('button', { name: 'filtros' }));
+      expect(screen.getByRole('form', { name: 'Filtros do extrato' })).toBeInTheDocument();
+      await user.keyboard('{Escape}');
+      await waitFor(() =>
+        expect(screen.queryByRole('form', { name: 'Filtros do extrato' })).not.toBeInTheDocument(),
+      );
+
+      await user.click(screen.getByRole('button', { name: 'filtros' }));
+      await user.click(screen.getByText('CONDOMINIO EDIFICIO SOLAR'));
+      await waitFor(() =>
+        expect(screen.queryByRole('form', { name: 'Filtros do extrato' })).not.toBeInTheDocument(),
+      );
+    });
+
+    it('a linha diz a direção: entrada, saída ou entre as minhas contas', async () => {
+      mockGetRequest(
+        '/movements',
+        movementPage([
+          movement({ description: 'SALARIO', amountCents: 850000 }),
+          movement({ description: 'PADARIA', amountCents: -1200, status: 'PENDING' }),
+          movement({
+            description: 'PAGAMENTO FATURA',
+            amountCents: -50000,
+            annotation: annotation({ classification: 'CARD_BILL_PAYMENT' }),
+          }),
+        ]),
+      );
+
+      renderPage();
+      await screen.findByText('SALARIO');
+
+      const direction = (description: string) =>
+        rowOf(description).querySelector('[data-direction]')?.getAttribute('data-direction');
+      expect(direction('SALARIO')).toBe('in');
+      expect(direction('PADARIA')).toBe('out');
+      expect(direction('PAGAMENTO FATURA')).toBe('neutral');
+      expect(within(rowOf('PADARIA')).getByText('pendente')).toHaveAttribute(
+        'data-status',
+        'attention',
+      );
     });
   });
 

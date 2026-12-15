@@ -14,6 +14,7 @@ const PARAM: Record<keyof IMovementFilters, string> = {
   review: 'revisar',
   classification: 'classificacao',
   categoryId: 'categoria',
+  q: 'busca',
 };
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -67,6 +68,8 @@ export interface IPeriodControls {
   readonly setDay: (day: string | null) => void;
   /** Liga o histórico inteiro, ou volta ao mês atual. */
   readonly setAll: (all: boolean) => void;
+  /** Desliga conta, situação, classificação, categoria, período livre e dia; a busca e a fila ficam. */
+  readonly clearFilters: () => void;
 }
 
 /** Os filtros vivem na URL: dá para voltar, recarregar e compartilhar o recorte. */
@@ -84,6 +87,7 @@ export function useMovementFilters(): [IMovementFilters, ISetFilter, IPeriodCont
       ...(read('review') === '1' ? { review: true } : {}),
       ...(isClassification(classification) ? { classification } : {}),
       ...(read('categoryId') ? { categoryId: read('categoryId') } : {}),
+      ...(read('q') ? { q: read('q') } : {}),
     };
   }, [params, period]);
 
@@ -126,6 +130,12 @@ export function useMovementFilters(): [IMovementFilters, ISetFilter, IPeriodCont
         [PARAM.from, PARAM.to, 'mes', 'dia'].forEach((name) => next.delete(name));
         if (all) next.set('tudo', '1');
         else next.delete('tudo');
+      }),
+    clearFilters: () =>
+      update((next) => {
+        [PARAM.accountId, PARAM.status, PARAM.classification, PARAM.categoryId]
+          .concat([PARAM.from, PARAM.to, 'dia'])
+          .forEach((name) => next.delete(name));
       }),
   };
   return [filters, setFilter, controls];
