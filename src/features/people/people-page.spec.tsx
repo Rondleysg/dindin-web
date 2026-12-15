@@ -65,7 +65,7 @@ describe('PeoplePage', () => {
     expect(
       within(summary).getByRole('heading', { name: /^cobrar R\$\s70,00 de Ana em / }),
     ).toBeInTheDocument();
-    await waitFor(() => expect(summary).toHaveTextContent(/vence no mês\s*R\$\s30,00/));
+    await waitFor(() => expect(summary).toHaveTextContent(/a vencer no mês\s*R\$\s30,00/));
     expect(summary).toHaveTextContent(/já vencido\s*R\$\s40,00/);
     expect(summary).toHaveTextContent(/e você deve R\$\s10,00 a 1 pessoa/);
 
