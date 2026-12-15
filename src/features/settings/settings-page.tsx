@@ -2,13 +2,19 @@ import { useState, type FormEvent } from 'react';
 import { clsx } from 'clsx';
 import { ApiError } from '@shared/lib/api-client';
 import { describeApiError } from '@shared/lib/describe-api-error';
-import { formatDateTime } from '@shared/lib/format';
+import { formatDateTime, formatSince } from '@shared/lib/format';
+import { motion, useReducedMotion } from 'motion/react';
+import { WarningIcon } from '@shared/ui/icons';
+import { FIRST_LOAD } from '@shared/ui/motion/presets';
+import { Panel } from '@shared/ui/panel';
+import { EmptyState, Loading, SkeletonList } from '@shared/ui/states';
+import { StatusBadge } from '@shared/ui/status-badge';
 import { Alert } from '@shared/ui/alert';
 import { Button } from '@shared/ui/button';
 import { TextField } from '@shared/ui/text-field';
 import { AssistantsSection } from './assistants-section';
 import { AUDIT_LABEL, describeIp, describeUserAgent, SUSPICIOUS } from './audit-labels';
-import { DELETE_CONFIRMATION } from './settings-api';
+import { DELETE_CONFIRMATION, type IAuditEvent } from './settings-api';
 import { useAuditEvents, useDeleteAccount, useExportData } from './use-settings';
 
 function ExportSection() {
@@ -21,53 +27,57 @@ function ExportSection() {
   };
 
   return (
-    <section
-      aria-labelledby="exportar"
-      className="space-y-3 rounded-card border border-line bg-surface p-6"
-    >
-      <h2 id="exportar" className="text-xl font-extrabold tracking-tight">
-        exportar os dados
-      </h2>
-      <p className="text-sm text-ink-muted">
+    <Panel title="exportar os dados">
+      <p className="-mt-2 text-sm text-ink-muted">
         um arquivo com tudo o que o dindin guarda: conexões, contas, lançamentos, anotações,
         pessoas, regras, recorrências e os acessos. a sua senha não vai junto.
       </p>
-      <Button variant="dark" loading={exportData.isPending} onClick={run}>
-        baixar meus dados
-      </Button>
-      {done && (
-        <p role="status" className="text-sm font-medium text-positive">
-          Arquivo baixado.
-        </p>
-      )}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="dark" loading={exportData.isPending} onClick={run}>
+          baixar meus dados
+        </Button>
+        {done && (
+          <p role="status">
+            <StatusBadge status="good">Arquivo baixado.</StatusBadge>
+          </p>
+        )}
+      </div>
       {exportData.error && (
         <Alert>
           {describeApiError(exportData.error, 'Não foi possível exportar. Tente de novo.')}
         </Alert>
       )}
-    </section>
+    </Panel>
   );
+}
+
+/** "nada estranho" ou "2 tentativas suspeitas", pelos registros que a tela lista. */
+function auditConclusion(events: readonly IAuditEvent[] | undefined): string | undefined {
+  if (!events) return undefined;
+  if (events.length === 0) return 'nenhum registro ainda';
+  const suspicious = events.filter((event) => SUSPICIOUS.has(event.type)).length;
+  if (suspicious === 0) return 'nada estranho nos acessos';
+  return suspicious === 1 ? '1 tentativa estranha' : `${suspicious} tentativas estranhas`;
 }
 
 function AuditSection() {
   const audit = useAuditEvents();
 
   return (
-    <section
-      aria-labelledby="acessos"
-      className="space-y-3 rounded-card border border-line bg-surface p-6"
+    <Panel
+      title="acessos recentes"
+      conclusion={auditConclusion(audit.data)}
+      axis="cada entrada, senha errada, exportação e tentativa de exclusão. some depois de 180 dias."
     >
-      <h2 id="acessos" className="text-xl font-extrabold tracking-tight">
-        acessos recentes
-      </h2>
-      <p className="text-sm text-ink-muted">
-        cada entrada, senha errada, exportação e tentativa de exclusão. some depois de 180 dias.
-      </p>
-      {audit.isPending && <p className="text-sm text-ink-muted">carregando…</p>}
+      {audit.isPending && (
+        <Loading label="carregando os acessos">
+          <SkeletonList rows={3} />
+        </Loading>
+      )}
       {audit.error && (
         <Alert>{describeApiError(audit.error, 'Não foi possível ler os acessos.')}</Alert>
       )}
-      {audit.data?.length === 0 && <p className="text-sm text-ink-muted">nenhum registro ainda.</p>}
+      {audit.data?.length === 0 && <EmptyState title={<>nenhum registro ainda.</>} />}
       {audit.data && audit.data.length > 0 && (
         <ul aria-label="Acessos" className="divide-y divide-line border-t border-line">
           {audit.data.map((event) => (
@@ -75,23 +85,28 @@ function AuditSection() {
               <span
                 className={clsx(
                   'font-semibold',
-                  SUSPICIOUS.has(event.type) ? 'text-negative' : 'text-ink',
+                  'flex items-center gap-1.5',
+                  SUSPICIOUS.has(event.type) ? 'text-bad' : 'text-ink',
                 )}
               >
+                {SUSPICIOUS.has(event.type) && (
+                  <WarningIcon aria-hidden className="size-4 shrink-0" strokeWidth={2.4} />
+                )}
                 {AUDIT_LABEL[event.type]}
                 {event.detail && (
                   <span className="font-normal text-ink-muted"> · {event.detail}</span>
                 )}
               </span>
               <span className="text-sm text-ink-muted">
-                {formatDateTime(event.at)} · {describeUserAgent(event.userAgent)}
+                <span title={formatDateTime(event.at)}>{formatSince(event.at)}</span> ·{' '}
+                {describeUserAgent(event.userAgent)}
                 {describeIp(event.ip) && ` · ${describeIp(event.ip)}`}
               </span>
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -121,13 +136,12 @@ function DeleteSection() {
   };
 
   return (
-    <section
-      aria-labelledby="excluir"
-      className="space-y-4 rounded-card border border-negative/40 bg-surface p-6"
+    <Panel
+      title="excluir tudo"
+      conclusion="não dá para desfazer"
+      action={<WarningIcon aria-hidden className="size-6 shrink-0 text-bad" strokeWidth={2.2} />}
+      className="border-bad/40"
     >
-      <h2 id="excluir" className="text-xl font-extrabold tracking-tight text-negative">
-        excluir tudo
-      </h2>
       <ul className="list-disc space-y-1 pl-5 text-sm text-ink-muted">
         <li>
           apaga as conexões na Pluggy e tudo aqui: lançamentos, anotações, pessoas, regras,
@@ -158,18 +172,19 @@ function DeleteSection() {
         <Button
           type="submit"
           variant="dark"
-          className="bg-negative text-white"
+          className="bg-bad text-white"
           disabled={!confirmed || !password || remove.isPending}
           loading={remove.isPending}
         >
           excluir tudo para sempre
         </Button>
       </form>
-    </section>
+    </Panel>
   );
 }
 
 export function SettingsPage() {
+  const reduce = useReducedMotion();
   return (
     <section className="space-y-6">
       <div>
@@ -178,10 +193,17 @@ export function SettingsPage() {
           seus dados: levar, conferir quem entrou e apagar.
         </p>
       </div>
-      <AssistantsSection />
-      <ExportSection />
-      <AuditSection />
-      <DeleteSection />
+      <motion.div
+        variants={FIRST_LOAD}
+        initial={reduce ? false : 'hidden'}
+        animate="shown"
+        className="space-y-4"
+      >
+        <AssistantsSection />
+        <ExportSection />
+        <AuditSection />
+        <DeleteSection />
+      </motion.div>
     </section>
   );
 }

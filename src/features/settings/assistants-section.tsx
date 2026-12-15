@@ -3,7 +3,8 @@ import { env } from '@shared/config/env';
 import { describeApiError } from '@shared/lib/describe-api-error';
 import { formatDateTime } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
-import { Badge } from '@shared/ui/badge';
+import { Panel } from '@shared/ui/panel';
+import { StatusBadge } from '@shared/ui/status-badge';
 import { Button } from '@shared/ui/button';
 import { TextField } from '@shared/ui/text-field';
 import { type ApiTokenScope, type IApiToken } from './settings-api';
@@ -72,9 +73,9 @@ function TokenRow({ token }: { readonly token: IApiToken }) {
         <p className="flex flex-wrap items-center gap-2">
           <span className="font-semibold">{token.name}</span>
           <code className="text-xs text-ink-muted">{token.prefix}…</code>
-          <Badge tone={revoked ? 'neutral' : 'brand'}>
+          <StatusBadge status={revoked ? 'neutral' : 'good'}>
             {revoked ? 'revogada' : ACCESS[accessOf(token)].label}
-          </Badge>
+          </StatusBadge>
         </p>
         <p className="text-sm text-ink-muted">
           criada em {formatDateTime(token.createdAt)} ·{' '}
@@ -112,6 +113,14 @@ function TokenRow({ token }: { readonly token: IApiToken }) {
   );
 }
 
+/** "1 chave ativa", "nenhuma chave ativa". */
+function keysConclusion(tokens: readonly IApiToken[] | undefined): string | undefined {
+  if (!tokens) return undefined;
+  const active = tokens.filter((token) => token.revokedAt === null).length;
+  if (active === 0) return 'nenhuma chave ativa';
+  return active === 1 ? '1 chave ativa' : `${active} chaves ativas`;
+}
+
 /** Chaves para um assistente (MCP) ler e, se permitido, anotar os dados. */
 export function AssistantsSection() {
   const tokens = useApiTokens();
@@ -135,14 +144,8 @@ export function AssistantsSection() {
   };
 
   return (
-    <section
-      aria-labelledby="assistentes"
-      className="space-y-4 rounded-card border border-line bg-surface p-6"
-    >
-      <div className="space-y-2">
-        <h2 id="assistentes" className="text-xl font-extrabold tracking-tight">
-          assistentes (MCP)
-        </h2>
+    <Panel title="assistentes (MCP)" conclusion={keysConclusion(tokens.data)}>
+      <div className="-mt-2 space-y-2">
         <p className="text-sm text-ink-muted">
           uma chave deixa um assistente, como o Claude, consultar os seus dados pelo endereço{' '}
           <code className="text-ink">{MCP_URL}</code>.
@@ -207,6 +210,6 @@ export function AssistantsSection() {
           ))}
         </ul>
       )}
-    </section>
+    </Panel>
   );
 }

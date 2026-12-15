@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocation, useNavigate } from 'react-router';
+import { motion, useReducedMotion } from 'motion/react';
+import { DURATION, EASE_OUT, ENTER, FIRST_LOAD } from '@shared/ui/motion/presets';
 import { ApiError, NETWORK_ERROR_CODE } from '@shared/lib/api-client';
 import { describeApiError } from '@shared/lib/describe-api-error';
 import { Alert } from '@shared/ui/alert';
@@ -172,19 +174,27 @@ export function LoginPage() {
   const session = useSession();
   const setupStatus = useSetupStatus();
   const accountDeleted = session.status === 'anonymous' && session.reason === 'account-deleted';
+  const reduce = useReducedMotion();
 
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
+    <motion.div
+      variants={FIRST_LOAD}
+      initial={reduce ? false : 'hidden'}
+      animate="shown"
+      className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]"
+    >
       <section className="relative flex flex-col justify-between overflow-hidden bg-brand p-8 text-on-brand lg:p-14">
-        <Wordmark className="text-3xl" />
-        <div className="relative z-10 max-w-md py-12 lg:py-0">
+        <motion.div variants={ENTER}>
+          <Wordmark className="text-3xl" />
+        </motion.div>
+        <motion.div variants={ENTER} className="relative z-10 max-w-md py-12 lg:py-0">
           <h1 className="text-4xl leading-[1.05] font-extrabold tracking-tight lg:text-6xl">
             seu dinheiro, todo num lugar só.
           </h1>
           <p className="mt-5 text-lg font-medium opacity-80">
             as contas do banco, o cartão e quem te deve. sem planilha, sem digitar tudo de novo.
           </p>
-        </div>
+        </motion.div>
         <div
           aria-hidden
           className="pointer-events-none absolute -right-24 -bottom-24 size-96 rounded-full bg-on-brand/10"
@@ -200,12 +210,21 @@ export function LoginPage() {
         aria-busy={setupStatus.isPending}
       >
         {/* Sem resposta (servidor fora), vale o login: o erro aparece ao tentar entrar. */}
-        {setupStatus.isPending ? null : setupStatus.data === true ? (
-          <SetupForm accountDeleted={accountDeleted} />
-        ) : (
-          <LoginForm accountDeleted={accountDeleted} />
+        {setupStatus.isPending ? null : (
+          <motion.div
+            initial={reduce ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: DURATION.enter, delay: 0.12, ease: EASE_OUT }}
+            className="w-full max-w-sm rounded-card border border-line bg-surface p-6 lg:p-8"
+          >
+            {setupStatus.data === true ? (
+              <SetupForm accountDeleted={accountDeleted} />
+            ) : (
+              <LoginForm accountDeleted={accountDeleted} />
+            )}
+          </motion.div>
         )}
       </section>
-    </div>
+    </motion.div>
   );
 }

@@ -67,7 +67,7 @@ describe('HomePage', () => {
     renderWithProviders(routes, { initialEntry: '/nao-existe' });
 
     expect(
-      await screen.findByRole('heading', { name: 'Página não encontrada' }),
+      await screen.findByRole('heading', { name: 'essa página não existe' }),
     ).toBeInTheDocument();
   });
 
