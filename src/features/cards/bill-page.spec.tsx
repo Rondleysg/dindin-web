@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockGetRequest, mockPutRequest } from '@mocks/server';
 import { renderWithProviders } from '@test/render-with-providers';
@@ -23,7 +23,12 @@ function renderPage(month = '2027-01') {
 }
 
 describe('BillPage', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-30T15:00:00Z') });
     mockSignedIn();
     mockGetRequest('/people', { people: [] });
     mockGetRequest('/categories', { categories: CATEGORIES });
@@ -39,23 +44,24 @@ describe('BillPage', () => {
       await screen.findByRole('heading', { name: 'UNICLASS BLACK •• 9437' }),
     ).toBeInTheDocument();
     const summary = screen.getByRole('region', { name: 'resumo da fatura' });
-    expect(within(summary).getByText('aberta')).toBeInTheDocument();
-    expect(within(summary).getByText('R$ 450,00')).toBeInTheDocument();
+    expect(within(summary).getByText('fatura aberta')).toBeInTheDocument();
+    expect(within(summary).getByRole('heading', { name: 'fecha em 4 dias' })).toBeInTheDocument();
+    await waitFor(() => expect(summary).toHaveTextContent(/R\$\s?450,00/));
     expect(within(summary).getByText(/fecha 03\/01 · vence 10\/01/)).toBeInTheDocument();
+
+    // A parcela 2/3 é de compra antiga; o estorno fica fora das fatias.
+    const parts = screen.getByRole('region', { name: 'do que é feita' });
+    expect(
+      within(parts).getByRole('heading', { name: 'tudo é parcela antiga' }),
+    ).toBeInTheDocument();
+    expect(within(parts).getByText(/de estornos e créditos/)).toHaveTextContent(
+      /−\s?R\$\s30,00 de estornos e créditos/,
+    );
 
     const items = screen.getByRole('list', { name: 'lançamentos da fatura' });
     expect(within(items).getByText('LOJA DE TV')).toBeInTheDocument();
     expect(within(items).getByText('ESTORNO MERCADO')).toBeInTheDocument();
     expect(within(items).getByText(/^\+ R\$\s30,00$/)).toBeInTheDocument();
-
-    expect(screen.getByRole('link', { name: /dezembro de 2026/ })).toHaveAttribute(
-      'href',
-      '/cartoes/acc-card/2026-12',
-    );
-    expect(screen.getByRole('link', { name: /fevereiro de 2027 →/ })).toHaveAttribute(
-      'href',
-      '/cartoes/acc-card/2027-02',
-    );
   });
 
   it('marca a fatura atual na faixa de meses, da mais velha para a mais nova', async () => {
@@ -175,7 +181,7 @@ describe('BillPage', () => {
     expect(within(items).queryByRole('button', { name: /Ratear/ })).not.toBeInTheDocument();
   });
 
-  it('mostra o pagamento parcial, os encargos e a diferença para os lançamentos', async () => {
+  it('mostra o pagamento parcial e põe a diferença do banco como encargos', async () => {
     mockGetRequest(
       `${BILLS_PATH}/2026-12`,
       billDetail({
@@ -194,13 +200,23 @@ describe('BillPage', () => {
     renderPage('2026-12');
 
     const summary = await screen.findByRole('region', { name: 'resumo da fatura' });
-    expect(within(summary).getByText('fechada')).toBeInTheDocument();
-    expect(within(summary).getByText(/falta R\$\s210,00/)).toBeInTheDocument();
+    expect(within(summary).getByText('fatura fechada')).toBeInTheDocument();
+    expect(
+      within(summary).getByRole('heading', { name: /^falta pagar R\$\s210,00$/ }),
+    ).toBeInTheDocument();
     expect(within(summary).getByText(/mínimo R\$\s45,00/)).toBeInTheDocument();
-    expect(within(summary).getByRole('list', { name: 'encargos' })).toHaveTextContent(
-      'IOF: R$ 10,00',
+    expect(within(summary).getByRole('meter', { name: 'pago da fatura' })).toHaveAttribute(
+      'aria-valuenow',
+      '32',
     );
-    expect(within(summary).getByText(/a diferença de R\$\s10,00/)).toBeInTheDocument();
+
+    // A diferença entre o total do banco e os lançamentos vira a fatia de encargos.
+    const parts = screen.getByRole('region', { name: 'do que é feita' });
+    expect(
+      within(parts).getByRole('heading', { name: '94% é parcela antiga' }),
+    ).toBeInTheDocument();
+    expect(within(parts).getByText('encargos')).toBeInTheDocument();
+    expect(within(parts).getByLabelText('encargos')).toHaveTextContent('IOF R$ 10,00');
   });
 
   it('diz quando a fatura está vazia', async () => {

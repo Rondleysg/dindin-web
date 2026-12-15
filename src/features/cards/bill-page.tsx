@@ -1,117 +1,25 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { clsx } from 'clsx';
-import { formatMonth, formatShortDate, formatShortMonth, toCivilDate } from '@shared/lib/format';
+import { formatMonth, formatShortDate, toCivilDate } from '@shared/lib/format';
 import { Badge } from '@shared/ui/badge';
-import { StatusBadge } from '@shared/ui/status-badge';
 import { AnnotationChips } from '@features/classification/annotation-chips';
 import { type ICategory } from '@features/classification/classification-api';
 import { NEUTRAL_CLASSIFICATIONS } from '@features/classification/classification-labels';
 import { useCategories } from '@features/classification/use-classification';
-import { type IBillDetail, type IBillItem, type IPurchase, cardLabel } from './cards-api';
-import { BILL_STATE_LABEL, CHARGE_LABEL, billStatus } from './bill-labels';
+import { type IBillItem, type IPurchase, cardLabel } from './cards-api';
+import { BillHero, BillMonths, CompositionCard } from './bill-overview';
 import { PeopleBadges } from '@features/people/people-badges';
 import { isSplittable } from '@features/people/people-labels';
 import { type IPerson } from '@features/people/people-api';
 import { SplitEditor } from '@features/people/split-editor';
 import { usePeople } from '@features/people/use-people';
 import { PurchaseTimeline } from './purchase-timeline';
-import { useBill, useBills } from './use-cards';
+import { useBill } from './use-cards';
 import { Money } from '@shared/ui/money';
-import { useMoneyFormat } from '@shared/ui/use-money-format';
 import { EmptyState, ErrorState, Loading, SkeletonKpi, SkeletonList } from '@shared/ui/states';
 
 const CURRENT_YEAR = toCivilDate().slice(0, 4);
-
-function MonthStrip({ cardId, month }: { readonly cardId: string; readonly month: string }) {
-  const bills = useBills(cardId);
-  const navRef = useRef<HTMLElement>(null);
-  const ready = bills.isSuccess;
-  // A faixa abre na fatura que está na tela, não na mais velha.
-  useEffect(() => {
-    const nav = navRef.current;
-    const current = nav?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!nav || !current) return;
-    nav.scrollLeft = current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2;
-  }, [ready, month]);
-  if (!ready) return null;
-  // Da mais velha para a mais nova, como um calendário.
-  const ordered = [...bills.data.bills].reverse();
-  return (
-    <nav ref={navRef} aria-label="faturas" className="relative -mx-4 overflow-x-auto px-4">
-      <ul className="flex gap-1.5 pb-1">
-        {ordered.map((bill) => (
-          <li key={bill.month}>
-            <Link
-              to={`/cartoes/${cardId}/${bill.month}`}
-              aria-current={bill.month === month ? 'page' : undefined}
-              className={clsx(
-                'flex flex-col items-center rounded-field px-3 py-1.5 text-xs whitespace-nowrap transition-colors',
-                bill.month === month ? 'bg-brand text-on-brand' : 'text-ink-muted hover:bg-raised',
-              )}
-            >
-              <span className="font-semibold">{formatShortMonth(bill.month, CURRENT_YEAR)}</span>
-              <span className="tabular-nums">
-                <Money cents={bill.totalCents} />
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
-
-function Summary({ detail }: { readonly detail: IBillDetail }) {
-  const { formatCents, maskMoney } = useMoneyFormat();
-  const { bill } = detail;
-  const status = billStatus(bill);
-  const notes: Record<typeof bill.state, string> = {
-    CLOSED:
-      bill.source === 'BANK'
-        ? 'fechada pelo banco: o total é o dele.'
-        : 'já fechou, mas o banco ainda não mandou: o total é a soma dos lançamentos.',
-    OPEN: 'em andamento: a soma do que entrou até agora, mais as parcelas que vão cair nela.',
-    FUTURE: 'o que já está lançado ou projetado para esta fatura.',
-  };
-  const extra = bill.source === 'BANK' ? bill.totalCents - bill.itemsCents : 0;
-  return (
-    <section
-      aria-label="resumo da fatura"
-      className="space-y-3 rounded-card border border-line bg-surface p-5"
-    >
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge>{BILL_STATE_LABEL[bill.state]}</Badge>
-        {bill.state === 'CLOSED' && (
-          <StatusBadge status={status.status}>{maskMoney(status.label)}</StatusBadge>
-        )}
-      </div>
-      <p className="text-4xl font-extrabold tracking-tight tabular-nums">
-        <Money cents={bill.totalCents} />
-      </p>
-      <p className="text-sm text-ink-muted">
-        fecha {formatShortDate(bill.closeDate)} · vence {formatShortDate(bill.dueDate)}
-        {bill.minimumCents !== null && ` · mínimo ${formatCents(bill.minimumCents)}`}
-      </p>
-      <p className="text-sm text-ink-muted">{notes[bill.state]}</p>
-      {bill.charges.length > 0 && (
-        <ul aria-label="encargos" className="text-sm text-ink-muted">
-          {bill.charges.map((charge) => (
-            <li key={charge.type}>
-              {CHARGE_LABEL[charge.type] ?? charge.type}: <Money cents={charge.amountCents} />
-            </li>
-          ))}
-        </ul>
-      )}
-      {extra !== 0 && (
-        <p className="text-sm text-ink-muted">
-          os lançamentos somam {formatCents(bill.itemsCents)}; a diferença de{' '}
-          {formatCents(Math.abs(extra))} são encargos e ajustes do banco.
-        </p>
-      )}
-    </section>
-  );
-}
 
 /** Uma assinatura que ainda vai cobrar nesta fatura. Some quando a cobrança chega. */
 function ExpectedRow({ item }: { readonly item: Extract<IBillItem, { kind: 'EXPECTED' }> }) {
@@ -263,7 +171,7 @@ export function BillPage() {
         <p className="text-ink-muted">fatura de {formatMonth(month)}</p>
       </div>
 
-      <MonthStrip cardId={cardId} month={month} />
+      <BillMonths cardId={cardId} month={month} />
 
       {bill.isPending && (
         <Loading label="carregando a fatura">
@@ -276,20 +184,9 @@ export function BillPage() {
       )}
       {detail && (
         <>
-          <Summary detail={detail} />
-          <div className="flex justify-between text-sm font-semibold">
-            {detail.previousMonth ? (
-              <Link to={`/cartoes/${cardId}/${detail.previousMonth}`} className="hover:underline">
-                ← {formatMonth(detail.previousMonth)}
-              </Link>
-            ) : (
-              <span />
-            )}
-            {detail.nextMonth && (
-              <Link to={`/cartoes/${cardId}/${detail.nextMonth}`} className="hover:underline">
-                {formatMonth(detail.nextMonth)} →
-              </Link>
-            )}
+          <div className="grid gap-4 lg:grid-cols-5">
+            <BillHero bill={detail.bill} className="rounded-[2rem] lg:col-span-2" />
+            <CompositionCard detail={detail} className="lg:col-span-3" />
           </div>
           {detail.items.length === 0 ? (
             <EmptyState title={<>nada nesta fatura.</>} />
