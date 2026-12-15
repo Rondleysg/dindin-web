@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { clsx } from 'clsx';
 import { formatMonth, formatShortDate, formatShortMonth, toCivilDate } from '@shared/lib/format';
 import { Badge } from '@shared/ui/badge';
+import { StatusBadge } from '@shared/ui/status-badge';
 import { AnnotationChips } from '@features/classification/annotation-chips';
 import { type ICategory } from '@features/classification/classification-api';
 import { NEUTRAL_CLASSIFICATIONS } from '@features/classification/classification-labels';
@@ -81,7 +82,9 @@ function Summary({ detail }: { readonly detail: IBillDetail }) {
     >
       <div className="flex flex-wrap items-center gap-2">
         <Badge>{BILL_STATE_LABEL[bill.state]}</Badge>
-        {bill.state === 'CLOSED' && <Badge tone={status.tone}>{maskMoney(status.label)}</Badge>}
+        {bill.state === 'CLOSED' && (
+          <StatusBadge status={status.status}>{maskMoney(status.label)}</StatusBadge>
+        )}
       </div>
       <p className="text-4xl font-extrabold tracking-tight tabular-nums">
         <Money cents={bill.totalCents} />

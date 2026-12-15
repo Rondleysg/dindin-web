@@ -13,6 +13,10 @@ function renderPage() {
 describe('CardsPage', () => {
   beforeEach(() => {
     mockSignedIn();
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-30T15:00:00Z') });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('mostra o limite usado e as faturas aberta e fechada de cada cartão', async () => {
@@ -24,17 +28,92 @@ describe('CardsPage', () => {
       'li',
     )!;
     const meter = within(tile).getByRole('meter', { name: /limite usado/ });
-    expect(meter).toHaveAttribute('aria-valuenow', '45000');
-    expect(meter).toHaveAttribute('aria-valuemax', '100000');
+    expect(meter).toHaveAttribute('aria-valuenow', '45');
+    expect(meter).toHaveAttribute('data-tone', 'neutral');
     expect(meter.nextElementSibling).toHaveTextContent(
       /usado R\$\s450,00\s*disponível R\$\s550,00 de R\$\s1\.000,00/,
     );
 
     const open = within(tile).getByRole('link', { name: /aberta · janeiro de 2027/ });
     expect(open).toHaveAttribute('href', '/cartoes/acc-card/2027-01');
-    expect(open).toHaveTextContent('fecha 03/01');
+    expect(within(open).getByText('fecha em 4 dias')).toBeInTheDocument();
     const closed = within(tile).getByRole('link', { name: /fechada · dezembro de 2026/ });
-    expect(closed).toHaveTextContent('paga');
+    expect(within(closed).getByText('paga').closest('[data-status]')).toHaveAttribute(
+      'data-status',
+      'good',
+    );
+  });
+
+  it('o destaque soma o que falta pagar e diz quando vence a próxima', async () => {
+    mockGetRequest('/cards', {
+      cards: [
+        card({
+          lastClosedBill: billSummary({ payment: 'UNPAID', paidCents: 0, dueDate: '2027-01-02' }),
+        }),
+        card({
+          id: 'card-2',
+          name: 'OUTRO',
+          numberLast4: '1111',
+          limitCents: 100000,
+          usedCents: 95000,
+          availableCents: 5000,
+          openBill: null,
+          lastClosedBill: billSummary({
+            payment: 'OVERDUE',
+            paidCents: 5000,
+            dueDate: '2026-12-26',
+          }),
+        }),
+      ],
+    });
+
+    renderPage();
+
+    // 300 sem pagar + 450 da aberta + 250 que falta da atrasada.
+    const hero = await screen.findByRole('region', { name: 'a pagar' });
+    expect(
+      within(hero).getByRole('heading', { name: /^1 fatura atrasada: R\$\s250,00$/ }),
+    ).toBeInTheDocument();
+    expect(hero).toHaveTextContent(/R\$\s550,00 em faturas fechadas · R\$\s450,00 nas abertas/);
+    expect(within(hero).getByRole('img', { name: 'a pagar, por cartão' })).toBeInTheDocument();
+
+    const first = screen.getByRole('region', { name: 'vence primeiro' });
+    expect(first).toHaveTextContent('UNICLASS BLACK · vence em 3 dias');
+    const overdue = screen.getByRole('region', { name: 'atrasado' });
+    expect(within(overdue).getByText('em 1 cartão')).toBeInTheDocument();
+    // Somando os dois: 1.400 de 2.000, e o cartão quase no limite fica em vermelho.
+    expect(
+      within(screen.getByRole('region', { name: 'limite usado' })).getByRole('meter'),
+    ).toHaveAttribute('aria-valuenow', '70');
+    expect(screen.getByRole('meter', { name: 'limite usado de OUTRO •• 1111' })).toHaveAttribute(
+      'data-tone',
+      'attention',
+    );
+    expect(screen.getByText('atrasada há 4 dias').closest('[data-status]')).toHaveAttribute(
+      'data-status',
+      'bad',
+    );
+    // O cartão atrasado vem primeiro.
+    const tiles = within(screen.getByRole('list', { name: 'cartões' })).getAllByRole('heading');
+    expect(tiles.map((tile) => tile.textContent)).toEqual([
+      'OUTRO •• 1111',
+      'UNICLASS BLACK •• 9437',
+    ]);
+  });
+
+  it('sem nada a pagar nem atrasado, diz isso em vez de mostrar zero', async () => {
+    mockGetRequest('/cards', { cards: [card({ openBill: null })] });
+
+    renderPage();
+
+    const hero = await screen.findByRole('region', { name: 'a pagar' });
+    expect(within(hero).getByRole('heading', { name: 'nada a pagar agora' })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'atrasado' })).getByText('nada atrasado'),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'vence primeiro' })).getByText('nada a vencer'),
+    ).toBeInTheDocument();
   });
 
   it('mostra quanto falta numa fatura paga em parte', async () => {
@@ -49,7 +128,7 @@ describe('CardsPage', () => {
 
     renderPage();
 
-    expect(await screen.findByText(/pago R\$\s100,00 de R\$\s300,00/)).toBeInTheDocument();
+    expect(await screen.findByText(/^falta R\$\s200,00$/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /aberta/ })).not.toBeInTheDocument();
   });
 
@@ -62,6 +141,9 @@ describe('CardsPage', () => {
 
     await screen.findByRole('heading', { name: 'UNICLASS BLACK •• 9437' });
     expect(screen.queryByRole('meter')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'limite usado' })).getByText('o banco não informa'),
+    ).toBeInTheDocument();
   });
 
   it('manda conectar um banco quando não há cartão', async () => {
