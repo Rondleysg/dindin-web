@@ -41,6 +41,8 @@ export interface IRepayment {
   /** Positivo = a pessoa me pagou. */
   readonly amountCents: number;
   readonly description: string;
+  /** Num Pix dividido, o valor inteiro recebido; `amountCents` é só a parte da pessoa. */
+  readonly receivedCents?: number | null;
 }
 
 export interface IPersonDetail {

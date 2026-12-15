@@ -9,8 +9,17 @@ export type IClassification =
   | 'REFUND'
   | 'LOAN_DISBURSEMENT'
   | 'LOAN_REPAYMENT'
+  | 'COLLECTION'
   | 'UNCLASSIFIED'
   | 'IGNORED';
+
+/**
+ * Uma parte de um Pix dividido (`COLLECTION`): quanto foi para um empréstimo
+ * ou para a dívida de uma pessoa.
+ */
+export type IAllocation =
+  | { readonly kind: 'LOAN'; readonly loanId: string; readonly amountCents: number }
+  | { readonly kind: 'PERSON'; readonly personId: string; readonly amountCents: number };
 
 export type IAnnotationSource = 'DEFAULT' | 'DETECTION' | 'RULE' | 'RECURRENCE' | 'MANUAL';
 
@@ -70,6 +79,8 @@ export interface IAnnotationInput {
 export interface IAnnotateInput extends IAnnotationInput {
   /** O empréstimo da parcela ou do dinheiro emprestado; {@link AUTO} = automático. */
   readonly loanId?: string;
+  /** As partes de um Pix dividido; `null` desfaz a divisão. */
+  readonly allocations?: readonly IAllocation[] | null;
   readonly rule?: { readonly field: IRuleField; readonly contains: string };
 }
 

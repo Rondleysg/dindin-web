@@ -1,3 +1,4 @@
+import { PartOf } from '@features/classification/part-of';
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { FIRST_LOAD } from '@shared/ui/motion/presets';
@@ -303,6 +304,9 @@ export function PersonPage() {
                       <span className="block truncate font-semibold">{repayment.description}</span>
                       <span className="text-sm text-ink-muted">
                         {formatShortDate(repayment.date)}
+                        {repayment.receivedCents != null && (
+                          <PartOf cents={repayment.receivedCents} />
+                        )}
                       </span>
                     </span>
                     <span className="shrink-0 font-bold whitespace-nowrap tabular-nums">

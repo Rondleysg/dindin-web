@@ -118,6 +118,7 @@ export function MovementRow({
             </button>
             <PeopleBadges
               annotation={movement.annotation}
+              allocations={movement.allocations}
               split={movement.split}
               people={people.data ?? []}
             />

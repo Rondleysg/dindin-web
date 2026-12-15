@@ -20,6 +20,8 @@ import { choosableFor, CLASSIFICATION_LABEL } from './classification-labels';
 import { suggestRulePattern } from './rule-pattern';
 import { useAnnotateMovement } from './use-classification';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
+import { AllocationsEditor } from './allocations-editor';
+import { rowsOf, toAllocations } from './allocation-rows';
 
 const NONE = 'NONE';
 
@@ -65,7 +67,7 @@ export function AnnotationEditor({
   readonly categories: readonly ICategory[];
   readonly onClose: () => void;
 }) {
-  const { maskMoney } = useMoneyFormat();
+  const { maskMoney, formatCents } = useMoneyFormat();
   const ids = useId();
   const initial = initialValues(movement);
   const [classification, setClassification] = useState(initial.classification);
@@ -87,6 +89,7 @@ export function AnnotationEditor({
       ? (movement.annotation.loanId ?? AUTO)
       : AUTO,
   );
+  const [rows, setRows] = useState(() => rowsOf(movement.allocations));
   const [error, setError] = useState<string | null>(null);
   const annotate = useAnnotateMovement();
   const remove = useDeleteMovement();
@@ -112,15 +115,41 @@ export function AnnotationEditor({
   // O empréstimo só aparece numa parcela ou no dinheiro emprestado.
   const isLoan = effective === 'LOAN_REPAYMENT' || effective === 'LOAN_DISBURSEMENT';
   const loanChosen = isLoan && loan !== AUTO;
-  const loans = useLoans(undefined, { enabled: isLoan });
+  // Um Pix dividido escolhe empréstimos e pessoas em cada parte.
+  const isCollection = effective === 'COLLECTION';
+  const loans = useLoans(undefined, { enabled: isLoan || isCollection });
   const autoLoan = loans.data?.find((l) => l.id === annotation.loanId);
+  // Quitado ou dado como perdido não recebe mais; o já ligado continua na lista.
   const loanOptions = (loans.data ?? []).filter(
-    (l) => l.status === 'ACTIVE' || l.id === loan || l.id === annotation.loanId,
+    (l) =>
+      (l.status === 'ACTIVE' && l.progress.situation !== 'PAID_OFF') ||
+      l.id === loan ||
+      l.id === annotation.loanId,
   );
 
   const onSubmit = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
     setError(null);
+    if (isCollection) {
+      const result = toAllocations(rows, movement.amountCents, formatCents);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      try {
+        await annotate.mutateAsync({
+          id: movement.id,
+          input: {
+            allocations: result.allocations,
+            categoryId: category === NONE ? null : category,
+          },
+        });
+        onClose();
+      } catch (caught) {
+        setError(describeApiError(caught, 'Não foi possível salvar. Tente de novo.'));
+      }
+      return;
+    }
     const input: IAnnotateInput = {
       ...(personChosen
         ? { classification: 'PERSON_REPAYMENT', personId: person }
@@ -212,6 +241,16 @@ export function AnnotationEditor({
         />
       )}
 
+      {isCollection && (
+        <AllocationsEditor
+          totalCents={movement.amountCents}
+          rows={rows}
+          onChange={setRows}
+          loans={loans.data ?? []}
+          people={people.data ?? []}
+        />
+      )}
+
       {isLoan && (
         <SelectField
           label="Qual empréstimo"
@@ -230,39 +269,42 @@ export function AnnotationEditor({
         />
       )}
 
-      <div className="space-y-3">
-        <label className="flex items-center gap-2 text-sm font-medium">
-          <input
-            type="checkbox"
-            className="size-4 accent-ink"
-            checked={ruleOn}
-            onChange={(event) => setRuleOn(event.target.checked)}
-          />
-          {movement.amountCents < 0 ? 'sempre que uma saída' : 'sempre que uma entrada'} tiver o
-          mesmo trecho, fazer igual
-        </label>
-        {ruleOn && (
-          <div className="grid gap-4 sm:grid-cols-[12rem_1fr]">
-            <SelectField
-              id={`${ids}-campo`}
-              label="Onde procurar"
-              value={ruleField}
-              onChange={(event) => setRuleField(event.target.value as IRuleField)}
-              options={[
-                { value: 'DESCRIPTION', label: 'descrição' },
-                ...(movement.counterpartyName
-                  ? [{ value: 'COUNTERPARTY', label: 'quem pagou ou recebeu' }]
-                  : []),
-              ]}
+      {/* Cada Pix se divide de um jeito: não vira regra. */}
+      {!isCollection && (
+        <div className="space-y-3">
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              className="size-4 accent-ink"
+              checked={ruleOn}
+              onChange={(event) => setRuleOn(event.target.checked)}
             />
-            <TextField
-              label="Contém"
-              value={ruleText}
-              onChange={(event) => setRuleText(event.target.value)}
-            />
-          </div>
-        )}
-      </div>
+            {movement.amountCents < 0 ? 'sempre que uma saída' : 'sempre que uma entrada'} tiver o
+            mesmo trecho, fazer igual
+          </label>
+          {ruleOn && (
+            <div className="grid gap-4 sm:grid-cols-[12rem_1fr]">
+              <SelectField
+                id={`${ids}-campo`}
+                label="Onde procurar"
+                value={ruleField}
+                onChange={(event) => setRuleField(event.target.value as IRuleField)}
+                options={[
+                  { value: 'DESCRIPTION', label: 'descrição' },
+                  ...(movement.counterpartyName
+                    ? [{ value: 'COUNTERPARTY', label: 'quem pagou ou recebeu' }]
+                    : []),
+                ]}
+              />
+              <TextField
+                label="Contém"
+                value={ruleText}
+                onChange={(event) => setRuleText(event.target.value)}
+              />
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" variant="dark" className="h-10" loading={annotate.isPending}>
