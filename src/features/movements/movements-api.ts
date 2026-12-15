@@ -38,6 +38,8 @@ export interface IMovement {
   readonly annotation: IAnnotation;
   /** O rateio que vale: o do movimento, ou o da compra de que ele é parcela. */
   readonly split: ISplit | null;
+  /** O nome que eu dei: o dele, ou o da compra de que ele é parcela. Sem ele, vale o do banco. */
+  readonly label?: string | null;
   /** A compra de que ele é parcela: o rateio soma o total estimado dela. */
   readonly purchase: {
     readonly key: string;
@@ -121,6 +123,11 @@ export interface INewManualMovement {
 export async function createManualMovement(input: INewManualMovement): Promise<IMovement> {
   const { movement } = await api.post<{ movement: IMovement }>('/movements', input);
   return movement;
+}
+
+/** Dá (ou, com `null`, tira) o apelido; numa parcela, vale para a compra inteira. */
+export async function setLabel(movementId: string, label: string | null): Promise<void> {
+  await api.put(`/movements/${encodeURIComponent(movementId)}/label`, { label });
 }
 
 export function deleteMovement(id: string): Promise<void> {

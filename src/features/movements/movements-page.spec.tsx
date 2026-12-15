@@ -5,6 +5,7 @@ import {
   mockGetRequest,
   mockPatchRequest,
   mockPostRequest,
+  mockPutRequest,
 } from '@mocks/server';
 import { renderWithProviders } from '@test/render-with-providers';
 import { mockSignedIn } from '@test/auth-fixtures';
@@ -66,6 +67,44 @@ describe('MovementsPage', () => {
   });
 
   describe('extrato', () => {
+    it('mostra o apelido no lugar do nome do banco e grava um novo', async () => {
+      mockGetRequest(
+        '/movements',
+        movementPage([
+          movement({
+            id: 'mov-ml',
+            description: 'MP*MERCADOLIV OSASCO BR',
+            label: 'caixa de som',
+            installment: { number: 2, total: 9 },
+            purchase: { key: 'k-ml', totalInstallments: 9, estimatedTotalCents: -90_000 },
+          }),
+          movement({ id: 'mov-pizza', description: 'PIZZARIA' }),
+        ]),
+      );
+      mockPutRequest('/movements/mov-pizza/label', {
+        label: { scope: 'MOVEMENT', label: 'jantar' },
+      });
+      const put = vi.spyOn(api, 'put');
+      const user = userEvent.setup();
+
+      renderPage();
+      await screen.findByText('caixa de som');
+      const labeled = rowOf('caixa de som');
+      expect(labeled).toHaveTextContent(/MP\*MERCADOLIV OSASCO BR/);
+      expect(within(labeled).getByRole('button', { name: /^Apelido de/ })).toHaveTextContent(
+        'mudar apelido',
+      );
+
+      const pizza = rowOf('PIZZARIA');
+      await user.click(within(pizza).getByRole('button', { name: 'Apelido de PIZZARIA' }));
+      const form = within(pizza).getByRole('form', { name: 'Apelido' });
+      await user.type(within(form).getByLabelText('Apelido'), '  jantar ');
+      await user.click(within(form).getByRole('button', { name: 'salvar' }));
+
+      expect(put).toHaveBeenCalledWith('/movements/mov-pizza/label', { label: 'jantar' });
+      await waitFor(() => expect(within(pizza).queryByRole('form')).not.toBeInTheDocument());
+    });
+
     it('agrupa por dia e mostra valor, conta, método e parcela', async () => {
       mockGetRequest(
         '/movements',

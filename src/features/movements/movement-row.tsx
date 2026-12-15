@@ -10,6 +10,7 @@ import { PeopleBadges } from '@features/people/people-badges';
 import { isSplittable } from '@features/people/people-labels';
 import { SplitEditor } from '@features/people/split-editor';
 import { usePeople } from '@features/people/use-people';
+import { LabelEditor } from './label-editor';
 import { type IMovement, type IMovementMethod } from './movements-api';
 import { Money } from '@shared/ui/money';
 import { ArrowInIcon, ArrowOutIcon, SwapIcon } from '@shared/ui/icons';
@@ -72,11 +73,14 @@ export function MovementRow({
   onToggleEditing,
 }: IMovementRowProps) {
   const [splitting, setSplitting] = useState(false);
+  const [naming, setNaming] = useState(false);
   const people = usePeople();
+  const label = movement.label ?? null;
   // Parcelas que o banco já lançou para os próximos meses: ainda não aconteceram.
   const isFuture = movement.date > today;
   const isNeutral = NEUTRAL_CLASSIFICATIONS.has(movement.annotation.classification);
   const details = [
+    label && movement.description,
     account && accountLabel(account),
     METHOD_LABEL[movement.method],
     movement.installment && `parcela ${movement.installment.number}/${movement.installment.total}`,
@@ -95,7 +99,7 @@ export function MovementRow({
         />
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 font-semibold">
-            <span className="truncate">{movement.description}</span>
+            <span className="truncate">{label ?? movement.description}</span>
             {isFuture && <StatusBadge status="projected">futuro</StatusBadge>}
             {!isFuture && movement.status === 'PENDING' && (
               <StatusBadge status="attention">pendente</StatusBadge>
@@ -133,6 +137,15 @@ export function MovementRow({
                 ratear
               </button>
             )}
+            <button
+              type="button"
+              aria-expanded={naming}
+              aria-label={`Apelido de ${movement.description}`}
+              onClick={() => setNaming(!naming)}
+              className="rounded-full px-2 py-0.5 text-xs font-semibold text-ink-muted underline decoration-dotted underline-offset-4 hover:text-ink"
+            >
+              {label ? 'mudar apelido' : 'dar apelido'}
+            </button>
           </div>
         </div>
         <p
@@ -150,11 +163,20 @@ export function MovementRow({
       {editing && (
         <AnnotationEditor movement={movement} categories={categories} onClose={onToggleEditing} />
       )}
+      {naming && (
+        <LabelEditor
+          movementId={movement.id}
+          bankName={movement.description}
+          current={label}
+          installments={movement.purchase?.totalInstallments ?? null}
+          onClose={() => setNaming(false)}
+        />
+      )}
       {splitting && (
         <SplitEditor
           target={{
             movementId: movement.id,
-            description: movement.description,
+            description: label ?? movement.description,
             totalCents: Math.abs(movement.purchase?.estimatedTotalCents ?? movement.amountCents),
             installments: movement.purchase?.totalInstallments ?? null,
             current: movement.split,

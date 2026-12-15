@@ -17,6 +17,7 @@ import { PurchaseTimeline } from './purchase-timeline';
 import { useBill } from './use-cards';
 import { cardColorOf } from './card-color';
 import { Money } from '@shared/ui/money';
+import { LabelEditor } from '@features/movements/label-editor';
 import { StatusBadge } from '@shared/ui/status-badge';
 import { EmptyState, ErrorState, Loading, SkeletonKpi, SkeletonList } from '@shared/ui/states';
 
@@ -57,8 +58,11 @@ function ItemRow({
 }) {
   const [open, setOpen] = useState(false);
   const [splitting, setSplitting] = useState(false);
+  const [naming, setNaming] = useState(false);
   const projected = item.kind === 'PROJECTED';
-  const description = projected ? item.description : item.movement.description;
+  const bankName = projected ? item.description : item.movement.description;
+  const label = (projected ? item.label : item.movement.label) ?? null;
+  const description = label ?? bankName;
   const amountCents = projected ? item.amountCents : item.movement.amountCents;
   const installment = projected ? item.installment : item.movement.installment;
   const neutral =
@@ -77,6 +81,7 @@ function ItemRow({
             )}
           </p>
           <p className="text-sm text-ink-muted">
+            {label && `${bankName} · `}
             {!projected && formatShortDate(item.movement.date)}
             {!projected && installment && ' · '}
             {installment &&
@@ -115,6 +120,15 @@ function ItemRow({
                   ratear
                 </button>
               )}
+              <button
+                type="button"
+                aria-expanded={naming}
+                aria-label={`Apelido de ${item.movement.description}`}
+                onClick={() => setNaming(!naming)}
+                className="rounded-full px-2 py-0.5 text-xs font-semibold text-ink-muted underline decoration-dotted underline-offset-4 hover:text-ink"
+              >
+                {label ? 'mudar apelido' : 'dar apelido'}
+              </button>
             </div>
           )}
           {projected && purchase?.split && <PeopleBadges split={purchase.split} people={people} />}
@@ -133,11 +147,22 @@ function ItemRow({
           <PurchaseTimeline purchase={purchase} currentMonth={month} currentYear={CURRENT_YEAR} />
         </div>
       )}
+      {naming && !projected && (
+        <div className="-mx-5 mt-3">
+          <LabelEditor
+            movementId={item.movement.id}
+            bankName={item.movement.description}
+            current={label}
+            installments={item.movement.purchase?.totalInstallments ?? null}
+            onClose={() => setNaming(false)}
+          />
+        </div>
+      )}
       {splitting && !projected && (
         <SplitEditor
           target={{
             movementId: item.movement.id,
-            description: item.movement.description,
+            description,
             totalCents: Math.abs(
               item.movement.purchase?.estimatedTotalCents ?? item.movement.amountCents,
             ),
