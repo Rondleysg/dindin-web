@@ -1,8 +1,9 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { mockGetRequest } from '@mocks/server';
 import { renderWithProviders } from '@test/render-with-providers';
 import { mockSignedIn } from '@test/auth-fixtures';
-import { closedInvestment, investmentOverview } from '@test/investment-fixtures';
+import { activeInvestment, closedInvestment, investmentOverview } from '@test/investment-fixtures';
 import { routes } from '@app/routes';
 
 function renderPage() {
@@ -19,19 +20,39 @@ describe('InvestmentsPage', () => {
     renderPage();
 
     expect(await screen.findByRole('heading', { name: 'investimentos' })).toBeInTheDocument();
-    expect(await screen.findByText('R$ 15.500,00')).toBeInTheDocument();
-    expect(screen.getByText('2 investimentos ativos')).toBeInTheDocument();
-    expect(screen.getByText(/^\+ R\$\s500,00$/)).toBeInTheDocument();
+    // O destaque: o total numa frase, a linha do saldo e quanto andou.
+    const hero = await screen.findByRole('region', { name: 'investido agora' });
     expect(
-      screen.getByText('sobre R$ 10.000,00 aplicados, em parte dos investimentos'),
+      within(hero).getByRole('heading', { name: /^R\$\s15\.500,00 em 2 investimentos$/ }),
     ).toBeInTheDocument();
-    expect(screen.getByText('rendeu desde 01/12')).toBeInTheDocument();
-    expect(screen.getByText(/^\+ R\$\s42,00$/)).toBeInTheDocument();
+    expect(within(hero).getByRole('img', { name: 'o saldo de 01/12 a 08/12' })).toBeInTheDocument();
+    expect(within(hero).getByText(/a mais que em 01\/12/)).toHaveTextContent(
+      /^R\$\s500,00 a mais que em 01\/12$/,
+    );
 
-    const byType = screen.getByRole('region', { name: 'por tipo' });
-    expect(within(byType).getByText('Tesouro')).toBeInTheDocument();
-    const byBank = screen.getByRole('region', { name: 'por banco' });
-    expect(within(byBank).getByText('Banco Roxo')).toBeInTheDocument();
+    const profit = screen.getByRole('region', { name: 'rendimento' });
+    await waitFor(() => expect(profit).toHaveTextContent(/\+\s?R\$\s500,00/));
+    expect(profit).toHaveTextContent('sobre R$ 10.000,00 aplicados, em parte dos investimentos');
+    const yieldCard = screen.getByRole('region', { name: 'rendeu desde 01/12' });
+    await waitFor(() => expect(yieldCard).toHaveTextContent(/\+\s?R\$\s42,00/));
+    expect(within(yieldCard).getByText('em 2 investimentos')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'este mês' })).toHaveTextContent(
+      'R$ 458,00 aplicados, R$ 0,00 resgatados',
+    );
+
+    // Onde está: por tipo, e por banco na outra aba.
+    const where = screen.getByRole('region', { name: 'onde está' });
+    expect(within(where).getByRole('heading', { name: '68% está em CDB' })).toBeInTheDocument();
+    expect(within(where).getByRole('list', { name: 'por tipo' })).toHaveTextContent('Tesouro');
+    await userEvent.setup().click(within(where).getByRole('tab', { name: 'por banco' }));
+    expect(within(where).getByRole('tab', { name: 'por banco' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(within(where).getByRole('list', { name: 'por banco' })).toHaveTextContent('Banco Roxo');
+    expect(
+      within(where).getByRole('heading', { name: 'Banco Azul guarda 68%' }),
+    ).toBeInTheDocument();
 
     const active = screen.getByRole('list', { name: 'investimentos ativos' });
     expect(
@@ -42,9 +63,6 @@ describe('InvestmentsPage', () => {
     ).toBeInTheDocument();
     expect(within(active).getByText('rendimento não informado')).toBeInTheDocument();
 
-    expect(
-      screen.getByRole('img', { name: /saldo investido de 01\/12 a 08\/12/ }),
-    ).toBeInTheDocument();
     const moves = screen.getByRole('list', { name: 'aplicações e resgates do mês' });
     expect(within(moves).getByText(/aplicação em Tesouro Selic 2029/)).toBeInTheDocument();
   });
@@ -104,9 +122,32 @@ describe('InvestmentsPage', () => {
     renderPage();
 
     expect(await screen.findByText(/nenhum investimento ativo agora/)).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'por tipo' })).not.toBeInTheDocument();
-    expect(screen.getByText(/a evolução aparece a partir do segundo dia/)).toBeInTheDocument();
-    expect(screen.getByText('nenhuma aplicação ou resgate este mês.')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'onde está' })).not.toBeInTheDocument();
+    const hero = screen.getByRole('region', { name: 'investido agora' });
+    expect(within(hero).getByRole('heading', { name: 'nada aplicado agora' })).toBeInTheDocument();
+    expect(
+      within(hero).getByText(/a linha do saldo aparece a partir do segundo dia/),
+    ).toBeInTheDocument();
+    // Sem dado, uma etiqueta que diz por quê, nunca "—".
+    expect(
+      within(screen.getByRole('region', { name: 'rendimento' })).getByText(
+        'sem investimento ativo',
+      ),
+    ).toBeInTheDocument();
+    const yieldCard = screen.getByRole('region', { name: 'rendeu no período' });
+    expect(within(yieldCard).getByText('ainda não dá para calcular')).toBeInTheDocument();
+    expect(within(yieldCard).getByText('precisa de dois dias de fotos')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'aplicações e resgates do mês' })).getByRole(
+        'heading',
+        { name: 'nenhuma aplicação ou resgate' },
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'este mês' })).getByText('sem movimento'),
+    ).toBeInTheDocument();
+
+    expect(screen.queryByText('—')).not.toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'investimentos resgatados' })).toBeInTheDocument();
   });
 
@@ -115,6 +156,7 @@ describe('InvestmentsPage', () => {
       '/investments',
       investmentOverview({
         totalCents: 200_009,
+        yieldSince: null,
         byType: [{ key: 'RESERVE', cents: 200_009 }],
         byInstitution: [{ name: 'Banco Verde', cents: 200_009 }],
         active: [],
@@ -148,12 +190,43 @@ describe('InvestmentsPage', () => {
     expect(within(reserves).getByText('120% do CDI · Banco Verde')).toBeInTheDocument();
     expect(within(reserves).getByText('R$ 2.000,04')).toBeInTheDocument();
     expect(within(reserves).getByText('caixinha sem nome')).toBeInTheDocument();
-    expect(screen.getByText('2 caixinhas')).toBeInTheDocument();
     expect(
-      within(screen.getByRole('region', { name: 'por tipo' })).getByText('caixinha'),
+      within(screen.getByRole('region', { name: 'investido agora' })).getByRole('heading', {
+        name: 'tudo em 2 caixinhas',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'onde está' })).getByRole('heading', {
+        name: 'tudo em caixinha',
+      }),
+    ).toBeInTheDocument();
+    // Só caixinhas: o "rendeu" não tem como ser calculado, e a tela diz por quê.
+    expect(
+      within(screen.getByRole('region', { name: 'rendeu no período' })).getByText(
+        /as caixinhas não informam o que entra e sai/,
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'investimentos ativos' })).not.toBeInTheDocument();
     expect(screen.queryByText(/nenhum investimento ativo agora/)).not.toBeInTheDocument();
+  });
+
+  it('avisa o investimento que vence nos próximos 30 dias', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-09T15:00:00Z') });
+    mockGetRequest(
+      '/investments',
+      investmentOverview({ active: [activeInvestment({ dueDate: '2026-12-12' })] }),
+    );
+
+    renderPage();
+
+    const active = await screen.findByRole('list', { name: 'investimentos ativos' });
+    expect(within(active).getByText('vence em 3 dias').closest('[data-status]')).toHaveAttribute(
+      'data-status',
+      'attention',
+    );
+    expect(within(active).getByText(/^\+\s?R\$\s500,00$/)).toBeInTheDocument();
+    expect(within(active).getByText('5%')).toBeInTheDocument();
+    vi.useRealTimers();
   });
 
   it('está no menu', async () => {
