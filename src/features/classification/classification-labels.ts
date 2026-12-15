@@ -3,12 +3,13 @@ import { type IClassification } from './classification-api';
 export const CLASSIFICATION_LABEL: Record<IClassification, string> = {
   EXPENSE: 'gasto',
   INCOME: 'receita',
-  PERSON_REPAYMENT: 'devolução de alguém',
+  PERSON_REPAYMENT: 'pagamento de pessoa',
   CARD_BILL_PAYMENT: 'pagamento de fatura',
   OWN_TRANSFER: 'transferência minha',
   REFUND: 'estorno',
   LOAN_DISBURSEMENT: 'empréstimo que fiz',
   LOAN_REPAYMENT: 'parcela de empréstimo',
+  COLLECTION: 'dividido entre pessoas',
   UNCLASSIFIED: 'a classificar',
   IGNORED: 'ignorado',
 };
@@ -23,6 +24,7 @@ export const CHOOSABLE_CLASSIFICATIONS: readonly IClassification[] = [
   'REFUND',
   'LOAN_DISBURSEMENT',
   'LOAN_REPAYMENT',
+  'COLLECTION',
   'IGNORED',
 ];
 
@@ -41,6 +43,8 @@ export const LOAN_CLASSIFICATIONS: readonly IClassification[] = [
 
 /** As classificações que cabem num lançamento, pelo sentido do valor. */
 export function choosableFor(amountCents: number): readonly IClassification[] {
-  const wrongWay: IClassification = amountCents < 0 ? 'LOAN_REPAYMENT' : 'LOAN_DISBURSEMENT';
-  return CHOOSABLE_CLASSIFICATIONS.filter((value) => value !== wrongWay);
+  // Só uma entrada se divide entre pessoas e empréstimos.
+  const wrongWay: readonly IClassification[] =
+    amountCents < 0 ? ['LOAN_REPAYMENT', 'COLLECTION'] : ['LOAN_DISBURSEMENT'];
+  return CHOOSABLE_CLASSIFICATIONS.filter((value) => !wrongWay.includes(value));
 }

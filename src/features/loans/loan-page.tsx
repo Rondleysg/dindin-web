@@ -1,3 +1,4 @@
+import { PartOf } from '@features/classification/part-of';
 import { type ReactNode, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { clsx } from 'clsx';
@@ -74,7 +75,10 @@ function MovementList({
                 <span className="truncate font-semibold">{item.description}</span>
                 {item.toReview && <Badge>a revisar</Badge>}
               </span>
-              <span className="text-sm text-ink-muted">{receivedLabel(item.date)}</span>
+              <span className="text-sm text-ink-muted">
+                {receivedLabel(item.date)}
+                {item.receivedCents != null && <PartOf cents={item.receivedCents} />}
+              </span>
             </span>
             <Money
               cents={Math.abs(item.amountCents)}

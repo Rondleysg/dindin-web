@@ -11,6 +11,7 @@ import { mockSignedIn } from '@test/auth-fixtures';
 import {
   ACCOUNTS,
   ANA,
+  BIA,
   annotation,
   CARD,
   CATEGORIES,
@@ -665,6 +666,146 @@ describe('MovementsPage', () => {
           `/movements/${target.id}/annotation`,
           expect.objectContaining({ classification: 'LOAN_DISBURSEMENT', loanId: 'loan-ana' }),
         );
+      });
+
+      it('esconde o empréstimo quitado da lista', async () => {
+        const paidOff = loan({
+          id: 'loan-quitado',
+          personName: 'Caio',
+          progress: { ...loan().progress, situation: 'PAID_OFF' },
+        });
+        const target = movement({
+          description: 'PIX ANA',
+          amountCents: 13000,
+          annotation: annotation({ classification: 'LOAN_REPAYMENT', needsReview: true }),
+        });
+        mockGetRequest('/movements', movementPage([target]));
+        mockGetRequest('/loans', { loans: [loan(), paidOff] });
+        const user = userEvent.setup();
+
+        renderPage();
+        await user.click(await screen.findByRole('button', { name: 'Classificar PIX ANA' }));
+        const editor = screen.getByRole('form', { name: 'Classificar PIX ANA' });
+        const choice = await within(editor).findByLabelText('Qual empréstimo');
+        await waitFor(() =>
+          expect(
+            within(choice)
+              .getAllByRole('option')
+              .map((o) => o.getAttribute('value')),
+          ).toContain('loan-ana'),
+        );
+        expect(
+          within(choice)
+            .getAllByRole('option')
+            .map((o) => o.getAttribute('value')),
+        ).not.toContain('loan-quitado');
+      });
+
+      it('divide um Pix entre empréstimos e uma pessoa, e a sobra fica de receita', async () => {
+        const BIA_LOAN = loan({ id: 'loan-bia', personName: 'Bia', personId: 'p-bia' });
+        const target = movement({
+          description: 'PIX JOAO',
+          amountCents: 30000,
+          annotation: annotation({ classification: 'UNCLASSIFIED', needsReview: true }),
+        });
+        mockGetRequest('/movements', movementPage([target]));
+        mockGetRequest('/loans', { loans: [loan(), BIA_LOAN] });
+        mockGetRequest('/people', { people: [ANA, BIA] });
+        mockPatchRequest(`/movements/${target.id}/annotation`, { movement: target, rule: null });
+        const patch = vi.spyOn(api, 'patch');
+        const user = userEvent.setup();
+
+        renderPage();
+        await user.click(await screen.findByRole('button', { name: 'Classificar PIX JOAO' }));
+        const editor = screen.getByRole('form', { name: 'Classificar PIX JOAO' });
+        await user.selectOptions(
+          within(editor).getByLabelText('Classificação'),
+          'dividido entre pessoas',
+        );
+        expect(within(editor).queryByText(/fazer igual/)).not.toBeInTheDocument();
+
+        // O empréstimo sugere a parcela em aberto.
+        const first = await within(editor).findByLabelText('Parte 1');
+        await waitFor(() => expect(within(first).getAllByRole('option').length).toBeGreaterThan(2));
+        await user.selectOptions(first, 'loan:loan-ana');
+        expect(within(editor).getByLabelText('Valor da parte 1')).toHaveValue('130,00');
+
+        await user.click(within(editor).getByRole('button', { name: 'outra parte' }));
+        await user.selectOptions(within(editor).getByLabelText('Parte 2'), 'loan:loan-bia');
+        await user.clear(within(editor).getByLabelText('Valor da parte 2'));
+        await user.type(within(editor).getByLabelText('Valor da parte 2'), '100');
+
+        await user.click(within(editor).getByRole('button', { name: 'outra parte' }));
+        await user.selectOptions(within(editor).getByLabelText('Parte 3'), 'person:p-bia');
+        await user.clear(within(editor).getByLabelText('Valor da parte 3'));
+        await user.type(within(editor).getByLabelText('Valor da parte 3'), '50');
+        expect(within(editor).getByRole('status')).toHaveTextContent(/sobram R\$\s20,00/);
+
+        await user.click(within(editor).getByRole('button', { name: 'salvar' }));
+        expect(patch).toHaveBeenCalledWith(`/movements/${target.id}/annotation`, {
+          allocations: [
+            { kind: 'LOAN', loanId: 'loan-ana', amountCents: 13000 },
+            { kind: 'LOAN', loanId: 'loan-bia', amountCents: 10000 },
+            { kind: 'PERSON', personId: 'p-bia', amountCents: 5000 },
+          ],
+          categoryId: 'AUTO',
+        });
+      });
+
+      it('mostra para onde foram as partes de um Pix dividido', async () => {
+        const target = movement({
+          description: 'PIX JOAO',
+          amountCents: 30000,
+          annotation: annotation({ classification: 'COLLECTION', classificationSource: 'MANUAL' }),
+          allocations: [
+            { kind: 'LOAN', loanId: 'loan-ana', amountCents: 13000 },
+            { kind: 'LOAN', loanId: 'loan-bia', amountCents: 10000 },
+            { kind: 'PERSON', personId: 'p-bia', amountCents: 5000 },
+          ],
+        });
+        mockGetRequest('/movements', movementPage([target]));
+        mockGetRequest('/people', { people: [ANA, BIA] });
+
+        renderPage();
+        expect(await screen.findByText('para Bia e 2 empréstimos')).toBeInTheDocument();
+      });
+
+      it('recusa partes que passam do Pix e põe a sobra na última parte', async () => {
+        const target = movement({
+          description: 'PIX JOAO',
+          amountCents: 10000,
+          annotation: annotation({ classification: 'UNCLASSIFIED', needsReview: true }),
+        });
+        mockGetRequest('/movements', movementPage([target]));
+        mockGetRequest('/loans', { loans: [loan()] });
+        mockGetRequest('/people', { people: [ANA] });
+        mockPatchRequest(`/movements/${target.id}/annotation`, { movement: target, rule: null });
+        const patch = vi.spyOn(api, 'patch');
+        const user = userEvent.setup();
+
+        renderPage();
+        await user.click(await screen.findByRole('button', { name: 'Classificar PIX JOAO' }));
+        const editor = screen.getByRole('form', { name: 'Classificar PIX JOAO' });
+        await user.selectOptions(
+          within(editor).getByLabelText('Classificação'),
+          'dividido entre pessoas',
+        );
+        const first = await within(editor).findByLabelText('Parte 1');
+        await waitFor(() => expect(within(first).getAllByRole('option').length).toBeGreaterThan(1));
+        await user.selectOptions(first, `person:${ANA.id}`);
+        await user.type(within(editor).getByLabelText('Valor da parte 1'), '150');
+        await user.click(within(editor).getByRole('button', { name: 'salvar' }));
+        expect(await within(editor).findByRole('alert')).toHaveTextContent(
+          /passam do valor recebido/,
+        );
+        expect(patch).not.toHaveBeenCalled();
+
+        await user.clear(within(editor).getByLabelText('Valor da parte 1'));
+        await user.type(within(editor).getByLabelText('Valor da parte 1'), '60');
+        await user.click(
+          within(editor).getByRole('button', { name: 'pôr a sobra na última parte' }),
+        );
+        expect(within(editor).getByLabelText('Valor da parte 1')).toHaveValue('100,00');
       });
 
       it('lança em dinheiro a parcela de um empréstimo', async () => {

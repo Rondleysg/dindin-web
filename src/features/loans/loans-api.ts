@@ -78,6 +78,8 @@ export interface ILoanMovement {
   readonly description: string;
   /** Reconhecido pelo Dindin e ainda não confirmado. */
   readonly toReview: boolean;
+  /** Num Pix dividido, o valor inteiro recebido; `amountCents` é só a parte do empréstimo. */
+  readonly receivedCents?: number | null;
 }
 
 export interface ILoanDetail {

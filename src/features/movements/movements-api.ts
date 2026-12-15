@@ -1,5 +1,6 @@
 import { api } from '@shared/lib/api-client';
 import {
+  type IAllocation,
   type IAnnotation,
   type IClassification,
 } from '@features/classification/classification-api';
@@ -43,6 +44,8 @@ export interface IMovement {
     readonly totalInstallments: number;
     readonly estimatedTotalCents: number;
   } | null;
+  /** As partes de um Pix dividido; ausente ou `null` fora dele. */
+  readonly allocations?: readonly IAllocation[] | null;
 }
 
 export interface IMovementPage {
