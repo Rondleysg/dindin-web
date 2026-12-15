@@ -75,6 +75,7 @@ describe('PersonPage', () => {
     expect(await screen.findByRole('heading', { name: 'Ana' })).toBeInTheDocument();
     const summary = screen.getByRole('region', { name: 'saldo' });
     expect(within(summary).getByText(/^falta R\$\s70,00$/)).toBeInTheDocument();
+    expect(summary.querySelector('[data-status="bad"]')).toHaveTextContent(/vencido R\$\s40,00/);
     expect(within(summary).getByText(/contando a partir de/)).toBeInTheDocument();
 
     const due = screen.getByRole('list', { name: 'já venceu' });
@@ -92,7 +93,7 @@ describe('PersonPage', () => {
     const user = userEvent.setup();
 
     renderPage();
-    await user.click(await screen.findByRole('button', { name: 'mensagem de cobrança' }));
+    await user.click(await screen.findByRole('button', { name: 'ver tudo' }));
 
     const message = screen.getByRole('textbox', { name: 'Mensagem de cobrança' });
     expect((message as HTMLTextAreaElement).value).toMatch(/Ana/);
@@ -106,10 +107,14 @@ describe('PersonPage', () => {
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
 
     renderPage();
-    await user.click(await screen.findByRole('button', { name: 'mensagem de cobrança' }));
+    await user.click(await screen.findByRole('button', { name: 'ver tudo' }));
 
     const message = screen.getByRole('textbox', { name: 'Mensagem de cobrança' });
     expect((message as HTMLTextAreaElement).value).toMatch(/R\$\s••••/);
+    expect(screen.getByRole('region', { name: 'saldo' })).not.toHaveTextContent(/R\$\s?\d/);
+    expect(screen.getByRole('region', { name: 'o saldo no tempo' })).not.toHaveTextContent(
+      /R\$\s?\d/,
+    );
     expect((message as HTMLTextAreaElement).value).not.toMatch(/R\$\s?\d/);
 
     await user.click(screen.getByRole('button', { name: 'copiar' }));
@@ -129,11 +134,42 @@ describe('PersonPage', () => {
     ).toHaveAttribute('href', '/emprestimos/loan-ana');
     expect(get).toHaveBeenCalledWith('/loans', { searchParams: { personId: ANA.id } });
 
-    await user.click(screen.getByRole('button', { name: 'mensagem de cobrança' }));
+    await user.click(screen.getByRole('button', { name: 'ver tudo' }));
     const message = screen.getByRole('textbox', { name: 'Mensagem de cobrança' });
     expect((message as HTMLTextAreaElement).value).toMatch(
       /Do empréstimo:\n- R\$\s1\.000,00 em 10× de R\$\s130,00 · 1 parcela atrasada · falta R\$\s130,00/,
     );
+  });
+
+  it('o saldo no tempo diz desde quando ela deve e o que ainda vai vencer', async () => {
+    renderPage();
+
+    const history = await screen.findByRole('region', { name: 'o saldo no tempo' });
+    expect(
+      within(history).getByRole('heading', { name: /^Ana te deve R\$\s40,00 desde jan\/20$/ }),
+    ).toBeInTheDocument();
+    expect(history).toHaveTextContent(/e vencem mais R\$\s30,00 até jan\/99/);
+    expect(within(history).getByRole('img', { name: /o saldo com Ana/ })).toBeInTheDocument();
+  });
+
+  it('a cobrança mostra a prévia e o que venceu; sem nada a cobrar, diz que está em dia', async () => {
+    const { unmount } = renderPage();
+    const charge = await screen.findByRole('region', { name: 'cobrança' });
+    expect(
+      within(charge).getByRole('heading', { name: /R\$\s40,00 já venceu/ }),
+    ).toBeInTheDocument();
+    expect(charge).toHaveTextContent(/Oi, Ana!/);
+    unmount();
+
+    mockGetRequest(`/people/${ANA.id}`, {
+      ...DETAIL,
+      person: person({ balance: balance({ outstandingCents: 0 }) }),
+    });
+    renderPage();
+    const settled = await screen.findByRole('region', { name: 'cobrança' });
+    expect(within(settled).getByRole('heading', { name: 'nada a cobrar' })).toBeInTheDocument();
+    expect(within(settled).getByText('em dia')).toBeInTheDocument();
+    expect(within(settled).queryByRole('button', { name: 'copiar' })).not.toBeInTheDocument();
   });
 
   it('mostra por que não dá para arquivar', async () => {

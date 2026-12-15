@@ -1,45 +1,25 @@
 import { useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { FIRST_LOAD } from '@shared/ui/motion/presets';
+import { balanceHistory } from './balance-history';
+import { BalanceCard, ChargeCard, HistoryCard } from './person-overview';
 import { Link, useParams } from 'react-router';
 import { clsx } from 'clsx';
 import { describeApiError } from '@shared/lib/describe-api-error';
-import {
-  centsToInput,
-  formatFullDate,
-  formatShortDate,
-  parseCents,
-  toCivilDate,
-} from '@shared/lib/format';
+import { centsToInput, formatShortDate, parseCents, toCivilDate } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
 import { Badge } from '@shared/ui/badge';
 import { Button } from '@shared/ui/button';
 import { SelectField } from '@shared/ui/select-field';
 import { TextField } from '@shared/ui/text-field';
-import { type ILoan } from '@features/loans/loans-api';
 import { LoanTile } from '@features/loans/loan-tile';
 import { useLoans } from '@features/loans/use-loans';
-import { chargeMessage } from './charge-message';
-import { type IPerson, type IPersonDetail, type IScheduleEntry } from './people-api';
-import { openingCentsOf, outstandingLabel } from './people-labels';
+import { type IPerson, type IScheduleEntry } from './people-api';
+import { openingCentsOf } from './people-labels';
 import { usePerson, useUpdatePerson } from './use-people';
 import { Money } from '@shared/ui/money';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
 import { EmptyState, ErrorState, Loading, SkeletonKpi, SkeletonList } from '@shared/ui/states';
-
-function Stat({ label, cents, tone }: { label: string; cents: number; tone?: 'negative' }) {
-  return (
-    <div>
-      <p className="text-xs font-semibold text-ink-muted">{label}</p>
-      <p
-        className={clsx(
-          'font-bold tabular-nums',
-          tone === 'negative' && cents > 0 && 'text-negative',
-        )}
-      >
-        <Money cents={cents} />
-      </p>
-    </div>
-  );
-}
 
 function EntryRow({ entry }: { readonly entry: IScheduleEntry }) {
   const { formatCents } = useMoneyFormat();
@@ -89,48 +69,6 @@ function EntryList({
         ))}
       </ul>
     </section>
-  );
-}
-
-function ChargeMessage({
-  detail,
-  today,
-  loans,
-}: {
-  readonly detail: IPersonDetail;
-  readonly today: string;
-  readonly loans: readonly ILoan[];
-}) {
-  const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const { maskMoney } = useMoneyFormat();
-  // Ocultar valores vale para a tela; o texto copiado vai com os valores de verdade.
-  const text = chargeMessage(detail, today, loans);
-  const shown = maskMoney(text);
-  const copy = async (): Promise<void> => {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-  };
-  return (
-    <div className="space-y-2">
-      <Button variant="dark" className="h-10" aria-expanded={open} onClick={() => setOpen(!open)}>
-        mensagem de cobrança
-      </Button>
-      {open && (
-        <div className="space-y-2">
-          <textarea
-            readOnly
-            aria-label="Mensagem de cobrança"
-            value={shown}
-            rows={Math.min(14, shown.split('\n').length + 1)}
-            className="w-full rounded-field border border-line bg-surface p-4 text-sm"
-          />
-          <Button variant="ghost" className="h-10" onClick={() => void copy()}>
-            {copied ? 'copiada' : 'copiar'}
-          </Button>
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -208,7 +146,7 @@ function EditPerson({
 }
 
 export function PersonPage() {
-  const { maskMoney } = useMoneyFormat();
+  const reduce = useReducedMotion();
   const { personId = '' } = useParams();
   const detail = usePerson(personId);
   const loans = useLoans(personId);
@@ -250,31 +188,24 @@ export function PersonPage() {
       )}
       {data && (
         <>
-          <section
-            aria-label="saldo"
-            className="space-y-4 rounded-card border border-line bg-surface p-5"
+          <motion.div
+            variants={FIRST_LOAD}
+            initial={reduce ? false : 'hidden'}
+            animate="shown"
+            className="space-y-4"
           >
-            <p className="text-4xl font-extrabold tracking-tight tabular-nums">
-              {maskMoney(outstandingLabel(data.person.balance.outstandingCents))}
-            </p>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <Stat label="vencido" cents={data.person.balance.overdueCents} tone="negative" />
-              <Stat label="a vencer" cents={data.person.balance.upcomingCents} />
-              <Stat label="já pagou" cents={data.person.balance.paidCents} />
-              <Stat label="saldo inicial" cents={data.person.balance.openingCents} />
+            <div className="grid gap-4 lg:grid-cols-2">
+              <BalanceCard detail={data} />
+              <ChargeCard detail={data} today={today} loans={loans.data ?? []} />
             </div>
-            <p className="text-sm text-ink-muted">
-              {data.startDate
-                ? `contando a partir de ${formatFullDate(`${data.startDate}T15:00:00Z`)}.`
-                : 'contando tudo: não há data de início.'}{' '}
-              <Link to="/pessoas" className="font-semibold underline underline-offset-4">
-                mudar
-              </Link>
-            </p>
-          </section>
+            <HistoryCard
+              name={data.person.name}
+              history={balanceHistory(data, today)}
+              today={today}
+            />
+          </motion.div>
 
           <div className="flex flex-wrap items-start gap-2">
-            <ChargeMessage detail={data} today={today} loans={loans.data ?? []} />
             <Button variant="ghost" className="h-10" onClick={() => setEditing(!editing)}>
               editar
             </Button>
