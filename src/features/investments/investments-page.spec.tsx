@@ -210,6 +210,40 @@ describe('InvestmentsPage', () => {
     expect(screen.queryByText(/nenhum investimento ativo agora/)).not.toBeInTheDocument();
   });
 
+  it('a evolução mostra o saldo e marca as aplicações do período', async () => {
+    mockGetRequest(
+      '/investments',
+      investmentOverview({
+        active: [
+          activeInvestment({
+            transactions: [
+              {
+                providerTransactionId: 't1',
+                type: 'BUY',
+                date: '2026-12-04',
+                amountCents: 30_000,
+                netAmountCents: null,
+                chargesCents: 0,
+              },
+            ],
+          }),
+        ],
+      }),
+    );
+
+    renderPage();
+
+    const evolution = await screen.findByRole('region', { name: 'evolução' });
+    expect(
+      within(evolution).getByRole('heading', { name: /^R\$\s500,00 a mais que em 01\/12$/ }),
+    ).toBeInTheDocument();
+    expect(
+      within(evolution).getByText('o saldo de cada dia; as bolinhas são aplicações e resgates'),
+    ).toBeInTheDocument();
+    const chart = within(evolution).getByRole('img', { name: 'o saldo de 01/12 a 08/12' });
+    expect(chart.querySelectorAll('[data-mark="in"]')).toHaveLength(1);
+  });
+
   it('avisa o investimento que vence nos próximos 30 dias', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-09T15:00:00Z') });
     mockGetRequest(
