@@ -44,6 +44,41 @@ describe('ConnectionsPage', () => {
     expect(within(card).getByText('disponível R$ 297.987,60')).toBeInTheDocument();
   });
 
+  it('no topo, diz se os bancos estão em dia e quando cada um leu', async () => {
+    const now = Date.now();
+    mockGetRequest('/connections', {
+      connections: [
+        connection({ lastSyncAt: new Date(now - 2 * 3_600_000).toISOString() }),
+        connection({
+          id: 'conn-2',
+          institution: { name: 'Outro Banco', imageUrl: null, primaryColor: null },
+          status: 'LOGIN_ERROR',
+          lastSyncAt: new Date(now - 3 * DAY_MS).toISOString(),
+        }),
+      ],
+    });
+    const user = userEvent.setup();
+
+    renderPage();
+
+    const overview = await screen.findByRole('region', { name: 'os bancos' });
+    expect(
+      within(overview).getByRole('heading', { name: '1 banco precisa de atenção' }),
+    ).toBeInTheDocument();
+    const rows = within(overview).getAllByRole('button');
+    expect(rows[0]).toHaveTextContent('leu há 2 h');
+    expect(within(rows[0]!).getByText('em dia').closest('[data-status]')).toHaveAttribute(
+      'data-status',
+      'good',
+    );
+    expect(rows[1]).toHaveTextContent('leu há 3 dias');
+    expect(within(rows[1]!).getByText('precisa de atenção')).toBeInTheDocument();
+    // O formulário fica recolhido no fim e abre no botão.
+    expect(screen.queryByLabelText('Código da conexão')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'conectar outro banco' }));
+    expect(screen.getByLabelText('Código da conexão')).toBeInTheDocument();
+  });
+
   it('sem conexões, convida a conectar o primeiro banco', async () => {
     mockGetRequest('/connections', { connections: [] });
 
@@ -171,7 +206,9 @@ describe('ConnectionsPage', () => {
 
     expect(await screen.findByRole('article', { name: 'Pluggy Bank' })).toBeInTheDocument();
     expect(post).toHaveBeenCalledWith('/connections', { itemId: ITEM_ID });
-    expect(screen.getByLabelText('Código da conexão')).toHaveValue('');
+    // Com um banco, o formulário desce para o fim, recolhido.
+    expect(screen.queryByLabelText('Código da conexão')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'conectar outro banco' })).toBeInTheDocument();
   });
 
   it('recusa um código mal copiado sem chamar a API', async () => {
