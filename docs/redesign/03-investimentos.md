@@ -175,7 +175,7 @@ dindin-web
 | 3B  | dindin-web  | O bloco de cima (herói e KPIs), "onde está" com abas, "este mês" e as listas em cards |
 | 3C  | dindin-web  | `ProjectionChart` com marcas, no card de evolução                                     |
 
-O 3B depende do 3A, por causa do campo novo. O 3C pode vir antes ou depois do 3B.
+O 3B depende do 3A, por causa do campo novo. O 3C pode vir antes ou depois do 3B. No 3B, o card de evolução sai: a linha do saldo fica no herói até o 3C trazer o `ProjectionChart`.
 
 ## 6. Verificação
 
