@@ -10,7 +10,7 @@
 - **Tema escuro:** já existe e segue o sistema (`prefers-color-scheme`). Continua assim, sem seletor manual.
 - **Ocultar valores:** lembra a última escolha, por navegador.
 - **Direção visual escolhida: "Amarelo vivo"** (seção 2). Evolui o visual atual, inspirado no will bank, sem a marca.
-- **Orçamento por categoria e metas de poupança ficam fora.** Hoje não existe dado para eles. O redesign usa só o que já existe, e as duas ideias ficam registradas como "a fazer" na seção 7.
+- **Orçamento por categoria fica fora.** O redesign usa só o dado que já existe. As metas de poupança vieram depois, como caixinhas com meta.
 - **Foco em ser bonito, sem trabalho de acessibilidade:** o Dindin tem um usuário só, que não precisa disso. Não entram validação para daltonismo, contraste mínimo, "ver como tabela", navegação de gráfico pelo teclado nem cuidados de movimento reduzido.
 - **Textos de tela:** sem jargão técnico. Sempre em minúsculas, como já é o padrão do Dindin.
 
@@ -477,10 +477,3 @@ Cada etapa vira um plano de tela próprio (`docs/redesign/<tela>.md`) e um PR po
 ### 6.4 Dúvidas que ficam para o plano de cada tela
 
 1. ~~O `FlowBars` no início vale o espaço?~~ Decidido no [plano do início](01-inicio.md): entra, com os detalhes do mês recolhidos embaixo.
-
----
-
-## 7. A fazer no futuro (fora deste redesign)
-
-- **Orçamento por categoria:** limite mensal por categoria, com `BudgetBar` (gasto contra limite, com limiar de atenção) no início e em categorias. Exige um recurso novo na API.
-- **Metas de poupança:** uma meta ligada a uma caixinha, com `ProgressRing` até o valor e a data. Exige um recurso novo na API, e reaproveita as caixinhas que o Dindin já lê.
