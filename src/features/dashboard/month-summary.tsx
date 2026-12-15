@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { clsx } from 'clsx';
-import { formatMonth, formatShortDate, toCivilDate } from '@shared/lib/format';
+import { formatMonth, formatShortDate, shiftMonth, toCivilDate } from '@shared/lib/format';
 import { Reveal } from '@shared/ui/motion/reveal';
 import { type IDashboard } from './dashboard-api';
 import { BillsCard } from './home/bills-card';
@@ -21,13 +21,6 @@ import { DURATION, EASE_OUT, FIRST_LOAD } from '@shared/ui/motion/presets';
 import { ErrorState, Loading, Skeleton, SkeletonChart, SkeletonKpi } from '@shared/ui/states';
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-
-/** `2026-12` + 1 → `2027-01`. */
-function shiftMonth(month: string, delta: number): string {
-  const [year, monthNumber] = month.split('-').map(Number) as [number, number];
-  const index = year * 12 + (monthNumber - 1) + delta;
-  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
-}
 
 /** Quanto o mês desliza ao trocar, na direção da seta. */
 const SLIDE_PX = 32;

@@ -18,6 +18,7 @@ import {
   MARKET,
   movement,
   movementPage,
+  movementSummary,
   SALARY,
   WALLET,
 } from '@test/open-finance-fixtures';
@@ -57,6 +58,7 @@ describe('MovementsPage', () => {
     mockGetRequest('/people', { people: [] });
     mockGetRequest('/loans', { loans: [] });
     mockGetRequest('/categories', { categories: CATEGORIES });
+    mockGetRequest('/movements/summary', movementSummary());
   });
   afterEach(() => {
     vi.restoreAllMocks();
@@ -202,6 +204,123 @@ describe('MovementsPage', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'Não foi possível carregar o extrato.',
       );
+    });
+  });
+
+  describe('período e resumo', () => {
+    const SUMMARY = movementSummary({
+      inCents: 500_000,
+      outCents: 52_000,
+      count: 9,
+      days: [
+        { date: '2026-12-01', inCents: 500_000, outCents: 0, count: 1 },
+        { date: '2026-12-05', inCents: 0, outCents: 40_000, count: 7 },
+        { date: '2026-12-06', inCents: 0, outCents: 12_000, count: 1 },
+      ],
+    });
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-14T15:00:00Z') });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('abre no mês atual, com o calendário, os números e o total de cada dia', async () => {
+      mockGetRequest('/movements/summary', SUMMARY);
+      mockGetRequest('/movements', movementPage([movement({ date: '2026-12-05' })], { total: 3 }));
+      const get = vi.spyOn(api, 'get');
+
+      renderPage();
+
+      expect(await screen.findByRole('heading', { name: 'dezembro de 2026' })).toBeInTheDocument();
+      await waitFor(() =>
+        expect(lastMovementsQuery(get)).toMatchObject({ from: '2026-12-01', to: '2026-12-31' }),
+      );
+      const calendar = await screen.findByRole('region', { name: 'dia a dia' });
+      expect(
+        within(calendar).getByRole('heading', {
+          name: /^o dia mais caro foi 05\/12: R\$\s400,00$/,
+        }),
+      ).toBeInTheDocument();
+      expect(within(calendar).getAllByRole('button', { pressed: false })).toHaveLength(31);
+
+      await waitFor(() =>
+        expect(screen.getByRole('region', { name: 'entradas' })).toHaveTextContent(
+          /R\$\s5\.000,00/,
+        ),
+      );
+      expect(screen.getByRole('region', { name: 'saldo' })).toHaveTextContent('sobrou');
+      const fifth = screen.getByRole('region', { name: /5 de dez/ });
+      expect(within(fifth).getByText(/^saiu/)).toHaveTextContent(/saiu R\$\s400,00/);
+    });
+
+    it('as setas trocam o mês, e a da frente para no mês atual sem lançamento à frente', async () => {
+      mockGetRequest('/movements/summary', movementSummary());
+      mockGetRequest('/movements', movementPage([]));
+      const get = vi.spyOn(api, 'get');
+      const user = userEvent.setup();
+
+      const { router } = renderPage();
+      expect(await screen.findByRole('button', { name: 'próximo mês' })).toBeDisabled();
+      await user.click(screen.getByRole('button', { name: 'mês anterior' }));
+
+      expect(router.state.location.search).toBe('?mes=2026-11');
+      expect(await screen.findByRole('heading', { name: 'novembro de 2026' })).toBeInTheDocument();
+      await waitFor(() =>
+        expect(lastMovementsQuery(get)).toMatchObject({ from: '2026-11-01', to: '2026-11-30' }),
+      );
+      expect(screen.getByRole('button', { name: 'próximo mês' })).toBeEnabled();
+    });
+
+    it('clicar num dia filtra a lista por ele, e clicar de novo volta ao mês', async () => {
+      mockGetRequest('/movements/summary', SUMMARY);
+      mockGetRequest('/movements', movementPage([movement({ date: '2026-12-05' })]));
+      const get = vi.spyOn(api, 'get');
+      const user = userEvent.setup();
+
+      const { router } = renderPage();
+      const calendar = await screen.findByRole('region', { name: 'dia a dia' });
+      await user.click(within(calendar).getByRole('button', { name: /^sáb\., 5 de dez/ }));
+
+      expect(router.state.location.search).toBe('?dia=2026-12-05');
+      await waitFor(() =>
+        expect(lastMovementsQuery(get)).toMatchObject({ from: '2026-12-05', to: '2026-12-05' }),
+      );
+      expect(
+        await within(calendar).findByRole('heading', {
+          name: /^05\/12: saiu R\$\s400,00 em 7 lançamentos$/,
+        }),
+      ).toBeInTheDocument();
+
+      await user.click(within(calendar).getByRole('button', { pressed: true }));
+      expect(router.state.location.search).toBe('');
+    });
+
+    it('"todo o histórico" tira as datas, e "voltar ao mês" volta', async () => {
+      mockGetRequest('/movements', movementPage([]));
+      const get = vi.spyOn(api, 'get');
+      const user = userEvent.setup();
+
+      const { router } = renderPage('/extrato?mes=2026-10');
+      await user.click(await screen.findByRole('button', { name: 'todo o histórico' }));
+
+      expect(router.state.location.search).toBe('?tudo=1');
+      await waitFor(() => expect(lastMovementsQuery(get)).not.toHaveProperty('from'));
+      expect(screen.queryByRole('region', { name: 'dia a dia' })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'voltar ao mês' }));
+      expect(router.state.location.search).toBe('');
+    });
+
+    it('"revisar agora" liga a fila de revisão', async () => {
+      mockGetRequest('/movements', movementPage([movement()], { total: 4 }));
+      const user = userEvent.setup();
+
+      const { router } = renderPage();
+      await user.click(await screen.findByRole('button', { name: 'revisar agora' }));
+
+      expect(router.state.location.search).toBe('?revisar=1');
     });
   });
 

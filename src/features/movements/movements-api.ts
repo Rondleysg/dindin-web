@@ -64,6 +64,31 @@ export interface IMovementFilters {
   readonly categoryId?: string;
 }
 
+export interface IMovementDaySummary {
+  readonly date: string;
+  readonly inCents: number;
+  /** Positivo: o que saiu. */
+  readonly outCents: number;
+  readonly count: number;
+}
+
+/**
+ * O que entrou e saiu no recorte, no total e por dia. Pagamento de fatura,
+ * transferência entre as minhas contas e ignorados contam em `count`, mas não
+ * nas somas.
+ */
+export interface IMovementSummary {
+  readonly inCents: number;
+  readonly outCents: number;
+  readonly count: number;
+  readonly days: readonly IMovementDaySummary[];
+  readonly axis: 'MOVEMENT_DATE';
+}
+
+export function getMovementSummary(filters: IMovementFilters): Promise<IMovementSummary> {
+  return api.get<IMovementSummary>('/movements/summary', { searchParams: { ...filters } });
+}
+
 export const MOVEMENTS_PAGE_SIZE = 50;
 
 export function listMovements(
