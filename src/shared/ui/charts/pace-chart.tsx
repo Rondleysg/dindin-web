@@ -73,7 +73,8 @@ export function PaceChart({
   const shown = hover === null ? null : days[hover]!;
 
   return (
-    <div className="space-y-2">
+    // Num card mais alto que o conteúdo, o gráfico cresce e ocupa o espaço.
+    <div className="flex flex-1 flex-col gap-2">
       <div
         role="img"
         aria-label={label}
@@ -82,7 +83,7 @@ export function PaceChart({
         onPointerLeave={() => setHover(null)}
         onKeyDown={step}
         onBlur={() => setHover(null)}
-        className="relative h-36 cursor-crosshair rounded-field outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="relative min-h-36 flex-1 cursor-crosshair rounded-field outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <svg
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}

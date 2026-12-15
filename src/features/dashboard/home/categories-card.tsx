@@ -63,7 +63,7 @@ export function CategoriesCard({
       {rows.length === 0 ? (
         <p className="text-sm text-ink-muted">nenhum gasto no mês.</p>
       ) : (
-        <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
+        <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start 2xl:flex-col 2xl:items-center">
           <Donut
             slices={rows.map((row) => ({ key: row.key, value: row.cents, color: row.color }))}
             label="o meu gasto, por categoria"

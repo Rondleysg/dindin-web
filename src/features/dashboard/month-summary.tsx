@@ -49,25 +49,26 @@ function DashboardBody({ summary }: { readonly summary: IDashboard }) {
       <InsightsStrip insights={summary.insights} />
       <IncomeSuggestions suggestions={summary.incomeSuggestions} />
       {/*
-        Em cima, a sobra manda: larga e alta, com saldo e patrimônio ao lado.
-        No meio, `dense` preenche os buracos: nenhuma largura fica com espaço vazio.
+        Em cima, a sobra manda. Até o `2xl` ela ocupa a linha inteira, com saldo
+        e patrimônio lado a lado embaixo; no `2xl` os três cabem numa linha só,
+        da mesma altura. Ocupar duas linhas deixaria a sobra alta e vazia.
       */}
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-        <LeftoverCard
-          summary={summary}
-          className="min-h-80 rounded-[2rem] md:col-span-2 xl:row-span-2"
-        />
+      <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
+        <LeftoverCard summary={summary} className="min-h-80 rounded-[2rem] md:col-span-2" />
         <CashCard summary={summary} />
         <WealthCard wealth={summary.wealth} />
       </div>
-      <div className="grid grid-flow-row-dense gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-        <PaceCard pace={summary.pace} className="2xl:row-span-2" />
-        <CategoriesCard summary={summary} className="md:col-span-2 2xl:row-span-2" />
+      {/*
+        No meio, cada linha junta cards de altura parecida, para nenhum ficar
+        esticado e vazio. Até o `2xl`, `dense` põe o ritmo ao lado das faturas
+        (o gráfico cresce até a altura delas) e categorias e próximos 7 dias
+        ficam na linha inteira; no `2xl`, os quatro cabem numa linha.
+      */}
+      <div className="grid grid-flow-row-dense gap-4 md:grid-cols-2 2xl:grid-cols-4">
+        <PaceCard pace={summary.pace} />
+        <CategoriesCard summary={summary} className="md:col-span-2 2xl:col-span-1" />
         <BillsCard bills={summary.bills} />
-        <UpcomingCard
-          upcoming={summary.upcoming}
-          className="md:col-span-2 xl:col-span-2 2xl:col-span-1"
-        />
+        <UpcomingCard upcoming={summary.upcoming} className="md:col-span-2 2xl:col-span-1" />
       </div>
       {/* Abaixo da dobra: aparecem ao rolar até eles. */}
       <Reveal>
@@ -126,8 +127,8 @@ export function MonthSummary() {
       </div>
       {summary.isPending && (
         <Loading label="carregando o resumo">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            <Skeleton className="h-80 rounded-[2rem] md:col-span-2 xl:row-span-2 xl:h-auto" />
+          <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
+            <Skeleton className="h-80 rounded-[2rem] md:col-span-2" />
             <SkeletonKpi />
             <SkeletonKpi />
           </div>
