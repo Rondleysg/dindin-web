@@ -1,7 +1,8 @@
 import { formatCents } from '@shared/lib/format';
-import { portfolio } from '@test/loan-fixtures';
+import { loan, portfolio } from '@test/loan-fixtures';
 import {
   byPersonConclusion,
+  loanConclusion,
   monthlyConclusion,
   periodConclusion,
   remainingConclusion,
@@ -75,5 +76,24 @@ describe('frases-conclusão dos empréstimos', () => {
       ),
     ).toBe('Bia tem a maior parte: R$ 90,00');
     expect(byPersonConclusion([{ ...person, remainingCents: 0 }], money)).toBeUndefined();
+  });
+
+  it('um empréstimo: em dia, atrasado, quitado ou perdido', () => {
+    const base = loan();
+    const with_ = (progress: Partial<typeof base.progress>) =>
+      loan({ progress: { ...base.progress, ...progress } });
+    expect(loanConclusion(base, money)).toBe('1 parcela atrasada: R$ 130,00');
+    expect(loanConclusion(with_({ situation: 'ON_TIME' }), money)).toBe(
+      'em dia: faltam R$ 1.040,00 em 8 parcelas',
+    );
+    expect(
+      loanConclusion(
+        with_({ situation: 'PAID_OFF', receivedCents: 130_000, realizedProfitCents: 30_000 }),
+        money,
+      ),
+    ).toBe('quitado: voltou R$ 1.300,00, com R$ 300,00 de lucro');
+    expect(loanConclusion(with_({ situation: 'LOST', lossCents: 74_000 }), money)).toBe(
+      'dado como perdido: R$ 740,00',
+    );
   });
 });
