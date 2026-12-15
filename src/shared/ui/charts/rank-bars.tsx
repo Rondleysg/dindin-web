@@ -9,7 +9,7 @@ export interface IRankItem {
   readonly key: string;
   readonly label: string;
   readonly cents: number;
-  /** Uma linha de apoio embaixo do nome. */
+  /** Uma linha de apoio embaixo do nome. Quebra linha em vez de cortar. */
   readonly hint?: ReactNode;
   /** Uma etiqueta de estado, como "R$ 123,45 atrasado". */
   readonly status?: { readonly status: Status; readonly text: ReactNode };
@@ -72,7 +72,7 @@ export function RankBars({
                 item.label
               )}
             </p>
-            {item.hint && <p className="truncate text-xs text-ink-muted">{item.hint}</p>}
+            {item.hint && <p className="text-xs text-ink-muted">{item.hint}</p>}
           </div>
           <div className="col-span-2 row-start-2 h-2.5 overflow-hidden rounded-full bg-raised sm:col-span-1 sm:row-start-1 sm:col-start-2">
             {item.cents > 0 && item.value === undefined && (

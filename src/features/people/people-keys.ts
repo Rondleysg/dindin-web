@@ -2,6 +2,7 @@
 export const peopleKeys = {
   all: ['people'] as const,
   list: ['people', 'list'] as const,
-  detail: (id: string) => ['people', 'detail', id] as const,
+  month: (month: string) => ['people', 'list', month] as const,
+  detail: (id: string, month?: string) => ['people', 'detail', id, month ?? null] as const,
   settings: ['people', 'settings'] as const,
 };

@@ -3,8 +3,16 @@ import userEvent from '@testing-library/user-event';
 import { mockGetRequest, mockPatchRequest, mockPostRequest } from '@mocks/server';
 import { renderWithProviders } from '@test/render-with-providers';
 import { mockSignedIn } from '@test/auth-fixtures';
-import { ANA, BIA, balance, person } from '@test/open-finance-fixtures';
-import { loan } from '@test/loan-fixtures';
+import {
+  ANA,
+  BIA,
+  THIS_MONTH,
+  balance,
+  monthItem,
+  person,
+  personMonth,
+} from '@test/open-finance-fixtures';
+import { shiftMonth } from '@shared/lib/format';
 import { routes } from '@app/routes';
 import { api } from '@shared/lib/api-client';
 
@@ -13,9 +21,30 @@ function renderPage() {
 }
 
 const ANA_OWING = person({
-  balance: balance({ overdueCents: 4000, upcomingCents: 3000, outstandingCents: 7000 }),
+  balance: balance({ overdueCents: 4000, upcomingCents: 9000, outstandingCents: 13000 }),
+  month: personMonth({
+    toChargeCents: 7000,
+    dueCents: 3000,
+    overdueCents: 4000,
+    nextDueDate: '2026-12-10',
+    items: [
+      monthItem({ dueDate: '2026-11-10', amountCents: 4000, totalCents: 4000, overdue: true }),
+      monthItem({
+        kind: 'LOAN',
+        description: 'empréstimo',
+        amountCents: 3000,
+        totalCents: 3000,
+        installment: { number: 1, total: 3 },
+        loan: { id: 'l-1', principalCents: 9000 },
+      }),
+    ],
+  }),
 });
-const BIA_CREDIT = person({ ...BIA, balance: balance({ outstandingCents: -1000 }) });
+const BIA_CREDIT = person({
+  ...BIA,
+  balance: balance({ outstandingCents: -1000 }),
+  month: personMonth({ creditCents: 1000 }),
+});
 const CAIO_ARCHIVED = person({ id: 'p-caio', name: 'Caio', archived: true });
 
 describe('PeoplePage', () => {
@@ -29,41 +58,50 @@ describe('PeoplePage', () => {
     vi.restoreAllMocks();
   });
 
-  it('mostra quanto há a receber e o saldo de cada pessoa, do maior para o menor', async () => {
+  it('mostra quanto cobrar no mês e de cada pessoa, do maior para o menor', async () => {
     renderPage();
 
-    const summary = await screen.findByRole('region', { name: 'a receber' });
-    // O crédito da Bia não abate o que a Ana deve.
+    const summary = await screen.findByRole('region', { name: 'a cobrar no mês' });
     expect(
-      within(summary).getByRole('heading', { name: /^Ana te deve R\$\s70,00$/ }),
+      within(summary).getByRole('heading', { name: /^cobrar R\$\s70,00 de Ana em / }),
     ).toBeInTheDocument();
-    await waitFor(() => expect(summary).toHaveTextContent(/já vencido\s*R\$\s40,00/));
-    expect(summary).toHaveTextContent(/a vencer\s*R\$\s30,00/);
+    await waitFor(() => expect(summary).toHaveTextContent(/vence no mês\s*R\$\s30,00/));
+    expect(summary).toHaveTextContent(/já vencido\s*R\$\s40,00/);
     expect(summary).toHaveTextContent(/e você deve R\$\s10,00 a 1 pessoa/);
 
-    const ranking = screen.getByRole('list', { name: 'quem te deve' });
+    const ranking = screen.getByRole('list', { name: 'quanto cobrar de cada um' });
     const rows = within(ranking).getAllByRole('listitem');
     expect(within(rows[0]!).getByRole('link', { name: 'Ana' })).toHaveAttribute(
       'href',
-      `/pessoas/${ANA.id}`,
+      `/pessoas/${ANA.id}?mes=${THIS_MONTH}`,
     );
-    expect(rows[0]).toHaveTextContent(/vencido R\$\s40,00/);
-    expect(rows[0]).toHaveTextContent(/a vencer R\$\s30,00/);
+    expect(rows[0]).toHaveTextContent(/atrasado R\$\s40,00/);
+    expect(rows[0]).toHaveTextContent(/vence 10\/12/);
+    expect(rows[0]).toHaveTextContent(/R\$\s30,00 de empréstimo/);
     expect(rows[0]).toHaveTextContent(/R\$\s70,00/);
     expect(rows[1]).toHaveTextContent(/Bia.*crédito de R\$\s10,00/);
     expect(screen.queryByRole('link', { name: 'Caio' })).not.toBeInTheDocument();
   });
 
-  it('o empréstimo aberto aparece embaixo do nome, fora do saldo', async () => {
-    mockGetRequest('/loans', { loans: [loan({ id: 'l-1', personId: ANA.id })] });
+  it('copia a cobrança do mês e troca de mês pelas setas', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    const get = vi.spyOn(api, 'get');
 
     renderPage();
-
-    const link = await screen.findByRole('link', { name: /de empréstimo/ });
-    expect(link).toHaveAttribute('href', '/emprestimos/l-1');
+    await user.click(await screen.findByRole('button', { name: 'copiar a cobrança de Ana' }));
+    expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/^Oi, Ana! O total de /));
+    expect(screen.getByRole('button', { name: 'copiar a cobrança de Ana' })).toHaveTextContent(
+      'cobrança copiada',
+    );
     expect(
-      within(screen.getByRole('region', { name: 'a receber' })).getByRole('heading'),
-    ).toHaveTextContent(/R\$\s70,00/);
+      screen.queryByRole('button', { name: 'copiar a cobrança de Bia' }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'próximo mês' }));
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith(`/people?month=${shiftMonth(THIS_MONTH, 1)}`),
+    );
   });
 
   it('desarquiva quem está arquivado', async () => {

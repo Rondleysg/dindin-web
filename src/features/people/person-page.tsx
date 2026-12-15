@@ -17,6 +17,7 @@ import { useLoans } from '@features/loans/use-loans';
 import { type IPerson, type IScheduleEntry } from './people-api';
 import { openingCentsOf } from './people-labels';
 import { usePerson, useUpdatePerson } from './use-people';
+import { useMonthParam } from '@shared/lib/use-month-param';
 import { Money } from '@shared/ui/money';
 import {
   EmptyState,
@@ -176,7 +177,8 @@ function EditPerson({
 export function PersonPage() {
   const reduce = useReducedMotion();
   const { personId = '' } = useParams();
-  const detail = usePerson(personId);
+  const { month, shift } = useMonthParam();
+  const detail = usePerson(personId, month);
   const loans = useLoans(personId);
   const update = useUpdatePerson();
   const [editing, setEditing] = useState(false);
@@ -252,7 +254,7 @@ export function PersonPage() {
           >
             <div className="grid gap-4 lg:grid-cols-2">
               <BalanceCard detail={data} />
-              <ChargeCard detail={data} today={today} loans={loans.data ?? []} />
+              <ChargeCard person={data.person} onShift={shift} />
             </div>
             <HistoryCard
               name={data.person.name}

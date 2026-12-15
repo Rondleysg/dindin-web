@@ -1,7 +1,12 @@
 import { toCivilDate } from '@shared/lib/format';
 import { type IDashboard, type IMonthSummary } from '@features/dashboard/dashboard-api';
 import { type IOccurrence, type IRecurrence } from '@features/recurrences/recurrences-api';
-import { type IBalance, type IPerson } from '@features/people/people-api';
+import {
+  type IBalance,
+  type IMonthItem,
+  type IPerson,
+  type IPersonMonth,
+} from '@features/people/people-api';
 import { type IConnection } from '@features/connections/connections-api';
 import {
   type IMovement,
@@ -294,6 +299,35 @@ export function balance(overrides: Partial<IBalance> = {}): IBalance {
   };
 }
 
+export function personMonth(overrides: Partial<IPersonMonth> = {}): IPersonMonth {
+  return {
+    month: toCivilDate().slice(0, 7),
+    toChargeCents: 0,
+    dueCents: 0,
+    overdueCents: 0,
+    creditCents: 0,
+    nextDueDate: null,
+    items: [],
+    ...overrides,
+  };
+}
+
+/** Uma linha da cobrança do mês. */
+export function monthItem(overrides: Partial<IMonthItem> = {}): IMonthItem {
+  return {
+    kind: 'SHARE',
+    description: 'PIZZARIA',
+    dueDate: '2026-12-10',
+    amountCents: 4_000,
+    totalCents: 4_000,
+    installment: null,
+    overdue: false,
+    projected: false,
+    loan: null,
+    ...overrides,
+  };
+}
+
 export function person(overrides: Partial<IPerson> = {}): IPerson {
   return {
     id: 'p-ana',
@@ -301,6 +335,7 @@ export function person(overrides: Partial<IPerson> = {}): IPerson {
     openingBalanceCents: 0,
     archived: false,
     balance: balance(),
+    month: personMonth(),
     ...overrides,
   };
 }
