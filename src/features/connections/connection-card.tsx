@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { clsx } from 'clsx';
 import { ApiError } from '@shared/lib/api-client';
-import { formatDateTime, formatFullDate, formatShortDate } from '@shared/lib/format';
+import { formatDateTime, formatFullDate, formatShortDate, formatSince } from '@shared/lib/format';
+import { type Status, StatusBadge } from '@shared/ui/status-badge';
+import { isConsentExpired } from './connection-health';
 import { Alert } from '@shared/ui/alert';
 import { Badge } from '@shared/ui/badge';
 import { Button } from '@shared/ui/button';
@@ -35,28 +37,50 @@ function describeSummary(summary: ISyncSummary): string {
 function ConsentBadge({ connection }: { readonly connection: IConnection }) {
   const expiresAt = connection.consentExpiresAt;
   if (!expiresAt) return null;
-  if (new Date(expiresAt).getTime() <= Date.now()) {
-    return <Badge tone="negative">consentimento vencido</Badge>;
+  if (isConsentExpired(connection)) {
+    return <StatusBadge status="bad">consentimento vencido</StatusBadge>;
   }
   const expiring = connection.alerts.some((alert) => alert.kind === 'CONSENT_EXPIRING');
   return (
-    <Badge tone={expiring ? 'negative' : 'neutral'}>
+    <StatusBadge status={expiring ? 'bad' : 'neutral'}>
       consentimento até {formatFullDate(expiresAt)}
-    </Badge>
+    </StatusBadge>
   );
 }
 
-function InstitutionAvatar({ connection }: { readonly connection: IConnection }) {
+/** O estado que a Pluggy dá ao banco, no tom do kit. */
+function connectionStatusOf(status: string): Status {
+  if (status === 'UPDATED') return 'good';
+  if (status === 'LOGIN_ERROR') return 'bad';
+  return 'attention';
+}
+
+export function InstitutionAvatar({
+  connection,
+  size = 'md',
+}: {
+  readonly connection: IConnection;
+  readonly size?: 'sm' | 'md';
+}) {
   const { name, imageUrl, primaryColor } = connection.institution;
+  const box = size === 'sm' ? 'size-8' : 'size-12';
   if (imageUrl) {
     return (
-      <img src={imageUrl} alt="" className="size-12 rounded-full bg-raised object-contain p-1.5" />
+      <img
+        src={imageUrl}
+        alt=""
+        className={clsx(box, 'shrink-0 rounded-full bg-raised object-contain p-1')}
+      />
     );
   }
   return (
     <span
       aria-hidden
-      className="grid size-12 place-items-center rounded-full bg-ink text-lg font-extrabold text-canvas"
+      className={clsx(
+        box,
+        'grid shrink-0 place-items-center rounded-full bg-ink font-extrabold text-canvas',
+        size === 'sm' ? 'text-sm' : 'text-lg',
+      )}
       style={primaryColor ? { backgroundColor: `#${primaryColor}` } : undefined}
     >
       {name.charAt(0).toUpperCase()}
@@ -84,7 +108,7 @@ function AccountRow({ account }: { readonly account: IAccount }) {
           className={clsx(
             'font-bold tabular-nums',
             // Na conta, saldo negativo é cheque especial. No cartão, negativo é só a fatura.
-            !isCard && account.balanceCents < 0 ? 'text-negative' : 'text-ink',
+            !isCard && account.balanceCents < 0 ? 'text-bad' : 'text-ink',
           )}
         >
           <Money cents={account.balanceCents} currency={account.currencyCode} />
@@ -123,8 +147,9 @@ export function ConnectionCard({ connection }: { readonly connection: IConnectio
 
   return (
     <article
+      id={`banco-${connection.id}`}
       aria-labelledby={`conexao-${connection.id}`}
-      className="rounded-card border border-line bg-surface p-6"
+      className="scroll-mt-6 rounded-card border border-line bg-surface p-6"
     >
       <header className="flex flex-wrap items-center gap-4">
         <InstitutionAvatar connection={connection} />
@@ -133,9 +158,7 @@ export function ConnectionCard({ connection }: { readonly connection: IConnectio
             {connection.institution.name}
           </h2>
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <Badge tone={connection.status === 'LOGIN_ERROR' ? 'negative' : 'positive'}>
-              {status}
-            </Badge>
+            <StatusBadge status={connectionStatusOf(connection.status)}>{status}</StatusBadge>
             {connection.isSandbox && <Badge>teste</Badge>}
             {connection.isOpenFinance && <Badge>open finance</Badge>}
             <ConsentBadge connection={connection} />
@@ -147,17 +170,21 @@ export function ConnectionCard({ connection }: { readonly connection: IConnectio
       </header>
 
       <p className="mt-4 text-sm text-ink-muted">
-        {connection.lastSyncAt
-          ? `última sincronização: ${formatDateTime(connection.lastSyncAt)}`
-          : 'ainda não sincronizada'}
+        {connection.lastSyncAt ? (
+          <span title={formatDateTime(connection.lastSyncAt)}>
+            leu {formatSince(connection.lastSyncAt)}
+          </span>
+        ) : (
+          'ainda não sincronizada'
+        )}
         {connection.providerUpdatedAt &&
           ` · dados do banco de ${formatDateTime(connection.providerUpdatedAt)}`}
       </p>
 
       <div className="mt-3 space-y-3" aria-live="polite">
         {summary && (
-          <p role="status" className="text-sm font-medium text-positive">
-            {summary}
+          <p role="status">
+            <StatusBadge status="good">{summary}</StatusBadge>
           </p>
         )}
         {syncError && <Alert>{syncError}</Alert>}

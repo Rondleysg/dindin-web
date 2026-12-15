@@ -208,3 +208,12 @@ export function formatRelativeDay(civil: string, today: string = toCivilDate()):
   if (days === -1) return 'ontem';
   return days > 0 ? `em ${days} dias` : `há ${-days} dias`;
 }
+
+/** Há quanto tempo foi `iso`: "agora há pouco", "há 2 h", "ontem", "há 5 dias". */
+export function formatSince(iso: string, now: Date = new Date()): string {
+  const hours = (now.getTime() - new Date(iso).getTime()) / 3_600_000;
+  if (hours < 1) return 'agora há pouco';
+  if (hours < 24) return `há ${Math.floor(hours)} h`;
+  const days = Math.floor(hours / 24);
+  return days === 1 ? 'ontem' : `há ${days} dias`;
+}

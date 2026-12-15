@@ -40,6 +40,7 @@ export function Meter({
   size = 'md',
   className,
   delay = 0,
+  color,
 }: {
   readonly value: number;
   readonly max: number;
@@ -49,6 +50,8 @@ export function Meter({
   readonly size?: 'sm' | 'md';
   readonly className?: string;
   readonly delay?: number;
+  /** Uma cor própria para o preenchimento (ex.: a da categoria), no lugar do tom. */
+  readonly color?: string;
 }) {
   const reduce = useReducedMotion();
   const fraction = max > 0 ? Math.max(0, value / max) : 0;
@@ -72,7 +75,10 @@ export function Meter({
       {fraction > 0 && (
         <motion.div
           className={cn('h-full origin-left rounded-full', FILL[shown])}
-          style={{ width: `${Math.min(100, fraction * 100)}%` }}
+          style={{
+            width: `${Math.min(100, fraction * 100)}%`,
+            ...(color ? { backgroundColor: color } : {}),
+          }}
           initial={reduce ? false : { scaleX: 0 }}
           whileInView={{ scaleX: 1 }}
           viewport={{ once: true }}
