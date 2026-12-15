@@ -18,6 +18,7 @@ import {
   SALARY,
   SALARY_RECURRENCE,
   THIS_MONTH,
+  monthsBefore,
   occurrence,
   recurrence,
 } from '@test/open-finance-fixtures';
@@ -210,6 +211,64 @@ describe('RecurrencesPage', () => {
       within(expenses).getByRole('heading', { name: 'nenhuma assinatura este mês' }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'o mês' })).not.toBeInTheDocument();
+  });
+
+  it('o card mostra o selo do mês, as mini barras e quando a cobrança subiu', async () => {
+    const gym = recurrence({
+      id: 'rec-gym',
+      name: 'Academia',
+      amountCents: 10000,
+      occurrences: [
+        occurrence({
+          recurrenceId: 'rec-gym',
+          month: monthsBefore(1),
+          status: 'SEEN',
+          amountCents: 12990,
+          date: `${monthsBefore(1)}-06`,
+        }),
+        occurrence({ recurrenceId: 'rec-gym', amountCents: 10000 }),
+      ],
+    });
+    mockGetRequest('/recurrences', { recurrences: [gym, NETFLIX, SPOTIFY] });
+
+    renderPage();
+
+    const tile = await screen.findByRole('listitem', { name: 'Academia' });
+    expect(
+      within(tile)
+        .getByText(/^prevista para/)
+        .closest('[data-status]'),
+    ).toHaveAttribute('data-status', 'projected');
+    const bars = within(tile).getByRole('group', { name: 'Academia, mês a mês' });
+    expect(within(bars).getAllByRole('button')).toHaveLength(2);
+    expect(within(tile).getByText(/^subiu para/)).toHaveTextContent(/R\$\s129,90/);
+    const spotify = screen.getByRole('listitem', { name: 'Spotify' });
+    expect(
+      within(spotify)
+        .getByText(/^atrasada/)
+        .closest('[data-status]'),
+    ).toHaveAttribute('data-status', 'bad');
+  });
+
+  it('as encerradas ficam recolhidas no fim da seção', async () => {
+    const old = recurrence({
+      id: 'rec-old',
+      name: 'Antiga',
+      endMonth: monthsBefore(2),
+      occurrences: [],
+    });
+    mockGetRequest('/recurrences', { recurrences: [NETFLIX, old] });
+    const user = userEvent.setup();
+
+    renderPage();
+
+    await screen.findByRole('listitem', { name: 'Netflix' });
+    expect(screen.queryByRole('listitem', { name: 'Antiga' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'ver a encerrada' }));
+    const tile = screen.getByRole('listitem', { name: 'Antiga' });
+    expect(within(tile).getByText('encerrada')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'esconder as encerradas' }));
+    expect(screen.queryByRole('listitem', { name: 'Antiga' })).not.toBeInTheDocument();
   });
 
   it('confere o formulário antes de mandar', async () => {

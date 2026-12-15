@@ -1,4 +1,5 @@
 import { formatShortDate } from '@shared/lib/format';
+import { type Status } from '@shared/ui/status-badge';
 import { type IOccurrence, type IRecurrenceKind } from './recurrences-api';
 
 export const KIND_COPY: Record<
@@ -26,18 +27,30 @@ export const KIND_COPY: Record<
 
 export type IOccurrenceTone = 'positive' | 'negative' | 'neutral';
 
-/** O que aconteceu com a ocorrência, numa frase curta, e o tom da etiqueta. */
+/** O que aconteceu com a ocorrência, numa frase curta, o tom da etiqueta e o estado do kit. */
 export function occurrenceLabel(
   occurrence: IOccurrence,
   kind: IRecurrenceKind,
-): { readonly text: string; readonly tone: IOccurrenceTone } {
+): { readonly text: string; readonly tone: IOccurrenceTone; readonly status: Status } {
   if (occurrence.status === 'SEEN') {
     const verb = kind === 'EXPENSE' ? 'cobrada' : 'chegou';
-    return { text: `${verb} em ${formatShortDate(occurrence.date!)}`, tone: 'positive' };
+    return {
+      text: `${verb} em ${formatShortDate(occurrence.date!)}`,
+      tone: 'positive',
+      status: 'good',
+    };
   }
-  if (occurrence.status === 'MISSED') return { text: 'não veio', tone: 'negative' };
+  if (occurrence.status === 'MISSED') return { text: 'não veio', tone: 'negative', status: 'bad' };
   if (occurrence.late) {
-    return { text: `atrasada, era ${formatShortDate(occurrence.expectedDate)}`, tone: 'negative' };
+    return {
+      text: `atrasada, era ${formatShortDate(occurrence.expectedDate)}`,
+      tone: 'negative',
+      status: 'bad',
+    };
   }
-  return { text: `prevista para ${formatShortDate(occurrence.expectedDate)}`, tone: 'neutral' };
+  return {
+    text: `prevista para ${formatShortDate(occurrence.expectedDate)}`,
+    tone: 'neutral',
+    status: 'projected',
+  };
 }
