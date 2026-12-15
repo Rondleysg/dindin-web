@@ -335,7 +335,8 @@ describe('início: os cards do mês', () => {
 
     const categories = await screen.findByRole('region', { name: 'gasto por categoria' });
     const food = within(categories).getByText('Alimentação').closest('li')!;
-    expect(food).toHaveTextContent('+50%');
+    // Gasto que sobe é ruim: seta para cima, na cor de ruim.
+    expect(within(food).getByText('50%').parentElement).toHaveAttribute('data-meaning', 'bad');
     expect(within(categories).getByText('total')).toBeInTheDocument();
   });
 

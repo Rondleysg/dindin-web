@@ -1,33 +1,55 @@
 import { motion, useReducedMotion } from 'motion/react';
-import { AnimatedNumber } from '@shared/ui/charts';
 import { type IDashboard } from '../dashboard-api';
 import { Panel } from '@shared/ui/panel';
-import { heroNumberClass } from '@shared/ui/hero-number';
 import { DURATION, EASE_OUT } from '@shared/ui/motion/presets';
+import { Delta } from '@shared/ui/delta';
 import { Money } from '@shared/ui/money';
+import { formatMonth } from '@shared/lib/format';
+import { cashConclusion } from './conclusions';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
 
 /**
  * O saldo do mês nas contas: o que entrou menos o que saiu, classificado ou
  * não. Cada lado tem a sua barra, do tamanho do maior dos dois.
  */
-export function CashCard({ cash }: { readonly cash: IDashboard['cash'] }) {
-  const { formatCents, formatSignedCents } = useMoneyFormat();
+export function CashCard({
+  summary,
+  className,
+}: {
+  readonly summary: IDashboard;
+  readonly className?: string;
+}) {
+  const { cash } = summary;
+  const { formatCents } = useMoneyFormat();
+  const before = summary.trend.find((t) => t.month === summary.previous.month)?.cashBalanceCents;
+  const previousName = formatMonth(summary.previous.month).split(' ')[0]!;
   const reduce = useReducedMotion();
   const largest = Math.max(cash.inCents, cash.outCents);
   const sides = [
-    { key: 'in', name: 'entrou', value: cash.inCents, className: 'bg-positive' },
-    { key: 'out', name: 'saiu', value: cash.outCents, className: 'bg-negative' },
+    { key: 'in', name: 'entrou', value: cash.inCents, className: 'bg-good' },
+    { key: 'out', name: 'saiu', value: cash.outCents, className: 'bg-bad' },
   ];
   const moved = Math.abs(cash.ownTransfersCents);
 
   return (
-    <Panel title="saldo do mês" axis="o que entrou menos o que saiu das suas contas">
-      <AnimatedNumber
-        value={cash.balanceCents}
-        format={formatSignedCents}
-        className={heroNumberClass(formatSignedCents(cash.balanceCents))}
-      />
+    <Panel
+      title="saldo do mês"
+      conclusion={cashConclusion(cash)}
+      axis="o que entrou menos o que saiu das suas contas"
+      className={className}
+    >
+      <div className="space-y-1">
+        <Money cents={cash.balanceCents} size="kpi" signed className="block whitespace-nowrap" />
+        {before !== undefined && (
+          <Delta
+            now={cash.balanceCents}
+            before={before}
+            meaning="higherIsGood"
+            against={previousName}
+            mode="money"
+          />
+        )}
+      </div>
       {largest === 0 ? (
         <p className="text-sm text-ink-muted">nada entrou nem saiu das contas neste mês.</p>
       ) : (

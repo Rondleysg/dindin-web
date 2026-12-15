@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockGetRequest, mockNetworkError } from '@mocks/server';
 import { renderWithProviders } from '@test/render-with-providers';
@@ -75,9 +75,17 @@ describe('HomePage', () => {
       renderWithProviders(routes);
 
       const leftover = await screen.findByRole('region', { name: 'sobra do mês' });
-      // O número conta até o valor.
-      expect(await within(leftover).findByText(/^\+ R\$\s5\.811,05$/)).toBeInTheDocument();
+      // O número herói vem em partes (o R$ e os centavos menores); o texto continua inteiro.
+      // E conta até o valor.
+      await waitFor(() =>
+        expect(within(leftover).getByText('já sobrou').nextElementSibling).toHaveTextContent(
+          /^\+ R\$\s5\.811,05$/,
+        ),
+      );
       expect(within(leftover).getByText(/^\+ R\$\s5\.891,05$/)).toBeInTheDocument();
+      expect(
+        within(leftover).getByRole('heading', { name: /^sobram R\$\s5\.891,05 até o fim do mês$/ }),
+      ).toBeInTheDocument();
     });
 
     it('diz em que data cada número foi contado', async () => {

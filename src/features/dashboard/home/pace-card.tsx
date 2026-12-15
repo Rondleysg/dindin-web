@@ -7,22 +7,30 @@ import { Money } from '@shared/ui/money';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
 
 /** O ritmo de gasto: a área do mês contra a média, com o marcador de hoje. */
-export function PaceCard({ pace }: { readonly pace: IDashboard['pace'] }) {
+export function PaceCard({
+  pace,
+  className,
+}: {
+  readonly pace: IDashboard['pace'];
+  readonly className?: string;
+}) {
   const { formatCents, maskMoney } = useMoneyFormat();
   const base = `média de ${plural(pace.baseMonths, 'mês', 'meses')}`;
   return (
-    <Panel title="ritmo de gasto" axis="o meu gasto acumulado, pela data do lançamento">
+    <Panel
+      title="ritmo de gasto"
+      conclusion={maskMoney(paceMessage(pace))}
+      axis="o meu gasto acumulado, pela data do lançamento"
+      className={className}
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <p className="text-2xl font-extrabold whitespace-nowrap tabular-nums">
-          <Money cents={pace.spentCents} />
-        </p>
+        <Money cents={pace.spentCents} size="card" className="whitespace-nowrap" />
         {pace.baseMonths > 0 && (
           <p className="text-sm whitespace-nowrap text-ink-muted tabular-nums">
             média: <Money cents={pace.averageToDateCents} />
           </p>
         )}
       </div>
-      <p className="text-sm font-semibold">{maskMoney(paceMessage(pace))}</p>
       <PaceChart
         days={pace.days}
         today={pace.today}

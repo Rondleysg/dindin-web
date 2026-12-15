@@ -15,6 +15,7 @@ export function Delta({
   meaning,
   against,
   mode = 'percent',
+  short = false,
 }: {
   readonly now: number;
   readonly before: number;
@@ -22,19 +23,30 @@ export function Delta({
   /** Com o que se compara, já escrito: "nov", "a média". */
   readonly against: string;
   readonly mode?: 'percent' | 'money';
+  /** Só a seta e o número, para listas; a frase inteira fica no `title`. */
+  readonly short?: boolean;
 }) {
   const change = percentChange(now, before);
-  if (change === null) return null;
+  // Em %, precisa de uma base positiva; em dinheiro, a diferença basta.
+  if (mode === 'percent' && change === null) return null;
   const diff = now - before;
   if (diff === 0 || (mode === 'percent' && change === 0)) {
-    return <span className="text-xs font-semibold text-ink-muted">igual a {against}</span>;
+    return short ? null : (
+      <span className="text-xs font-semibold text-ink-muted">igual a {against}</span>
+    );
   }
   const up = diff > 0;
   const good = up === (meaning === 'higherIsGood');
   const Arrow = up ? TrendUpIcon : TrendDownIcon;
+  const phrase = `${up ? 'a mais' : 'a menos'} que ${against}`;
   return (
     <span
       data-meaning={good ? 'good' : 'bad'}
+      title={
+        short && mode === 'percent'
+          ? `${formatPercent(Math.abs(change ?? 0))} ${phrase}`
+          : undefined
+      }
       className={clsx(
         'inline-flex items-center gap-1 text-xs font-semibold',
         good ? 'text-good' : 'text-bad',
@@ -45,9 +57,9 @@ export function Delta({
         {mode === 'money' ? (
           <Money cents={Math.abs(diff)} animate={false} />
         ) : (
-          formatPercent(Math.abs(change))
-        )}{' '}
-        {up ? 'a mais' : 'a menos'} que {against}
+          formatPercent(Math.abs(change ?? 0))
+        )}
+        {!short && ` ${phrase}`}
       </span>
     </span>
   );

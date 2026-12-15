@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { animate, useReducedMotion } from 'motion/react';
 import { DURATION, EASE_OUT } from '@shared/ui/motion/presets';
 
@@ -11,11 +11,14 @@ export function AnimatedNumber({
   value,
   format,
   duration = DURATION.count,
+  render,
   className,
 }: {
   readonly value: number;
   readonly format: (value: number) => string;
   readonly duration?: number;
+  /** Desenha o texto formatado em partes (ex.: centavos menores); por padrão, o texto puro. */
+  readonly render?: (text: string) => ReactNode;
   readonly className?: string;
 }) {
   const reduce = useReducedMotion();
@@ -37,5 +40,6 @@ export function AnimatedNumber({
     return () => controls.stop();
   }, [value, reduce, duration]);
 
-  return <span className={className}>{format(shown)}</span>;
+  const text = format(shown);
+  return <span className={className}>{render ? render(text) : text}</span>;
 }

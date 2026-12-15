@@ -1,13 +1,19 @@
-import { AnimatedNumber, SegmentedBar } from '@shared/ui/charts';
+import { SegmentedBar } from '@shared/ui/charts';
 import { type IDashboard } from '../dashboard-api';
 import { Panel } from '@shared/ui/panel';
-import { heroNumberClass } from '@shared/ui/hero-number';
 import { Money } from '@shared/ui/money';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
+import { wealthConclusion } from './conclusions';
 
 /** Quanto tenho agora: contas, investimentos e o que tenho a receber, menos as faturas em aberto. */
-export function WealthCard({ wealth }: { readonly wealth: IDashboard['wealth'] }) {
-  const { formatCents, formatSignedCents } = useMoneyFormat();
+export function WealthCard({
+  wealth,
+  className,
+}: {
+  readonly wealth: IDashboard['wealth'];
+  readonly className?: string;
+}) {
+  const { formatCents } = useMoneyFormat();
   const parts = [
     { key: 'accounts', name: 'nas contas', value: wealth.accountsCents, className: 'bg-series-1' },
     {
@@ -29,14 +35,18 @@ export function WealthCard({ wealth }: { readonly wealth: IDashboard['wealth'] }
       className: 'bg-series-4',
     },
   ];
-  const format = (cents: number): string =>
-    cents < 0 ? formatSignedCents(cents) : formatCents(cents);
   return (
-    <Panel title="patrimônio" axis="agora, seja qual for o mês">
-      <AnimatedNumber
-        value={wealth.netCents}
-        format={format}
-        className={heroNumberClass(format(wealth.netCents))}
+    <Panel
+      title="patrimônio"
+      conclusion={wealthConclusion(wealth, formatCents)}
+      axis="agora, seja qual for o mês"
+      className={className}
+    >
+      <Money
+        cents={wealth.netCents}
+        size="kpi"
+        signed={wealth.netCents < 0}
+        className="block whitespace-nowrap"
       />
       <SegmentedBar
         segments={parts.map(({ key, value, className }) => ({
