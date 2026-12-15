@@ -179,6 +179,11 @@ export function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
+/** Quantos dias de `from` até `to` (negativo quando `to` vem antes). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((civilToDate(to).getTime() - civilToDate(from).getTime()) / 86_400_000);
+}
+
 /** Distância em dias entre duas datas civis: `hoje`, `amanhã`, `ontem`, `em 3 dias`, `há 3 dias`. */
 export function formatRelativeDay(civil: string, today: string = toCivilDate()): string {
   const days = Math.round(

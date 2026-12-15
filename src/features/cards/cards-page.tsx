@@ -1,28 +1,30 @@
 import { Link } from 'react-router';
-import { formatMonth, formatShortDate } from '@shared/lib/format';
-import { Badge } from '@shared/ui/badge';
-import { type ICard, type IBillSummary, cardLabel } from './cards-api';
-import { billStatus } from './bill-labels';
-import { useCards } from './use-cards';
+import { motion, useReducedMotion } from 'motion/react';
+import { formatMonth } from '@shared/lib/format';
+import { Meter } from '@shared/ui/meter';
 import { Money } from '@shared/ui/money';
+import { FIRST_LOAD } from '@shared/ui/motion/presets';
+import { Reveal } from '@shared/ui/motion/reveal';
+import { StatusBadge } from '@shared/ui/status-badge';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
-import { EmptyState, ErrorState, Loading, SkeletonKpi } from '@shared/ui/states';
+import { EmptyState, ErrorState, Loading, Skeleton, SkeletonKpi } from '@shared/ui/states';
+import { billStatus, LIMIT_THRESHOLDS } from './bill-labels';
+import { CardArt } from './card-art';
+import { cardTotals, nextDueOf } from './card-totals';
+import { CardKpis, ToPayCard } from './cards-overview';
+import { type ICard, type IBillSummary, cardLabel } from './cards-api';
+import { useCards } from './use-cards';
 
-function LimitBar({ card }: { readonly card: ICard }) {
+function Limit({ card }: { readonly card: ICard }) {
   if (card.limitCents === null || card.usedCents === null || card.limitCents <= 0) return null;
-  const used = Math.min(100, Math.max(0, (card.usedCents / card.limitCents) * 100));
   return (
     <div className="space-y-1.5">
-      <div
-        role="meter"
-        aria-label={`limite usado de ${cardLabel(card)}`}
-        aria-valuemin={0}
-        aria-valuemax={card.limitCents}
-        aria-valuenow={card.usedCents}
-        className="h-2 overflow-hidden rounded-full bg-raised"
-      >
-        <div className="h-full rounded-full bg-brand" style={{ width: `${used}%` }} />
-      </div>
+      <Meter
+        value={card.usedCents}
+        max={card.limitCents}
+        label={`limite usado de ${cardLabel(card)}`}
+        thresholds={LIMIT_THRESHOLDS}
+      />
       <p className="flex flex-wrap justify-between gap-x-3 text-xs text-ink-muted">
         <span className="whitespace-nowrap">
           usado <Money cents={card.usedCents} />
@@ -60,13 +62,12 @@ function BillLink({
         <span className="block text-sm font-semibold">
           {title} · {formatMonth(bill.month)}
         </span>
-        <span className="block text-xs text-ink-muted">vence {formatShortDate(bill.dueDate)}</span>
-      </span>
-      <span className="flex shrink-0 flex-col items-end gap-1">
-        <span className="font-bold tabular-nums">
-          <Money cents={bill.totalCents} />
+        <span className="block text-xs text-ink-muted">
+          <StatusBadge status={status.status}>{maskMoney(status.label)}</StatusBadge>
         </span>
-        <Badge tone={status.tone}>{maskMoney(status.label)}</Badge>
+      </span>
+      <span className="shrink-0 font-bold whitespace-nowrap tabular-nums">
+        <Money cents={bill.totalCents} />
       </span>
     </Link>
   );
@@ -74,25 +75,35 @@ function BillLink({
 
 function CardTile({ card }: { readonly card: ICard }) {
   return (
-    <li className="space-y-4 rounded-card border border-line bg-surface p-5">
-      <div>
-        <h2 className="font-bold">{cardLabel(card)}</h2>
-        {card.institution && <p className="text-sm text-ink-muted">{card.institution}</p>}
+    <li className="flex flex-col gap-5 rounded-card border border-line bg-surface p-5 md:flex-row">
+      <div className="md:w-56 md:shrink-0">
+        <CardArt card={card} />
       </div>
-      <LimitBar card={card} />
-      <div className="-mx-3 space-y-1">
-        {card.openBill && <BillLink card={card} bill={card.openBill} title="aberta" />}
-        {card.lastClosedBill && <BillLink card={card} bill={card.lastClosedBill} title="fechada" />}
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-4">
+        <Limit card={card} />
+        <div className="-mx-3 grid gap-1 lg:grid-cols-2">
+          {card.openBill && <BillLink card={card} bill={card.openBill} title="aberta" />}
+          {card.lastClosedBill && (
+            <BillLink card={card} bill={card.lastClosedBill} title="fechada" />
+          )}
+        </div>
       </div>
     </li>
   );
 }
 
 export function CardsPage() {
+  const reduce = useReducedMotion();
   const cards = useCards();
+  const list = cards.data ?? [];
+  const totals = cardTotals(list);
+  // O cartão cuja fatura vence primeiro vem primeiro.
+  const ordered = [...list].sort(
+    (a, b) => nextDueOf(a).localeCompare(nextDueOf(b)) || a.name.localeCompare(b.name),
+  );
 
   return (
-    <section className="space-y-8">
+    <section className="space-y-6">
       <div>
         <h1 className="text-3xl font-extrabold tracking-tight">cartões</h1>
         <p className="mt-1 max-w-xl text-ink-muted">
@@ -102,7 +113,10 @@ export function CardsPage() {
       </div>
       {cards.isPending && (
         <Loading label="carregando os cartões">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <Skeleton className="h-72 rounded-[2rem] sm:col-span-2 xl:row-span-2 xl:h-auto" />
+            <SkeletonKpi />
+            <SkeletonKpi />
             <SkeletonKpi />
             <SkeletonKpi />
           </div>
@@ -111,7 +125,7 @@ export function CardsPage() {
       {cards.isError && (
         <ErrorState title="Não foi possível carregar os cartões." onRetry={cards.refetch} />
       )}
-      {cards.isSuccess && cards.data.length === 0 && (
+      {cards.isSuccess && list.length === 0 && (
         <EmptyState
           title={
             <>
@@ -124,12 +138,29 @@ export function CardsPage() {
           }
         />
       )}
-      {cards.isSuccess && cards.data.length > 0 && (
-        <ul className="grid gap-4 sm:grid-cols-2">
-          {cards.data.map((card) => (
-            <CardTile key={card.id} card={card} />
-          ))}
-        </ul>
+      {cards.isSuccess && list.length > 0 && (
+        <>
+          {/*
+            Em cima, o destaque e os 4 números. No `xl`, o destaque ocupa duas
+            linhas, a altura dos números em 2×2 ao lado.
+          */}
+          <motion.div
+            variants={FIRST_LOAD}
+            initial={reduce ? false : 'hidden'}
+            animate="shown"
+            className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+          >
+            <ToPayCard totals={totals} className="rounded-[2rem] sm:col-span-2 xl:row-span-2" />
+            <CardKpis totals={totals} />
+          </motion.div>
+          <Reveal>
+            <ul aria-label="cartões" className="grid gap-4 2xl:grid-cols-2">
+              {ordered.map((card) => (
+                <CardTile key={card.id} card={card} />
+              ))}
+            </ul>
+          </Reveal>
+        </>
       )}
     </section>
   );

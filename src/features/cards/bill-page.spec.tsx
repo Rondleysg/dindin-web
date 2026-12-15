@@ -195,7 +195,7 @@ describe('BillPage', () => {
 
     const summary = await screen.findByRole('region', { name: 'resumo da fatura' });
     expect(within(summary).getByText('fechada')).toBeInTheDocument();
-    expect(within(summary).getByText(/pago R\$\s100,00 de R\$\s310,00/)).toBeInTheDocument();
+    expect(within(summary).getByText(/falta R\$\s210,00/)).toBeInTheDocument();
     expect(within(summary).getByText(/mínimo R\$\s45,00/)).toBeInTheDocument();
     expect(within(summary).getByRole('list', { name: 'encargos' })).toHaveTextContent(
       'IOF: R$ 10,00',
