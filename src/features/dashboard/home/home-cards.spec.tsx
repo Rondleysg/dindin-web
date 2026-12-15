@@ -8,6 +8,11 @@ import { routes } from '@app/routes';
 import { api } from '@shared/lib/api-client';
 import { paceMessage } from './pace-message';
 
+/** Os detalhes do mês começam recolhidos: abre antes de procurar os painéis. */
+async function openMonthDetails(): Promise<void> {
+  await userEvent.click(await screen.findByRole('button', { name: 'ver detalhes do mês' }));
+}
+
 describe('início: os cards do mês', () => {
   beforeEach(() => {
     mockSignedIn();
@@ -33,11 +38,46 @@ describe('início: os cards do mês', () => {
     );
     expect(document.body).not.toHaveTextContent(/R\$\s?\d/);
     expect(document.body).toHaveTextContent('R$ ••••');
+    // O fluxo e os detalhes abertos também escondem.
+    expect(screen.getByRole('region', { name: 'para onde vai a receita' })).toHaveTextContent(
+      'R$ ••••',
+    );
+    await user.click(screen.getByRole('button', { name: 'ver detalhes do mês' }));
+    expect(document.body).not.toHaveTextContent(/R\$\s?\d/);
     // Os rótulos dos gráficos também escondem.
     const labels = [...document.querySelectorAll('[aria-label]')].map((el) =>
       el.getAttribute('aria-label'),
     );
     expect(labels.join(' ')).not.toMatch(/R\$\s?\d/);
+  });
+
+  it('mostra para onde vai a receita, com a frase do destino que mais leva', async () => {
+    renderWithProviders(routes);
+
+    const flow = await screen.findByRole('region', { name: 'para onde vai a receita' });
+    expect(
+      within(flow).getByRole('heading', { name: '70% do que entra vai para a sobra' }),
+    ).toBeInTheDocument();
+    expect(
+      within(flow).getByRole('img', { name: 'o que entra no mês e para onde vai' }),
+    ).toBeInTheDocument();
+  });
+
+  it('os detalhes do mês começam recolhidos e abrem ao clicar', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(routes);
+
+    const toggle = await screen.findByRole('button', { name: 'ver detalhes do mês' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: 'receita' })).not.toBeInTheDocument();
+
+    await user.click(toggle);
+
+    expect(screen.getByRole('button', { name: 'esconder detalhes do mês' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(screen.getByRole('region', { name: 'receita' })).toBeInTheDocument();
   });
 
   it('mostra as frases do mês, com o tom dito em palavra', async () => {
@@ -66,6 +106,7 @@ describe('início: os cards do mês', () => {
       }),
     );
     renderWithProviders(routes);
+    await openMonthDetails();
 
     const leftover = await screen.findByRole('region', { name: 'sobra do mês' });
     expect(leftover).toHaveTextContent(/sem contar R\$\s42\.350,00 em entradas/);
@@ -276,6 +317,7 @@ describe('início: os cards do mês', () => {
       }),
     );
     renderWithProviders(routes);
+    await openMonthDetails();
 
     const panel = await screen.findByRole('region', { name: 'dava para evitar' });
     expect(panel).toHaveTextContent(/IOFR\$\s15,00/);
@@ -285,6 +327,7 @@ describe('início: os cards do mês', () => {
 
   it('sem nada a evitar, o painel não aparece', async () => {
     renderWithProviders(routes);
+    await openMonthDetails();
 
     await screen.findByRole('region', { name: 'receita' });
     expect(screen.queryByRole('region', { name: 'dava para evitar' })).not.toBeInTheDocument();
@@ -299,6 +342,7 @@ describe('início: os cards do mês', () => {
       }),
     );
     renderWithProviders(routes);
+    await openMonthDetails();
 
     await screen.findByRole('region', { name: 'receita' });
     expect(screen.queryByRole('region', { name: 'pessoas' })).not.toBeInTheDocument();

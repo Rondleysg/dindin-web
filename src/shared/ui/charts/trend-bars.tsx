@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { clsx } from 'clsx';
 import { DURATION, EASE_OUT } from '@shared/ui/motion/presets';
+import { ChartTooltip, TooltipRow } from './chart-tooltip';
 
 export interface ITrendMonth {
   readonly key: string;
@@ -113,34 +114,18 @@ export function TrendBars({
                 </span>
               )}
               {isActive && (
-                <div
-                  role="status"
-                  className="pointer-events-none absolute bottom-full z-10 mb-2 min-w-40 rounded-field border border-line bg-surface px-3 py-2 text-xs shadow-lg"
-                >
-                  <p className="font-semibold text-ink-muted">{month.label}</p>
-                  <p className="flex items-center gap-2">
-                    <span className="h-0.5 w-3 rounded-full bg-series-1" />
-                    <span className="font-bold tabular-nums">{format(month.income)}</span>
-                    <span className="text-ink-muted">receita</span>
-                  </p>
-                  <p className="flex items-center gap-2">
-                    <span className="h-0.5 w-3 rounded-full bg-series-2" />
-                    <span className="font-bold tabular-nums">{format(month.expense)}</span>
-                    <span className="text-ink-muted">meu gasto</span>
-                  </p>
-                  <p className="flex items-center gap-2">
-                    <span className="h-0.5 w-3" />
-                    <span className="font-bold tabular-nums">{formatLeftover(month.leftover)}</span>
-                    <span className="text-ink-muted">sobra</span>
-                  </p>
+                <ChartTooltip left={50} title={month.label}>
+                  <TooltipRow swatch="bg-series-1" value={format(month.income)} label="receita" />
+                  <TooltipRow
+                    swatch="bg-series-2"
+                    value={format(month.expense)}
+                    label="meu gasto"
+                  />
+                  <TooltipRow value={formatLeftover(month.leftover)} label="sobra" />
                   {month.cash !== undefined && (
-                    <p className="flex items-center gap-2">
-                      <span className="h-0.5 w-3" />
-                      <span className="font-bold tabular-nums">{formatLeftover(month.cash)}</span>
-                      <span className="text-ink-muted">nas contas</span>
-                    </p>
+                    <TooltipRow value={formatLeftover(month.cash)} label="nas contas" />
                   )}
-                </div>
+                </ChartTooltip>
               )}
             </li>
           );

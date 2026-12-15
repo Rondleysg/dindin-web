@@ -1,11 +1,9 @@
 import { type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { clsx } from 'clsx';
-import { motion } from 'motion/react';
 import { occurrenceLabel } from '@features/recurrences/recurrence-labels';
 import { Badge } from '@shared/ui/badge';
 import { type IDashboard, type ITimeAxis } from '../dashboard-api';
-import { ENTER } from '@shared/ui/motion/presets';
 import { unclassifiedIncomeLink } from './unclassified-income';
 import { Money } from '@shared/ui/money';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
@@ -67,7 +65,7 @@ export function MonthDetails({ summary }: { readonly summary: IDashboard }) {
   const hasPeople = people.expectedCents + people.receivedCents + people.outstandingCents > 0;
 
   return (
-    <motion.div variants={ENTER} className="space-y-6">
+    <div className="space-y-6">
       {/* Sem pessoas nem empréstimos, os painéis que sobram ocupam a linha inteira. */}
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
         <Panel title="receita" axis={AXIS_COPY[income.axis]}>
@@ -185,6 +183,6 @@ export function MonthDetails({ summary }: { readonly summary: IDashboard }) {
           </ul>
         </section>
       )}
-    </motion.div>
+    </div>
   );
 }
