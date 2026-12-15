@@ -111,6 +111,7 @@ describe('MovementsPage', () => {
         movementPage([
           movement({
             date: '2026-12-07',
+            time: '23:30',
             description: 'PIZZARIA',
             status: 'PENDING',
             method: 'PIX',
@@ -132,7 +133,9 @@ describe('MovementsPage', () => {
       const seventh = await screen.findByRole('region', { name: /7 de dez/ });
       expect(within(seventh).getByText('PIZZARIA')).toBeInTheDocument();
       expect(within(seventh).getByText('pendente')).toBeInTheDocument();
-      expect(within(seventh).getByText('GOLD Conta Corrente •••• 2350 · pix')).toBeInTheDocument();
+      expect(
+        within(seventh).getByText('às 23:30 · GOLD Conta Corrente •••• 2350 · pix'),
+      ).toBeInTheDocument();
 
       const fifth = screen.getByRole('region', { name: /5 de dez/ });
       expect(within(fifth).getByText('+ R$ 8.500,00')).toBeInTheDocument();

@@ -80,6 +80,7 @@ export function MovementRow({
   const isFuture = movement.date > today;
   const isNeutral = NEUTRAL_CLASSIFICATIONS.has(movement.annotation.classification);
   const details = [
+    movement.time && `às ${movement.time}`,
     label && movement.description,
     account && accountLabel(account),
     METHOD_LABEL[movement.method],

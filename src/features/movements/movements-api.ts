@@ -25,6 +25,8 @@ export interface IMovement {
   readonly accountId: string;
   /** Data civil (`YYYY-MM-DD`) em São Paulo. */
   readonly date: string;
+  /** A hora em São Paulo (`HH:mm`); `null` quando o banco só mandou o dia. */
+  readonly time?: string | null;
   /** Negativo sai, positivo entra. */
   readonly amountCents: number;
   readonly description: string;

@@ -276,6 +276,7 @@ export function billDetail(overrides: Partial<IBillDetail> = {}): IBillDetail {
           id: 'mov-refund',
           accountId: CARD.id,
           date: '2026-12-22',
+          time: '09:15',
           amountCents: 3000,
           description: 'ESTORNO MERCADO',
           annotation: annotation({ classification: 'REFUND' }),

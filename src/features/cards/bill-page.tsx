@@ -83,6 +83,7 @@ function ItemRow({
           <p className="text-sm text-ink-muted">
             {label && `${bankName} · `}
             {!projected && formatShortDate(item.movement.date)}
+            {!projected && item.movement.time && ` às ${item.movement.time}`}
             {!projected && installment && ' · '}
             {installment &&
               (purchase ? (
