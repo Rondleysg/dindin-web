@@ -108,8 +108,8 @@ MonthBars({
   - aberta: "fecha em 13 dias";
   - futura: "R$ 1.234,56 já lançado ou previsto".
 - **Número herói:** o total, com `Money size="hero"`.
-- **Linhas de baixo:** "fecha 27/12 · vence 04/01 · mínimo R$ X" e a nota de hoje (de onde vem o total), em `text-sm opacity-75`.
-- **Pagamento:** com pagamento parcial ou atrasada com algo pago, um `Meter` de pago sobre o total, no tom do amarelo.
+- **Linhas de baixo:** "fecha 27/12 · vence 04/01 · mínimo R$ X", a contagem ("12 lançamentos · 3 parcelas previstas") e a nota de hoje (de onde vem o total), em `text-sm opacity-75`.
+- **Pagamento:** numa fechada ainda não paga, um `Meter` de pago sobre o total, no tom do amarelo.
 
 ### 2.4 Do que é feita (composição)
 
@@ -119,7 +119,7 @@ MonthBars({
   - **parcela nova:** a 1ª parcela de uma compra;
   - **parcela antiga:** parcelas de compras de faturas anteriores (2ª em diante), reais ou projetadas;
   - **assinaturas previstas:** os itens `EXPECTED`;
-  - **encargos:** os `charges` e a diferença entre o total do banco e a soma dos lançamentos.
+  - **encargos:** juros, multa e IOF que o banco lança como lançamento (pela descrição), mais a diferença entre o total do banco e a soma dos lançamentos. Os `charges` aparecem por extenso embaixo da legenda.
 - Créditos e estornos (valores positivos) não entram nas fatias: viram uma linha embaixo, "− R$ 12,34 de estornos".
 - **A parte das pessoas:** uma linha "R$ 123,45 disso é das pessoas", somando as partes do rateio de outras pessoas (`shares` com `personId`). Antes de implementar, conferir se a parte de um rateio de compra vale por parcela ou pela compra inteira.
 - **Título-conclusão:** a maior fatia, por exemplo "metade é parcela antiga" (de 45% a 55%), "62% é à vista" ou "tudo à vista".
