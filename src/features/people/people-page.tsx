@@ -1,21 +1,21 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { motion, useReducedMotion } from 'motion/react';
+import { useLoans } from '@features/loans/use-loans';
+import { FIRST_LOAD } from '@shared/ui/motion/presets';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { describeApiError } from '@shared/lib/describe-api-error';
 import { parseCents } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
-import { Badge } from '@shared/ui/badge';
 import { Button } from '@shared/ui/button';
 import { SelectField } from '@shared/ui/select-field';
 import { TextField } from '@shared/ui/text-field';
 import { type IPerson } from './people-api';
-import { openingCentsOf, outstandingLabel } from './people-labels';
+import { ToReceiveCard, WhoOwesCard } from './people-overview';
+import { openingCentsOf } from './people-labels';
 import { StartDateForm } from './start-date-form';
 import { useCreatePerson, usePeople, useUpdatePerson } from './use-people';
-import { Money } from '@shared/ui/money';
-import { useMoneyFormat } from '@shared/ui/use-money-format';
 import { EmptyState, ErrorState, Loading, SkeletonKpi, SkeletonList } from '@shared/ui/states';
 
 const personSchema = z.object({
@@ -90,34 +90,6 @@ function NewPersonForm() {
   );
 }
 
-function PersonTile({ person }: { readonly person: IPerson }) {
-  const { formatCents, maskMoney } = useMoneyFormat();
-  const { balance } = person;
-  return (
-    <li>
-      <Link
-        to={`/pessoas/${person.id}`}
-        className="flex items-center justify-between gap-3 rounded-card border border-line bg-surface p-5 transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:outline-focus"
-      >
-        <span className="min-w-0">
-          <span className="block truncate font-bold">{person.name}</span>
-          <span className="mt-1 flex flex-wrap gap-1.5">
-            {balance.overdueCents > 0 && (
-              <Badge tone="negative">vencido {formatCents(balance.overdueCents)}</Badge>
-            )}
-            {balance.upcomingCents !== 0 && (
-              <Badge>a vencer {formatCents(balance.upcomingCents)}</Badge>
-            )}
-          </span>
-        </span>
-        <span className="shrink-0 text-right font-bold tabular-nums">
-          {maskMoney(outstandingLabel(balance.outstandingCents))}
-        </span>
-      </Link>
-    </li>
-  );
-}
-
 function ArchivedPeople({ people }: { readonly people: readonly IPerson[] }) {
   const update = useUpdatePerson();
   if (people.length === 0) return null;
@@ -148,8 +120,8 @@ function ArchivedPeople({ people }: { readonly people: readonly IPerson[] }) {
 export function PeoplePage() {
   const people = usePeople();
   const active = (people.data ?? []).filter((person) => !person.archived);
-  const toReceive = active.reduce((sum, p) => sum + Math.max(0, p.balance.outstandingCents), 0);
-  const overdue = active.reduce((sum, p) => sum + p.balance.overdueCents, 0);
+  const loans = useLoans();
+  const reduce = useReducedMotion();
 
   return (
     <section className="space-y-8">
@@ -175,32 +147,18 @@ export function PeoplePage() {
       )}
       {people.isSuccess && (
         <>
-          <section
-            aria-label="a receber"
-            className="grid gap-4 rounded-card bg-brand p-6 text-on-brand sm:grid-cols-2"
-          >
-            <div>
-              <p className="text-sm font-semibold">a receber</p>
-              <p className="text-4xl font-extrabold tracking-tight tabular-nums">
-                <Money cents={toReceive} />
-              </p>
-            </div>
-            <div>
-              <p className="text-sm font-semibold">já vencido</p>
-              <p className="text-4xl font-extrabold tracking-tight tabular-nums">
-                <Money cents={overdue} />
-              </p>
-            </div>
-          </section>
-
           {active.length === 0 ? (
             <EmptyState title={<>ninguém ainda. cadastre abaixo quem divide gasto com você.</>} />
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {active.map((person) => (
-                <PersonTile key={person.id} person={person} />
-              ))}
-            </ul>
+            <motion.div
+              variants={FIRST_LOAD}
+              initial={reduce ? false : 'hidden'}
+              animate="shown"
+              className="space-y-4"
+            >
+              <ToReceiveCard people={active} />
+              <WhoOwesCard people={active} loans={loans.data ?? []} />
+            </motion.div>
           )}
           <NewPersonForm />
           <StartDateForm />

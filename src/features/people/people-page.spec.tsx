@@ -4,6 +4,7 @@ import { mockGetRequest, mockPatchRequest, mockPostRequest } from '@mocks/server
 import { renderWithProviders } from '@test/render-with-providers';
 import { mockSignedIn } from '@test/auth-fixtures';
 import { ANA, BIA, balance, person } from '@test/open-finance-fixtures';
+import { loan } from '@test/loan-fixtures';
 import { routes } from '@app/routes';
 import { api } from '@shared/lib/api-client';
 
@@ -22,28 +23,47 @@ describe('PeoplePage', () => {
     mockSignedIn();
     mockGetRequest('/people', { people: [ANA_OWING, BIA_CREDIT, CAIO_ARCHIVED] });
     mockGetRequest('/settings', { settings: { startDate: null } });
+    mockGetRequest('/loans', { loans: [] });
   });
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('mostra quanto há a receber e o saldo de cada pessoa', async () => {
+  it('mostra quanto há a receber e o saldo de cada pessoa, do maior para o menor', async () => {
     renderPage();
 
     const summary = await screen.findByRole('region', { name: 'a receber' });
     // O crédito da Bia não abate o que a Ana deve.
-    expect(within(summary).getByText(/^R\$\s70,00$/)).toBeInTheDocument();
-    expect(within(summary).getByText(/^R\$\s40,00$/)).toBeInTheDocument();
-
-    const ana = screen.getByRole('link', { name: /Ana/ });
-    expect(ana).toHaveAttribute('href', `/pessoas/${ANA.id}`);
-    expect(within(ana).getByText(/vencido R\$\s40,00/)).toBeInTheDocument();
-    expect(within(ana).getByText(/a vencer R\$\s30,00/)).toBeInTheDocument();
-    expect(within(ana).getByText(/falta R\$\s70,00/)).toBeInTheDocument();
     expect(
-      within(screen.getByRole('link', { name: /Bia/ })).getByText(/crédito de R\$\s10,00/),
+      within(summary).getByRole('heading', { name: /^Ana te deve R\$\s70,00$/ }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Caio/ })).not.toBeInTheDocument();
+    await waitFor(() => expect(summary).toHaveTextContent(/já vencido\s*R\$\s40,00/));
+    expect(summary).toHaveTextContent(/a vencer\s*R\$\s30,00/);
+    expect(summary).toHaveTextContent(/e você deve R\$\s10,00 a 1 pessoa/);
+
+    const ranking = screen.getByRole('list', { name: 'quem te deve' });
+    const rows = within(ranking).getAllByRole('listitem');
+    expect(within(rows[0]!).getByRole('link', { name: 'Ana' })).toHaveAttribute(
+      'href',
+      `/pessoas/${ANA.id}`,
+    );
+    expect(rows[0]).toHaveTextContent(/vencido R\$\s40,00/);
+    expect(rows[0]).toHaveTextContent(/a vencer R\$\s30,00/);
+    expect(rows[0]).toHaveTextContent(/R\$\s70,00/);
+    expect(rows[1]).toHaveTextContent(/Bia.*crédito de R\$\s10,00/);
+    expect(screen.queryByRole('link', { name: 'Caio' })).not.toBeInTheDocument();
+  });
+
+  it('o empréstimo aberto aparece embaixo do nome, fora do saldo', async () => {
+    mockGetRequest('/loans', { loans: [loan({ id: 'l-1', personId: ANA.id })] });
+
+    renderPage();
+
+    const link = await screen.findByRole('link', { name: /de empréstimo/ });
+    expect(link).toHaveAttribute('href', '/emprestimos/l-1');
+    expect(
+      within(screen.getByRole('region', { name: 'a receber' })).getByRole('heading'),
+    ).toHaveTextContent(/R\$\s70,00/);
   });
 
   it('desarquiva quem está arquivado', async () => {
