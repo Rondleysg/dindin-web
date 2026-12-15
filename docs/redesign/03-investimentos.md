@@ -76,7 +76,7 @@ Os 4 usam o `KpiCard` do kit:
 
 - **Sem dado, sem "—":**
   - Quando o banco não informa o aplicado (`profitKnown: 'NONE'`), o rendimento mostra `StatusBadge neutral` "o banco não informa".
-  - Quando `yieldSince` é `null`, o KPI mostra "a partir de 2 dias de fotos".
+  - Quando `yieldSince` é `null`, o KPI mostra "ainda não dá para calcular", com o motivo embaixo: "precisa de dois dias de fotos" ou, quando há fotos mas só caixinhas, "só conta investimentos: as caixinhas não informam o que entra e sai".
   - Quando `profitKnown` é `SOME`, o texto auxiliar diz "em parte dos investimentos".
 
 ### 2.5 Evolução: `ProjectionChart`
@@ -119,7 +119,9 @@ ProjectionChart({
 - **Título-conclusão:** "62% está em caixinha" ou "62% está no Banco X". Com uma fatia só: "tudo em caixinha".
 - Trocar de aba anima as fatias de uma divisão para a outra.
 
-### 2.7 Este mês
+### 2.7 Aplicações e resgates do mês
+
+O card se chama "aplicações e resgates do mês" para não repetir o nome do KPI "este mês".
 
 - O `Panel` "este mês" fica com:
   - a linha de três números de hoje (aplicado, resgatado, imposto e IOF);
@@ -173,7 +175,7 @@ dindin-web
 | 3B  | dindin-web  | O bloco de cima (herói e KPIs), "onde está" com abas, "este mês" e as listas em cards |
 | 3C  | dindin-web  | `ProjectionChart` com marcas, no card de evolução                                     |
 
-O 3B depende do 3A, por causa do campo novo. O 3C pode vir antes ou depois do 3B.
+O 3B depende do 3A, por causa do campo novo. O 3C pode vir antes ou depois do 3B. No 3B, o card de evolução sai: a linha do saldo fica no herói até o 3C trazer o `ProjectionChart`.
 
 ## 6. Verificação
 

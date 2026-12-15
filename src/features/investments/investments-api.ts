@@ -79,10 +79,18 @@ export interface IInvestmentOverview {
   readonly byType: readonly { readonly key: string; readonly cents: number }[];
   readonly byInstitution: readonly { readonly name: string; readonly cents: number }[];
   readonly evolution: readonly { readonly date: string; readonly cents: number }[];
+  /**
+   * Quanto os investimentos renderam entre a primeira e a última foto, sem as
+   * caixinhas (o banco não manda as entradas e saídas delas). Nulo com menos de
+   * dois dias de foto ou sem investimento com dinheiro no período.
+   */
   readonly yieldSince: {
     readonly from: string;
     readonly to: string;
     readonly cents: number;
+    readonly scope: 'INVESTMENTS';
+    /** Quantos investimentos entraram na conta. */
+    readonly count: number;
   } | null;
   readonly month: {
     readonly month: string;

@@ -69,7 +69,13 @@ export function investmentOverview(
       { date: '2026-12-01', cents: 1_500_000 },
       { date: '2026-12-08', cents: 1_550_000 },
     ],
-    yieldSince: { from: '2026-12-01', to: '2026-12-08', cents: 4_200 },
+    yieldSince: {
+      from: '2026-12-01',
+      to: '2026-12-08',
+      cents: 4_200,
+      scope: 'INVESTMENTS',
+      count: 2,
+    },
     month: {
       month: '2026-12',
       appliedCents: 45_800,
