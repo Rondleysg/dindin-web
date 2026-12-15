@@ -35,7 +35,7 @@ export function ToChargeCard({
         <Money cents={toCharge} size="hero" animate className="block whitespace-nowrap" />
         <dl className="flex flex-wrap gap-x-8 gap-y-2">
           <div>
-            <dt className="text-sm font-semibold opacity-75">vence no mês</dt>
+            <dt className="text-sm font-semibold opacity-75">a vencer no mês</dt>
             <dd className="text-2xl font-extrabold tracking-tight tabular-nums">
               <Money cents={due} size="kpi" className="whitespace-nowrap" />
             </dd>

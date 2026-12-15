@@ -24,7 +24,7 @@ export interface IMonthItem {
   /** O valor cheio, antes do que já foi pago. */
   readonly totalCents: number;
   readonly installment: { readonly number: number; readonly total: number } | null;
-  /** Venceu antes do mês. */
+  /** Já venceu: antes do mês, ou antes de hoje. */
   readonly overdue: boolean;
   readonly projected: boolean;
   readonly loan: { readonly id: string; readonly principalCents: number } | null;
@@ -36,7 +36,9 @@ export interface IPersonMonth {
   readonly month: string;
   /** O que vence no mês mais o que ficou de antes, já descontado o que foi pago. */
   readonly toChargeCents: number;
+  /** O que vence no mês e ainda não venceu. */
   readonly dueCents: number;
+  /** O que já venceu, antes do mês ou antes de hoje. */
   readonly overdueCents: number;
   /** O que ela pagou a mais no rateio. Não abate empréstimo. */
   readonly creditCents: number;
