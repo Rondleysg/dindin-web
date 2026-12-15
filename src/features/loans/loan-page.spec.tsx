@@ -27,9 +27,28 @@ describe('LoanPage', () => {
 
     expect(await screen.findByRole('heading', { name: /Ana/ })).toBeInTheDocument();
     expect(screen.getByText('R$ 1.000,00 em 10× mensais de R$ 130,00')).toBeInTheDocument();
+    // O destaque diz a situação numa frase, com o anel de parcelas pagas.
     const summary = screen.getByRole('region', { name: 'resumo' });
-    expect(within(summary).getByText('R$ 1.040,00')).toBeInTheDocument();
-    expect(within(summary).getByText('4,97% ao mês')).toBeInTheDocument();
+    expect(
+      within(summary).getByRole('heading', { name: /^1 parcela atrasada: R\$\s130,00$/ }),
+    ).toBeInTheDocument();
+    expect(
+      within(summary).getByRole('img', { name: '2 de 10 parcelas pagas' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('4,97% ao mês')).toBeInTheDocument();
+
+    // A trilha: uma bolinha por parcela, com o estado no nome.
+    const track = within(summary).getByRole('group', { name: 'as parcelas, da primeira à última' });
+    const dots = within(track).getAllByRole('button');
+    expect(dots.map((dot) => dot.getAttribute('data-status'))).toEqual([
+      'PAID',
+      'PAID',
+      'OVERDUE',
+      'PENDING',
+    ]);
+    expect(dots[2]).toHaveAccessibleName(/^3ª, 05\/11, R\$\s130,00, atrasada$/);
+    // Sem nada escolhido, o detalhe mostra a próxima a pagar.
+    expect(within(summary).getByRole('status')).toHaveTextContent(/^próxima: 3ª/);
 
     const installments = within(screen.getByRole('list', { name: 'parcelas' })).getAllByRole(
       'listitem',
@@ -87,8 +106,9 @@ describe('LoanPage', () => {
     await user.click(button);
     await waitFor(() => expect(post).toHaveBeenCalledWith('/loans/loan-ana/write-off', {}));
     const summary = await screen.findByRole('region', { name: 'resumo' });
-    expect(await within(summary).findByText('perdido')).toBeInTheDocument();
-    expect(within(summary).getByText('R$ 740,00')).toBeInTheDocument();
+    expect(
+      await within(summary).findByRole('heading', { name: /^dado como perdido: R\$\s740,00$/ }),
+    ).toBeInTheDocument();
 
     mockDeleteRequest('/loans/loan-ana/write-off', { loan: loan() });
     const del = vi.spyOn(api, 'delete');

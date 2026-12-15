@@ -1,5 +1,5 @@
-import { formatShortMonth } from '@shared/lib/format';
-import { type ILoanPeriodFlow, type ILoanPortfolio } from './loans-api';
+import { formatShortMonth, plural } from '@shared/lib/format';
+import { type ILoan, type ILoanPeriodFlow, type ILoanPortfolio } from './loans-api';
 
 /**
  * As frases-conclusão da lista de empréstimos: o que o número quer dizer.
@@ -45,4 +45,19 @@ export function byPersonConclusion(
   const top = [...people].sort((a, b) => b.remainingCents - a.remainingCents)[0];
   if (!top || top.remainingCents <= 0) return undefined;
   return `${top.personName} tem a maior parte: ${money(top.remainingCents)}`;
+}
+
+/** Um empréstimo: em dia, atrasado, quitado ou perdido, em uma frase. */
+export function loanConclusion(loan: ILoan, money: Money): string {
+  const { progress } = loan;
+  switch (progress.situation) {
+    case 'LOST':
+      return `dado como perdido: ${money(progress.lossCents)}`;
+    case 'PAID_OFF':
+      return `quitado: voltou ${money(progress.receivedCents)}, com ${money(progress.realizedProfitCents)} de lucro`;
+    case 'OVERDUE':
+      return `${plural(progress.overdueInstallmentsCount, 'parcela atrasada', 'parcelas atrasadas')}: ${money(progress.overdueCents)}`;
+    case 'ON_TIME':
+      return `em dia: faltam ${money(progress.remainingCents)} em ${plural(progress.remainingInstallmentsCount, 'parcela', 'parcelas')}`;
+  }
 }

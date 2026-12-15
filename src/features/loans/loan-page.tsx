@@ -1,12 +1,21 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { clsx } from 'clsx';
 import { describeApiError } from '@shared/lib/describe-api-error';
-import { formatFullDate, formatShortDate, toCivilDate } from '@shared/lib/format';
+import {
+  formatFullDate,
+  formatRelativeDay,
+  formatShortDate,
+  toCivilDate,
+} from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
 import { Badge } from '@shared/ui/badge';
 import { Button } from '@shared/ui/button';
 import { LoanForm } from './loan-form';
+import { LoanHero } from './loan-hero';
+import { Meter } from '@shared/ui/meter';
+import { Panel } from '@shared/ui/panel';
+import { type Status, StatusBadge } from '@shared/ui/status-badge';
 import { contractLabel, INSTALLMENT_STATUS, rateLabel, SITUATION } from './loan-labels';
 import { type ILoanInstallment, type ILoanMovement, type ILoanPriorPayment } from './loans-api';
 import { useDeleteLoan, useLoan, useWriteOff } from './use-loans';
@@ -14,13 +23,11 @@ import { Money } from '@shared/ui/money';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
 import { EmptyState, ErrorState, Loading, SkeletonKpi, SkeletonList } from '@shared/ui/states';
 
-function Stat({ label, value, tone }: { label: string; value: string; tone?: 'negative' }) {
+function Stat({ label, children }: { readonly label: string; readonly children: ReactNode }) {
   return (
-    <div>
-      <p className="text-xs font-semibold text-ink-muted">{label}</p>
-      <p className={clsx('font-bold tabular-nums', tone === 'negative' && 'text-negative')}>
-        {value}
-      </p>
+    <div className="min-w-0 space-y-1">
+      <dt className="text-xs font-semibold text-ink-muted">{label}</dt>
+      <dd className="text-lg font-bold whitespace-nowrap tabular-nums">{children}</dd>
     </div>
   );
 }
@@ -31,11 +38,18 @@ function dueLabel(civil: string): string {
   return civil.slice(0, 4) === toCivilDate().slice(0, 4) ? short : `${short}/${civil.slice(2, 4)}`;
 }
 
-const STATUS_TONE: Record<ILoanInstallment['status'], string> = {
-  PAID: 'text-positive',
-  PARTIAL: 'text-ink',
-  OVERDUE: 'text-negative',
-  PENDING: 'text-ink-muted',
+/** Na última semana, "ontem" ou "há 3 dias"; antes disso, a data. */
+function receivedLabel(civil: string): string {
+  const today = toCivilDate();
+  const days = (Date.parse(`${today}T12:00:00Z`) - Date.parse(`${civil}T12:00:00Z`)) / 86_400_000;
+  return days >= 0 && days <= 7 ? formatRelativeDay(civil, today) : dueLabel(civil);
+}
+
+const STATUS_BADGE: Record<ILoanInstallment['status'], Status> = {
+  PAID: 'good',
+  PARTIAL: 'attention',
+  OVERDUE: 'bad',
+  PENDING: 'neutral',
 };
 
 function MovementList({
@@ -60,16 +74,13 @@ function MovementList({
                 <span className="truncate font-semibold">{item.description}</span>
                 {item.toReview && <Badge>a revisar</Badge>}
               </span>
-              <span className="text-sm text-ink-muted">{dueLabel(item.date)}</span>
+              <span className="text-sm text-ink-muted">{receivedLabel(item.date)}</span>
             </span>
-            <span
-              className={clsx(
-                'shrink-0 font-bold tabular-nums',
-                item.amountCents > 0 && 'text-positive',
-              )}
-            >
-              <Money cents={Math.abs(item.amountCents)} />
-            </span>
+            <Money
+              cents={Math.abs(item.amountCents)}
+              meaning={item.amountCents > 0 ? 'good' : undefined}
+              className="shrink-0 font-bold"
+            />
           </li>
         ))}
       </ul>
@@ -93,10 +104,8 @@ function PriorPayments({ items }: { readonly items: readonly ILoanPriorPayment[]
             key={`${item.date}-${String(index)}`}
             className="flex justify-between gap-3 px-5 py-3"
           >
-            <span className="text-sm text-ink-muted">{dueLabel(item.date)}</span>
-            <span className="shrink-0 font-bold tabular-nums text-positive">
-              <Money cents={item.amountCents} />
-            </span>
+            <span className="text-sm text-ink-muted">{receivedLabel(item.date)}</span>
+            <Money cents={item.amountCents} meaning="good" className="shrink-0 font-bold" />
           </li>
         ))}
       </ul>
@@ -106,7 +115,7 @@ function PriorPayments({ items }: { readonly items: readonly ILoanPriorPayment[]
 
 /** Um empréstimo: o cronograma parcela a parcela e o que chegou pelo extrato. */
 export function LoanPage() {
-  const { formatCents, maskMoney } = useMoneyFormat();
+  const { maskMoney } = useMoneyFormat();
   const { loanId = '' } = useParams();
   const navigate = useNavigate();
   const detail = useLoan(loanId);
@@ -117,6 +126,8 @@ export function LoanPage() {
   const [error, setError] = useState<string | null>(null);
   const data = detail.data;
   const lost = data?.loan.status === 'WRITTEN_OFF';
+  // A parcela da vez: a primeira que ainda não foi paga.
+  const current = data?.installments.find((i) => i.status !== 'PAID')?.number;
 
   const toggleWriteOff = async (writtenOff: boolean): Promise<void> => {
     setError(null);
@@ -147,9 +158,9 @@ export function LoanPage() {
         <h1 className="flex flex-wrap items-center gap-3 text-3xl font-extrabold tracking-tight">
           {data ? data.loan.personName : 'empréstimo'}
           {data && (
-            <Badge tone={SITUATION[data.loan.progress.situation].tone}>
+            <StatusBadge status={SITUATION[data.loan.progress.situation].status}>
               {SITUATION[data.loan.progress.situation].label}
-            </Badge>
+            </StatusBadge>
           )}
         </h1>
         {data && <p className="text-ink-muted">{maskMoney(contractLabel(data.loan))}</p>}
@@ -166,49 +177,50 @@ export function LoanPage() {
       )}
       {data && (
         <>
-          <section
-            aria-label="resumo"
-            className="space-y-4 rounded-card border border-line bg-surface p-5"
-          >
-            {/* Dado como perdido, o destaque é a perda; o que faltava vai para baixo. */}
-            <p className="text-4xl font-extrabold tracking-tight tabular-nums">
-              <Money
-                cents={lost ? data.loan.progress.lossCents : data.loan.progress.remainingCents}
-              />
-              <span className="ml-2 text-base font-semibold text-ink-muted">
-                {lost ? 'perdido' : 'a receber'}
-              </span>
-            </p>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
-              <Stat label="taxa" value={rateLabel(data.loan.returns.monthlyRatePercent)} />
-              <Stat label="já voltou" value={formatCents(data.loan.progress.receivedCents)} />
-              <Stat
-                label="lucro realizado"
-                value={formatCents(data.loan.progress.realizedProfitCents)}
-              />
-              <Stat
-                label="lucro combinado"
-                value={formatCents(data.loan.returns.expectedProfitCents)}
-              />
-              <Stat
-                label="atrasado"
-                value={formatCents(data.loan.progress.overdueCents)}
-                tone={data.loan.progress.overdueCents > 0 ? 'negative' : undefined}
-              />
-              <Stat
-                label={lost ? 'faltava receber' : 'capital na rua'}
-                value={formatCents(
-                  lost ? data.loan.progress.remainingCents : data.loan.progress.capitalAtRiskCents,
-                )}
-              />
-            </div>
-            <p className="text-sm text-ink-muted">
-              emprestado em {formatFullDate(`${data.loan.lentOn}T15:00:00Z`)}
-              {data.loan.writtenOffOn &&
-                ` · baixa em ${formatFullDate(`${data.loan.writtenOffOn}T15:00:00Z`)}`}
-              {data.loan.note && ` · ${data.loan.note}`}
-            </p>
-          </section>
+          <LoanHero detail={data} />
+          <Panel title="o contrato" as="div" className="gap-3">
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3 xl:grid-cols-5">
+              <Stat label="taxa">{rateLabel(data.loan.returns.monthlyRatePercent)}</Stat>
+              <Stat label="já voltou">
+                <Money cents={data.loan.progress.receivedCents} />
+              </Stat>
+              {/* No celular, o lucro ocupa a linha: o "de R$ X" não cabe em meia. */}
+              <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1">
+                <dt className="text-xs font-semibold text-ink-muted">lucro</dt>
+                <dd className="space-y-1.5">
+                  <span className="block text-lg font-bold tabular-nums">
+                    <Money cents={data.loan.progress.realizedProfitCents} />
+                    <span className="text-sm font-medium whitespace-nowrap text-ink-muted">
+                      {' '}
+                      de <Money cents={data.loan.returns.expectedProfitCents} />
+                    </span>
+                  </span>
+                  <Meter
+                    value={data.loan.progress.realizedProfitCents}
+                    max={data.loan.returns.expectedProfitCents}
+                    label="lucro realizado do combinado"
+                    size="sm"
+                  />
+                </dd>
+              </div>
+              <Stat label={lost ? 'faltava receber' : 'capital na rua'}>
+                <Money
+                  cents={
+                    lost ? data.loan.progress.remainingCents : data.loan.progress.capitalAtRiskCents
+                  }
+                />
+              </Stat>
+              <Stat label="emprestado em">{formatFullDate(`${data.loan.lentOn}T15:00:00Z`)}</Stat>
+            </dl>
+            {(data.loan.writtenOffOn || data.loan.note) && (
+              <p className="text-sm text-ink-muted">
+                {data.loan.writtenOffOn &&
+                  `baixa em ${formatFullDate(`${data.loan.writtenOffOn}T15:00:00Z`)}`}
+                {data.loan.writtenOffOn && data.loan.note && ' · '}
+                {data.loan.note}
+              </p>
+            )}
+          </Panel>
 
           <div className="flex flex-wrap items-start gap-2">
             <Button variant="ghost" className="h-10" onClick={() => setEditing(!editing)}>
@@ -255,20 +267,26 @@ export function LoanPage() {
                 {data.installments.map((installment) => (
                   <li
                     key={installment.number}
-                    className="grid grid-cols-[3rem_1fr_auto] items-center gap-3 px-5 py-3"
+                    className={clsx(
+                      'grid grid-cols-[3rem_1fr_auto] items-center gap-3 px-5 py-3',
+                      installment.number === current && 'bg-raised',
+                    )}
                   >
                     <span className="text-sm font-semibold text-ink-muted">
                       {installment.number}ª
                     </span>
-                    <span>
+                    <span className="space-y-1">
                       <span className="block font-semibold">{dueLabel(installment.dueDate)}</span>
-                      <span className={clsx('text-sm', STATUS_TONE[installment.status])}>
-                        {INSTALLMENT_STATUS[installment.status]}
-                        {installment.status === 'PARTIAL' || installment.status === 'OVERDUE'
-                          ? installment.paidCents > 0
-                            ? ` · pagou ${formatCents(installment.paidCents)}`
-                            : ''
-                          : ''}
+                      <span className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+                        <StatusBadge status={STATUS_BADGE[installment.status]}>
+                          {INSTALLMENT_STATUS[installment.status]}
+                        </StatusBadge>
+                        {(installment.status === 'PARTIAL' || installment.status === 'OVERDUE') &&
+                          installment.paidCents > 0 && (
+                            <span>
+                              pagou <Money cents={installment.paidCents} />
+                            </span>
+                          )}
                       </span>
                     </span>
                     <span className="font-bold tabular-nums">
