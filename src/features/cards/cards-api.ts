@@ -50,6 +50,8 @@ export type IBillItem =
       readonly kind: 'PROJECTED';
       readonly purchaseKey: string;
       readonly description: string;
+      /** O apelido da compra. Sem ele, vale o nome do banco. */
+      readonly label?: string | null;
       readonly amountCents: number;
       readonly installment: { readonly number: number; readonly total: number };
     }
