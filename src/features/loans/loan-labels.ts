@@ -1,4 +1,5 @@
 import { formatCents } from '@shared/lib/format';
+import { type Status } from '@shared/ui/status-badge';
 import {
   type ILoan,
   type ILoanFrequency,
@@ -20,12 +21,17 @@ export const FREQUENCY_OPTION: Record<ILoanFrequency, string> = {
 
 export const SITUATION: Record<
   ILoanSituation,
-  { readonly label: string; readonly tone: 'neutral' | 'positive' | 'negative' | 'brand' }
+  {
+    readonly label: string;
+    readonly tone: 'neutral' | 'positive' | 'negative' | 'brand';
+    /** O significado, para o `StatusBadge`. */
+    readonly status: Status;
+  }
 > = {
-  ON_TIME: { label: 'em dia', tone: 'positive' },
-  OVERDUE: { label: 'em atraso', tone: 'negative' },
-  PAID_OFF: { label: 'quitado', tone: 'brand' },
-  LOST: { label: 'perdido', tone: 'neutral' },
+  ON_TIME: { label: 'em dia', tone: 'positive', status: 'good' },
+  OVERDUE: { label: 'em atraso', tone: 'negative', status: 'bad' },
+  PAID_OFF: { label: 'quitado', tone: 'brand', status: 'good' },
+  LOST: { label: 'perdido', tone: 'neutral', status: 'neutral' },
 };
 
 export const INSTALLMENT_STATUS: Record<ILoanInstallmentStatus, string> = {

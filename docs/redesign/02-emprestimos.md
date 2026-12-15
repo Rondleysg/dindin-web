@@ -87,7 +87,7 @@ PlanVsActualBars({ months: IPlanMonth[], today: string, format, label })
 - **Detalhe:** o `ChartTooltip` mostra o mês, o previsto, o recebido, o que falta e o lucro recebido (`receivedProfitCents`).
 - **No celular:** um rótulo de mês sim, outro não, e sempre o atual (como hoje).
 - **Animação:** as barras crescem da base em sequência (`DURATION.bars`, `STAGGER.bars`), uma vez só, ao aparecer.
-- **Título-conclusão:** "nos próximos 6 meses devem voltar R$ 1.234,56", somando o `outstandingCents` do mês atual e dos futuros.
+- **Título-conclusão:** "até jun/27, devem voltar R$ 1.234,56", somando o `outstandingCents` do mês atual até o último mês do gráfico.
 
 ### 1.7 Por pessoa: `RankBars`
 

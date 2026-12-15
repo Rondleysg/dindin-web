@@ -1,13 +1,25 @@
 import { Link } from 'react-router';
-import { formatShortDate } from '@shared/lib/format';
-import { Badge } from '@shared/ui/badge';
+import { clsx } from 'clsx';
+import { formatRelativeDay } from '@shared/lib/format';
+import { Meter } from '@shared/ui/meter';
+import { Money } from '@shared/ui/money';
+import { StatusBadge } from '@shared/ui/status-badge';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
 import { contractLabel, rateLabel, SITUATION } from './loan-labels';
 import { type ILoan } from './loans-api';
-import { Money } from '@shared/ui/money';
-import { useMoneyFormat } from '@shared/ui/use-money-format';
 
-/** Um empréstimo num cartão: a pessoa, o contrato, quantas parcelas foram e o que atrasou. */
-export function LoanTile({ loan }: { readonly loan: ILoan }) {
+/**
+ * Um empréstimo num cartão: a pessoa, o contrato, a situação, quantas
+ * parcelas foram e o que vem depois (ou o que atrasou). Os encerrados ficam
+ * mais discretos.
+ */
+export function LoanTile({
+  loan,
+  muted = false,
+}: {
+  readonly loan: ILoan;
+  readonly muted?: boolean;
+}) {
   const { maskMoney } = useMoneyFormat();
   const situation = SITUATION[loan.progress.situation];
   const { progress } = loan;
@@ -16,46 +28,45 @@ export function LoanTile({ loan }: { readonly loan: ILoan }) {
       <Link
         to={`/emprestimos/${loan.id}`}
         aria-label={`${loan.personName}, ${maskMoney(contractLabel(loan))}`}
-        className="block space-y-3 rounded-card border border-line bg-surface p-5 transition-colors hover:border-ink"
+        className={clsx(
+          'flex h-full flex-col gap-3 rounded-card border border-line bg-surface p-5 transition',
+          muted ? 'hover:border-ink/25' : 'hover:-translate-y-0.5 hover:border-ink/25',
+        )}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate font-bold">{loan.personName}</p>
+            <p className={clsx('truncate font-bold', muted && 'text-ink-muted')}>
+              {loan.personName}
+            </p>
             <p className="text-sm text-ink-muted">{maskMoney(contractLabel(loan))}</p>
           </div>
           <span className="shrink-0">
-            <Badge tone={situation.tone}>{situation.label}</Badge>
+            <StatusBadge status={situation.status}>{situation.label}</StatusBadge>
           </span>
         </div>
-        <div
-          className="h-2 overflow-hidden rounded-full bg-raised"
-          role="progressbar"
-          aria-label="parcelas pagas"
-          aria-valuemin={0}
-          aria-valuemax={loan.installmentsCount}
-          aria-valuenow={progress.paidInstallmentsCount}
-        >
-          <div
-            className="h-full rounded-full bg-ink"
-            style={{ width: `${(progress.paidInstallmentsCount / loan.installmentsCount) * 100}%` }}
-          />
-        </div>
-        <p className="flex flex-wrap justify-between gap-2 text-sm">
+        <Meter
+          value={progress.paidInstallmentsCount}
+          max={loan.installmentsCount}
+          label="parcelas pagas"
+          tone={muted ? 'neutral' : 'good'}
+          size="sm"
+        />
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className="text-ink-muted">
             {progress.paidInstallmentsCount} de {loan.installmentsCount} pagas ·{' '}
             {rateLabel(loan.returns.monthlyRatePercent)}
           </span>
           {progress.overdueCents > 0 ? (
-            <span className="font-semibold text-negative">
+            <StatusBadge status="bad">
               <Money cents={progress.overdueCents} /> atrasado
-            </span>
+            </StatusBadge>
           ) : progress.nextDue ? (
             <span className="text-ink-muted">
-              próxima {formatShortDate(progress.nextDue.dueDate)} ·{' '}
+              próxima {formatRelativeDay(progress.nextDue.dueDate)} ·{' '}
               <Money cents={progress.nextDue.amountCents} />
             </span>
           ) : null}
-        </p>
+        </div>
       </Link>
     </li>
   );

@@ -9,3 +9,5 @@ export { ChartLegend, type ILegendItem } from './chart-legend';
 export { ChartTooltip, TooltipRow } from './chart-tooltip';
 export { FlowBars, type IFlowNode, type IFlowTone } from './flow-bars';
 export { projectPace } from './pace-projection';
+export { PlanVsActualBars, type IPlanMonth } from './plan-vs-actual-bars';
+export { RankBars, type IRankItem } from './rank-bars';
