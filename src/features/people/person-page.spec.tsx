@@ -3,7 +3,15 @@ import userEvent from '@testing-library/user-event';
 import { mockGetRequest, mockPatchRequest } from '@mocks/server';
 import { renderWithProviders } from '@test/render-with-providers';
 import { mockSignedIn } from '@test/auth-fixtures';
-import { ANA, balance, person } from '@test/open-finance-fixtures';
+import {
+  ANA,
+  THIS_MONTH,
+  balance,
+  monthItem,
+  person,
+  personMonth,
+} from '@test/open-finance-fixtures';
+import { shiftMonth } from '@shared/lib/format';
 import { loan } from '@test/loan-fixtures';
 import { routes } from '@app/routes';
 import { api } from '@shared/lib/api-client';
@@ -19,6 +27,19 @@ const ANA_OWING = person({
     paidCents: 2000,
     overdueCents: 4000,
     outstandingCents: 7000,
+  }),
+  month: personMonth({
+    toChargeCents: 4000,
+    overdueCents: 4000,
+    items: [
+      monthItem({
+        description: 'JANTAR',
+        dueDate: '2020-01-10',
+        amountCents: 4000,
+        totalCents: 5000,
+        overdue: true,
+      }),
+    ],
   }),
 });
 
@@ -124,10 +145,9 @@ describe('PersonPage', () => {
     expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/R\$\s\d/));
   });
 
-  it('lista os empréstimos da pessoa e cobra a parcela atrasada', async () => {
+  it('lista os empréstimos da pessoa', async () => {
     mockGetRequest('/loans', { loans: [loan()] });
     const get = vi.spyOn(api, 'get');
-    const user = userEvent.setup();
 
     renderPage();
 
@@ -136,11 +156,18 @@ describe('PersonPage', () => {
       within(loans).getByRole('link', { name: 'Ana, R$ 1.000,00 em 10× mensais de R$ 130,00' }),
     ).toHaveAttribute('href', '/emprestimos/loan-ana');
     expect(get).toHaveBeenCalledWith('/loans', { searchParams: { personId: ANA.id } });
+  });
 
-    await user.click(screen.getByRole('button', { name: 'ver tudo' }));
-    const message = screen.getByRole('textbox', { name: 'Mensagem de cobrança' });
-    expect((message as HTMLTextAreaElement).value).toMatch(
-      /Do empréstimo:\n- R\$\s1\.000,00 em 10× de R\$\s130,00 · 1 parcela atrasada · falta R\$\s130,00/,
+  it('as setas trocam o mês da cobrança', async () => {
+    const get = vi.spyOn(api, 'get');
+    const user = userEvent.setup();
+
+    renderPage();
+    const charge = await screen.findByRole('region', { name: /^cobrança de/ });
+    await user.click(within(charge).getByRole('button', { name: 'próximo mês' }));
+
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith(`/people/${ANA.id}?month=${shiftMonth(THIS_MONTH, 1)}`),
     );
   });
 
@@ -155,9 +182,9 @@ describe('PersonPage', () => {
     expect(within(history).getByRole('img', { name: /o saldo com Ana/ })).toBeInTheDocument();
   });
 
-  it('a cobrança mostra a prévia e o que venceu; sem nada a cobrar, diz que está em dia', async () => {
+  it('a cobrança mostra a prévia e o que venceu; sem nada a cobrar, diz que está quitado', async () => {
     const { unmount } = renderPage();
-    const charge = await screen.findByRole('region', { name: 'cobrança' });
+    const charge = await screen.findByRole('region', { name: /^cobrança de/ });
     expect(
       within(charge).getByRole('heading', { name: /R\$\s40,00 já venceu/ }),
     ).toBeInTheDocument();
@@ -169,10 +196,10 @@ describe('PersonPage', () => {
       person: person({ balance: balance({ outstandingCents: 0 }) }),
     });
     renderPage();
-    const settled = await screen.findByRole('region', { name: 'cobrança' });
-    expect(within(settled).getByRole('heading', { name: 'nada a cobrar' })).toBeInTheDocument();
-    expect(within(settled).getByText('em dia')).toBeInTheDocument();
-    expect(within(settled).queryByRole('button', { name: 'copiar' })).not.toBeInTheDocument();
+    const settled = await screen.findByRole('region', { name: /^cobrança de/ });
+    expect(within(settled).getByRole('heading', { name: /^nada a cobrar em/ })).toBeInTheDocument();
+    expect(within(settled).getByText('nada no mês')).toBeInTheDocument();
+    expect(settled).toHaveTextContent(/Está tudo quitado/);
   });
 
   it('a vencer mostra as 5 próximas e "ver as outras"; o estorno fica em verde', async () => {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { useLoans } from '@features/loans/use-loans';
+import { useMonthParam } from '@shared/lib/use-month-param';
+import { MonthSwitcher } from '@shared/ui/month-switcher';
 import { FIRST_LOAD } from '@shared/ui/motion/presets';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -12,10 +13,10 @@ import { Button } from '@shared/ui/button';
 import { SelectField } from '@shared/ui/select-field';
 import { TextField } from '@shared/ui/text-field';
 import { type IPerson } from './people-api';
-import { ToReceiveCard, WhoOwesCard } from './people-overview';
+import { ChargeRankCard, ToChargeCard } from './people-overview';
 import { openingCentsOf } from './people-labels';
 import { StartDateForm } from './start-date-form';
-import { useCreatePerson, usePeople, useUpdatePerson } from './use-people';
+import { useCreatePerson, usePeopleInMonth, useUpdatePerson } from './use-people';
 import { EmptyState, ErrorState, Loading, SkeletonKpi, SkeletonList } from '@shared/ui/states';
 
 const personSchema = z.object({
@@ -118,9 +119,9 @@ function ArchivedPeople({ people }: { readonly people: readonly IPerson[] }) {
 }
 
 export function PeoplePage() {
-  const people = usePeople();
+  const { month, shift } = useMonthParam();
+  const people = usePeopleInMonth(month);
   const active = (people.data ?? []).filter((person) => !person.archived);
-  const loans = useLoans();
   const reduce = useReducedMotion();
 
   return (
@@ -128,8 +129,8 @@ export function PeoplePage() {
       <div>
         <h1 className="text-3xl font-extrabold tracking-tight">pessoas</h1>
         <p className="mt-1 max-w-xl text-ink-muted">
-          quem divide gasto com você. o saldo sai do rateio e do que a pessoa já pagou, e muda na
-          hora em que o rateio muda.
+          quanto cobrar de cada pessoa no mês: o rateio e as parcelas de empréstimo que vencem nele,
+          mais o que ficou de antes, já descontado o que pagaram.
         </p>
       </div>
 
@@ -150,15 +151,19 @@ export function PeoplePage() {
           {active.length === 0 ? (
             <EmptyState title={<>ninguém ainda. cadastre abaixo quem divide gasto com você.</>} />
           ) : (
-            <motion.div
-              variants={FIRST_LOAD}
-              initial={reduce ? false : 'hidden'}
-              animate="shown"
-              className="space-y-4"
-            >
-              <ToReceiveCard people={active} />
-              <WhoOwesCard people={active} loans={loans.data ?? []} />
-            </motion.div>
+            <section aria-label="cobrança do mês" className="space-y-4">
+              <MonthSwitcher month={month} onShift={shift} />
+              <motion.div
+                variants={FIRST_LOAD}
+                initial={reduce ? false : 'hidden'}
+                animate="shown"
+                aria-busy={people.isPlaceholderData}
+                className="space-y-4 transition-opacity aria-busy:opacity-60"
+              >
+                <ToChargeCard people={active} month={month} />
+                <ChargeRankCard people={active} month={month} />
+              </motion.div>
+            </section>
           )}
           <NewPersonForm />
           <StartDateForm />

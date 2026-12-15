@@ -1,175 +1,124 @@
-import { loan } from '@test/loan-fixtures';
+import { balance, monthItem, person, personMonth } from '@test/open-finance-fixtures';
 import { chargeMessage } from './charge-message';
-import { type IPersonDetail, type IScheduleEntry } from './people-api';
+import { type IPersonMonth } from './people-api';
 
-function entry(overrides: Partial<IScheduleEntry> = {}): IScheduleEntry {
-  return {
-    scope: 'MOVEMENT',
-    key: 'k',
-    accountId: 'acc',
-    description: 'PIZZARIA',
-    dueDate: '2026-12-05',
-    amountCents: 4000,
-    installment: null,
-    projected: false,
-    movementId: 'm',
-    ...overrides,
-  };
-}
-
-function detail(
-  balance: Partial<IPersonDetail['person']['balance']>,
-  schedule: IScheduleEntry[] = [],
-): IPersonDetail {
-  return {
-    person: {
-      id: 'ana',
-      name: 'Ana Souza',
-      openingBalanceCents: 0,
-      archived: false,
-      balance: {
-        openingCents: 0,
-        dueCents: 0,
-        upcomingCents: 0,
-        paidCents: 0,
-        overdueCents: 0,
-        outstandingCents: 0,
-        ...balance,
-      },
-    },
-    startDate: null,
-    schedule,
-    repayments: [],
-  };
-}
-
-const TODAY = '2026-12-08';
+const ana = (month: Partial<IPersonMonth>, outstandingCents = 0) =>
+  person({
+    name: 'Ana Souza',
+    balance: balance({ outstandingCents }),
+    month: personMonth({ month: '2026-12', ...month }),
+  });
 
 describe('chargeMessage', () => {
-  it('lista o que venceu, o que foi pago, os próximos vencimentos e o total', () => {
-    const message = chargeMessage(
-      detail(
-        {
-          openingCents: 1000,
-          dueCents: 10000,
-          upcomingCents: 10000,
-          paidCents: 3000,
-          overdueCents: 7000,
-          outstandingCents: 17000,
-        },
-        [
-          entry(),
-          entry({
-            description: 'LOJA DE TV',
-            dueDate: '2026-12-06',
-            amountCents: 5000,
-            installment: { number: 1, total: 3 },
-          }),
-          entry({ dueDate: '2027-01-10', amountCents: 5000, projected: true }),
-          entry({ dueDate: '2027-01-10', amountCents: 2000 }),
-          entry({ dueDate: '2027-02-10', amountCents: 3000 }),
-        ],
-      ),
-      TODAY,
+  it('quitado, crédito e mês sem nada a vencer são frases próprias', () => {
+    expect(chargeMessage(ana({}))).toBe('Oi, Ana! Está tudo quitado entre a gente. Obrigado!');
+    expect(chargeMessage(ana({ creditCents: 1_234 }))).toBe(
+      'Oi, Ana! Está tudo certo entre a gente. Na verdade, você tem R$ 12,34 de crédito comigo.',
     );
+    expect(chargeMessage(ana({}, 9_000))).toBe(
+      'Oi, Ana! Não tem nada a vencer em dezembro. O seu saldo comigo está em R$ 90,00, que vence mais para frente.',
+    );
+  });
 
-    expect(message).toBe(
+  it('tudo vencendo no mesmo dia: a data entra na primeira linha', () => {
+    const text = chargeMessage(
+      ana({
+        toChargeCents: 7_000,
+        dueCents: 7_000,
+        items: [
+          monthItem({ description: 'PIZZARIA', amountCents: 4_000, totalCents: 4_000 }),
+          monthItem({
+            description: 'TV',
+            amountCents: 3_000,
+            totalCents: 3_000,
+            installment: { number: 2, total: 10 },
+          }),
+        ],
+      }),
+    );
+    expect(text).toBe(
       [
-        'Oi, Ana! Segue o resumo do que a gente dividiu.',
+        'Oi, Ana! O total de dezembro é R$ 70,00 vencendo em 10/12.',
         '',
-        'Já venceu: R$ 100,00',
-        '- saldo anterior · R$ 10,00',
-        '- 05/12 · PIZZARIA · R$ 40,00',
-        '- 06/12 · LOJA DE TV (parcela 1/3) · R$ 50,00',
-        'Você já me mandou R$ 30,00, então falta R$ 70,00 do que venceu.',
-        '',
-        'Próximos vencimentos:',
-        '- 10/01 · R$ 70,00',
-        '- 10/02 · R$ 30,00',
-        '',
-        'No total, falta R$ 170,00.',
+        'Compras de dezembro:',
+        '- PIZZARIA · R$ 40,00',
+        '- TV (parcela 2/10) · R$ 30,00',
       ].join('\n'),
     );
   });
 
-  it('estorno aparece com sinal; pago o que venceu, diz que está pago', () => {
-    const message = chargeMessage(
-      detail({ dueCents: 3000, paidCents: 3000, upcomingCents: 2000, outstandingCents: 2000 }, [
-        entry({ amountCents: 4000 }),
-        entry({ description: 'ESTORNO LOJA', amountCents: -1000 }),
-        entry({ dueDate: '2027-01-10', amountCents: 2000 }),
-      ]),
-      TODAY,
+  it('com atraso e empréstimo: o total soma tudo, e cada um vem em bloco', () => {
+    const text = chargeMessage(
+      ana({
+        toChargeCents: 16_000,
+        dueCents: 10_000,
+        overdueCents: 6_000,
+        creditCents: 500,
+        items: [
+          monthItem({
+            description: 'MERCADO',
+            dueDate: '2026-11-10',
+            amountCents: 1_000,
+            totalCents: 3_000,
+            overdue: true,
+          }),
+          monthItem({
+            kind: 'LOAN',
+            description: 'empréstimo',
+            dueDate: '2026-11-05',
+            amountCents: 5_000,
+            totalCents: 5_000,
+            installment: { number: 1, total: 3 },
+            overdue: true,
+          }),
+          monthItem({ description: 'PIZZARIA', amountCents: 4_000, totalCents: 4_000 }),
+          monthItem({
+            kind: 'LOAN',
+            description: 'empréstimo',
+            dueDate: '2026-12-05',
+            amountCents: 6_000,
+            totalCents: 6_000,
+            installment: { number: 2, total: 3 },
+          }),
+        ],
+      }),
     );
-
-    expect(message).toContain('- 05/12 · ESTORNO LOJA · − R$ 10,00 (estorno)');
-    expect(message).toContain('o que venceu está pago.');
+    expect(text).toBe(
+      [
+        'Oi, Ana! O total de dezembro é R$ 160,00 (R$ 100,00 + R$ 60,00 que já venceu).',
+        '',
+        'Compras de dezembro:',
+        '- PIZZARIA · R$ 40,00',
+        '',
+        'Empréstimo:',
+        '- parcela 2/3 do empréstimo · R$ 60,00',
+        '',
+        'Já venceu:',
+        '- 10/11 · MERCADO · R$ 10,00 de R$ 30,00',
+        '- 05/11 · parcela 1/3 do empréstimo · R$ 50,00',
+        '',
+        'Do que a gente dividiu, você tem R$ 5,00 de crédito.',
+      ].join('\n'),
+    );
   });
 
-  it('só parcelas futuras: sem a parte do que venceu', () => {
-    const message = chargeMessage(
-      detail({ upcomingCents: 2000, outstandingCents: 2000 }, [
-        entry({ dueDate: '2027-01-10', amountCents: 2000 }),
-      ]),
-      TODAY,
+  it('só atraso: a primeira linha já diz que venceu', () => {
+    const text = chargeMessage(
+      ana({
+        toChargeCents: 2_000,
+        overdueCents: 2_000,
+        items: [
+          monthItem({
+            dueDate: '2026-11-10',
+            amountCents: 2_000,
+            totalCents: 2_000,
+            overdue: true,
+          }),
+        ],
+      }),
     );
-
-    expect(message).not.toContain('Já venceu');
-    expect(message).toContain('Próximos vencimentos:');
-  });
-
-  it('nada em aberto, ou crédito a favor da pessoa', () => {
-    expect(chargeMessage(detail({}), TODAY)).toBe(
-      'Oi, Ana! Está tudo certo entre a gente: nada em aberto.',
+    expect(text.split('\n')[0]).toBe(
+      'Oi, Ana! O valor em aberto comigo é R$ 20,00, que já venceu.',
     );
-    expect(chargeMessage(detail({ outstandingCents: -1500 }), TODAY)).toBe(
-      'Oi, Ana! Você me pagou R$ 15,00 a mais: fica de crédito para a próxima.',
-    );
-  });
-
-  describe('com empréstimo', () => {
-    const LATE = '- R$ 1.000,00 em 10× de R$ 130,00 · 1 parcela atrasada · falta R$ 130,00';
-
-    it('soma as parcelas atrasadas à parte, depois do total do rateio', () => {
-      const message = chargeMessage(
-        detail({ upcomingCents: 2000, outstandingCents: 2000 }, [
-          entry({ dueDate: '2027-01-10', amountCents: 2000 }),
-        ]),
-        TODAY,
-        [loan()],
-      );
-
-      expect(
-        message.endsWith(['No total, falta R$ 20,00.', '', 'Do empréstimo:', LATE].join('\n')),
-      ).toBe(true);
-    });
-
-    it('sem nada do rateio, cobra só o empréstimo', () => {
-      expect(chargeMessage(detail({}), TODAY, [loan()])).toBe(
-        ['Oi, Ana! Segue o que está em aberto.', '', 'Do empréstimo:', LATE].join('\n'),
-      );
-    });
-
-    it('o crédito do rateio não abate o empréstimo', () => {
-      expect(chargeMessage(detail({ outstandingCents: -1500 }), TODAY, [loan()])).toBe(
-        [
-          'Oi, Ana! Segue o que está em aberto.',
-          '',
-          'Do empréstimo:',
-          LATE,
-          '',
-          'Do que a gente dividiu, você me pagou R$ 15,00 a mais.',
-        ].join('\n'),
-      );
-    });
-
-    it('empréstimo em dia ou perdido não entra na cobrança', () => {
-      const onTime = loan({ progress: { ...loan().progress, overdueCents: 0 } });
-      const lost = loan({ status: 'WRITTEN_OFF' });
-
-      expect(chargeMessage(detail({}), TODAY, [onTime, lost])).toBe(
-        'Oi, Ana! Está tudo certo entre a gente: nada em aberto.',
-      );
-    });
   });
 });

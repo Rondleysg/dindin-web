@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { clsx } from 'clsx';
-import { type ILoan } from '@features/loans/loans-api';
-import { formatFullDate } from '@shared/lib/format';
+import { formatFullDate, formatMonth } from '@shared/lib/format';
 import { Button } from '@shared/ui/button';
 import { ProjectionChart } from '@shared/ui/charts';
 import { WarningIcon } from '@shared/ui/icons';
@@ -13,7 +12,7 @@ import { useMoneyFormat } from '@shared/ui/use-money-format';
 import { type IBalanceHistory } from './balance-history';
 import { chargeMessage } from './charge-message';
 import { chargeConclusion, historyAxis, historyConclusion } from './conclusions';
-import { type IPersonDetail } from './people-api';
+import { type IPerson, type IPersonDetail } from './people-api';
 import { outstandingLabel } from './people-labels';
 
 function Stat({
@@ -80,72 +79,101 @@ export function BalanceCard({ detail }: { readonly detail: IPersonDetail }) {
   );
 }
 
+const ARROW =
+  'size-8 rounded-full border border-line text-sm font-bold transition-transform hover:bg-raised active:scale-95';
+
 /**
- * A mensagem de cobrança, pronta para colar no WhatsApp. A prévia acompanha a
- * altura do card do saldo; "ver tudo" abre a mensagem inteira. Ocultar
- * valores vale para a tela: o texto copiado vai com os valores de verdade.
+ * A cobrança do mês, pronta para colar no WhatsApp, com as setas para trocar
+ * de mês. A prévia acompanha a altura do card do saldo; "ver tudo" abre a
+ * mensagem inteira. Ocultar valores vale para a tela: o texto copiado vai com
+ * os valores de verdade.
  */
 export function ChargeCard({
-  detail,
-  today,
-  loans,
+  person,
+  onShift,
 }: {
-  readonly detail: IPersonDetail;
-  readonly today: string;
-  readonly loans: readonly ILoan[];
+  readonly person: IPerson;
+  readonly onShift: (delta: number) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const { maskMoney, formatCents } = useMoneyFormat();
-  const text = chargeMessage(detail, today, loans);
+  const text = chargeMessage(person);
   const shown = maskMoney(text);
-  const lateLoan = loans.some((loan) => loan.status === 'ACTIVE' && loan.progress.overdueCents > 0);
-  const nothing = detail.person.balance.outstandingCents <= 0 && !lateLoan;
+  const nothing = person.month.toChargeCents <= 0;
   const copy = async (): Promise<void> => {
     await navigator.clipboard.writeText(text);
     setCopied(true);
   };
 
   return (
-    <Panel title="cobrança" conclusion={chargeConclusion(detail.person, lateLoan, formatCents)}>
-      {nothing ? (
+    <Panel
+      title={`cobrança de ${formatMonth(person.month.month)}`}
+      conclusion={chargeConclusion(person, formatCents)}
+      action={
+        <div className="flex shrink-0 gap-1.5">
+          <button
+            type="button"
+            aria-label="mês anterior"
+            onClick={() => onShift(-1)}
+            className={ARROW}
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            aria-label="próximo mês"
+            onClick={() => onShift(1)}
+            className={ARROW}
+          >
+            ›
+          </button>
+        </div>
+      }
+    >
+      {nothing && (
         <span>
-          <StatusBadge status="good">em dia</StatusBadge>
+          <StatusBadge status="good">
+            {person.month.creditCents > 0 ? (
+              <>
+                crédito de <Money cents={person.month.creditCents} />
+              </>
+            ) : (
+              'nada no mês'
+            )}
+          </StatusBadge>
         </span>
-      ) : (
-        <>
-          {open ? (
-            <textarea
-              readOnly
-              aria-label="Mensagem de cobrança"
-              value={shown}
-              rows={Math.min(18, shown.split('\n').length + 1)}
-              className="w-full rounded-field border border-line bg-raised p-4 text-sm"
-            />
-          ) : (
-            <div className="relative h-40 overflow-hidden rounded-field bg-raised lg:h-auto lg:min-h-28 lg:flex-1">
-              <p className="absolute inset-0 p-4 text-sm whitespace-pre-line">{shown}</p>
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-linear-to-t from-raised"
-              />
-            </div>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <Button variant="dark" className="h-10" onClick={() => void copy()}>
-              {copied ? 'copiada' : 'copiar'}
-            </Button>
-            <Button
-              variant="ghost"
-              className="h-10"
-              aria-expanded={open}
-              onClick={() => setOpen(!open)}
-            >
-              {open ? 'ver menos' : 'ver tudo'}
-            </Button>
-          </div>
-        </>
       )}
+      {open ? (
+        <textarea
+          readOnly
+          aria-label="Mensagem de cobrança"
+          value={shown}
+          rows={Math.min(18, shown.split('\n').length + 1)}
+          className="w-full rounded-field border border-line bg-raised p-4 text-sm"
+        />
+      ) : (
+        <div className="relative h-40 overflow-hidden rounded-field bg-raised lg:h-auto lg:min-h-28 lg:flex-1">
+          <p className="absolute inset-0 p-4 text-sm whitespace-pre-line">{shown}</p>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-linear-to-t from-raised"
+          />
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button variant="dark" className="h-10" onClick={() => void copy()}>
+          {copied ? 'copiada' : 'copiar'}
+        </Button>
+        <Button
+          variant="ghost"
+          className="h-10"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? 'ver menos' : 'ver tudo'}
+        </Button>
+      </div>
     </Panel>
   );
 }

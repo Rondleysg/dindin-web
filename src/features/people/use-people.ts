@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { cardKeys } from '@features/cards/use-cards';
 import { dashboardKeys } from '@features/dashboard/use-dashboard';
 import { movementKeys } from '@features/movements/use-movements';
@@ -17,11 +17,24 @@ import {
 import { peopleKeys } from './people-keys';
 
 export function usePeople() {
-  return useQuery({ queryKey: peopleKeys.list, queryFn: listPeople });
+  return useQuery({ queryKey: peopleKeys.list, queryFn: () => listPeople() });
 }
 
-export function usePerson(id: string) {
-  return useQuery({ queryKey: peopleKeys.detail(id), queryFn: () => getPerson(id) });
+/** As pessoas com a cobrança de um mês. Ao trocar de mês, o anterior fica na tela até o novo chegar. */
+export function usePeopleInMonth(month: string) {
+  return useQuery({
+    queryKey: peopleKeys.month(month),
+    queryFn: () => listPeople(month),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function usePerson(id: string, month?: string) {
+  return useQuery({
+    queryKey: peopleKeys.detail(id, month),
+    queryFn: () => getPerson(id, month),
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function useSettings() {

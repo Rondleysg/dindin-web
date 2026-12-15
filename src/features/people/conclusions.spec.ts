@@ -1,17 +1,28 @@
-import { balance, person } from '@test/open-finance-fixtures';
-import { creditLine, rankingConclusion, toReceiveConclusion } from './conclusions';
+import { balance, person, personMonth } from '@test/open-finance-fixtures';
+import { chargeConclusion, creditLine, rankingConclusion, toChargeConclusion } from './conclusions';
 
 const money = (cents: number) => `R$ ${(cents / 100).toFixed(2)}`;
-const ana = person({ id: 'a', name: 'Ana', balance: balance({ outstandingCents: 6_000 }) });
-const bia = person({ id: 'b', name: 'Bia', balance: balance({ outstandingCents: 4_000 }) });
-const caio = person({ id: 'c', name: 'Caio', balance: balance({ outstandingCents: -1_000 }) });
-const davi = person({ id: 'd', name: 'Davi', balance: balance({ outstandingCents: 0 }) });
+const owes = (toChargeCents: number, extra = {}) =>
+  personMonth({ month: '2026-12', toChargeCents, ...extra });
+const ana = person({ id: 'a', name: 'Ana', month: owes(6_000) });
+const bia = person({ id: 'b', name: 'Bia', month: owes(4_000) });
+const caio = person({
+  id: 'c',
+  name: 'Caio',
+  balance: balance({ outstandingCents: -1_000 }),
+  month: owes(0, { creditCents: 1_000 }),
+});
+const davi = person({ id: 'd', name: 'Davi', month: owes(0) });
 
 describe('conclusões de pessoas', () => {
-  it('o herói conta quem deve e soma', () => {
-    expect(toReceiveConclusion([ana, bia, caio], money)).toBe('2 pessoas te devem R$ 100.00');
-    expect(toReceiveConclusion([ana, davi], money)).toBe('Ana te deve R$ 60.00');
-    expect(toReceiveConclusion([caio, davi], money)).toBe('ninguém te deve nada');
+  it('o herói diz quanto cobrar no mês, e de quantos', () => {
+    expect(toChargeConclusion([ana, bia, caio], '2026-12', money)).toBe(
+      'cobrar R$ 100.00 de 2 pessoas em dezembro',
+    );
+    expect(toChargeConclusion([ana, davi], '2026-12', money)).toBe(
+      'cobrar R$ 60.00 de Ana em dezembro',
+    );
+    expect(toChargeConclusion([caio, davi], '2026-12', money)).toBe('nada a cobrar em dezembro');
   });
 
   it('o crédito aparece só quando existe', () => {
@@ -19,8 +30,15 @@ describe('conclusões de pessoas', () => {
     expect(creditLine([ana, davi], money)).toBeNull();
   });
 
-  it('o ranking diz quem deve a maior parte, com duas ou mais devendo', () => {
-    expect(rankingConclusion([bia, ana, caio])).toBe('Ana deve a maior parte: 60% do que falta');
+  it('o ranking diz quem tem a maior parte do mês, com duas ou mais para cobrar', () => {
+    expect(rankingConclusion([bia, ana, caio])).toBe('Ana tem a maior parte: 60% do mês');
     expect(rankingConclusion([ana, davi])).toBeUndefined();
+  });
+
+  it('o título da cobrança da pessoa', () => {
+    expect(chargeConclusion(ana, money)).toBe('cobrar R$ 60.00 em dezembro');
+    expect(chargeConclusion(davi, money)).toBe('nada a cobrar em dezembro');
+    const late = person({ month: owes(3_000, { overdueCents: 3_000 }) });
+    expect(chargeConclusion(late, money)).toBe('R$ 30.00 já venceu');
   });
 });

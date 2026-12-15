@@ -177,7 +177,9 @@ describe('RecurrencesPage', () => {
     expect(
       within(expenses).getByRole('heading', { name: '1 cobrança atrasou' }),
     ).toBeInTheDocument();
-    expect(within(expenses).getByText(/^R\$\s77,80$/)).toBeInTheDocument();
+    // O total anima até o valor; quando a animação termina antes da leitura, ele
+    // aparece duas vezes (no total e na linha). Basta que apareça.
+    expect(await within(expenses).findAllByText(/^R\$\s77,80$/)).not.toHaveLength(0);
     expect(
       within(expenses).getByRole('meter', { name: 'assinaturas já cobradas' }),
     ).toHaveAttribute('aria-valuenow', '0');

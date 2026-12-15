@@ -14,12 +14,45 @@ export interface IBalance {
   readonly outstandingCents: number;
 }
 
+/** Uma linha da cobrança: o que falta de uma parte, de uma parcela ou do saldo anterior. */
+export interface IMonthItem {
+  readonly kind: 'OPENING' | 'SHARE' | 'LOAN';
+  readonly description: string;
+  readonly dueDate: string;
+  /** O que falta pagar dela. */
+  readonly amountCents: number;
+  /** O valor cheio, antes do que já foi pago. */
+  readonly totalCents: number;
+  readonly installment: { readonly number: number; readonly total: number } | null;
+  /** Venceu antes do mês. */
+  readonly overdue: boolean;
+  readonly projected: boolean;
+  readonly loan: { readonly id: string; readonly principalCents: number } | null;
+}
+
+/** Quanto cobrar de uma pessoa num mês, e por quê. */
+export interface IPersonMonth {
+  /** `YYYY-MM`. */
+  readonly month: string;
+  /** O que vence no mês mais o que ficou de antes, já descontado o que foi pago. */
+  readonly toChargeCents: number;
+  readonly dueCents: number;
+  readonly overdueCents: number;
+  /** O que ela pagou a mais no rateio. Não abate empréstimo. */
+  readonly creditCents: number;
+  readonly nextDueDate: string | null;
+  /** Em ordem de vencimento. */
+  readonly items: readonly IMonthItem[];
+}
+
 export interface IPerson {
   readonly id: string;
   readonly name: string;
   readonly openingBalanceCents: number;
   readonly archived: boolean;
   readonly balance: IBalance;
+  /** A cobrança do mês pedido (o atual, sem pedido). */
+  readonly month: IPersonMonth;
 }
 
 export interface IScheduleEntry {
@@ -72,12 +105,14 @@ export interface ISplit {
   readonly shares: readonly IShare[];
 }
 
-export async function listPeople(): Promise<readonly IPerson[]> {
-  return (await api.get<{ people: IPerson[] }>('/people')).people;
+const monthQuery = (month?: string): string => (month ? `?month=${encodeURIComponent(month)}` : '');
+
+export async function listPeople(month?: string): Promise<readonly IPerson[]> {
+  return (await api.get<{ people: IPerson[] }>(`/people${monthQuery(month)}`)).people;
 }
 
-export function getPerson(id: string): Promise<IPersonDetail> {
-  return api.get(`/people/${encodeURIComponent(id)}`);
+export function getPerson(id: string, month?: string): Promise<IPersonDetail> {
+  return api.get(`/people/${encodeURIComponent(id)}${monthQuery(month)}`);
 }
 
 export async function createPerson(input: {

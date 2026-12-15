@@ -1,8 +1,9 @@
 import { useRef } from 'react';
-import { useSearchParams } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { clsx } from 'clsx';
-import { formatMonth, formatShortDate, shiftMonth, toCivilDate } from '@shared/lib/format';
+import { formatShortDate } from '@shared/lib/format';
+import { useMonthParam } from '@shared/lib/use-month-param';
+import { MonthSwitcher } from '@shared/ui/month-switcher';
 import { Reveal } from '@shared/ui/motion/reveal';
 import { type IDashboard } from './dashboard-api';
 import { BillsCard } from './home/bills-card';
@@ -19,8 +20,6 @@ import { WealthCard } from './home/wealth-card';
 import { useMonthSummary } from './use-dashboard';
 import { DURATION, EASE_OUT, FIRST_LOAD } from '@shared/ui/motion/presets';
 import { ErrorState, Loading, Skeleton, SkeletonChart, SkeletonKpi } from '@shared/ui/states';
-
-const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 /** Quanto o mês desliza ao trocar, na direção da seta. */
 const SLIDE_PX = 32;
@@ -79,16 +78,14 @@ function DashboardBody({ summary }: { readonly summary: IDashboard }) {
  * Trocar de mês desliza na direção da seta; um refetch sem mudança não anima.
  */
 export function MonthSummary() {
-  const [params, setParams] = useSearchParams();
-  const requested = params.get('mes');
-  const month = requested && MONTH.test(requested) ? requested : toCivilDate().slice(0, 7);
+  const { month, shift } = useMonthParam();
   const summary = useMonthSummary(month);
   const reduce = useReducedMotion();
   const direction = useRef(0);
   const firstMonth = useRef<string | null>(null);
   const goTo = (delta: number): void => {
     direction.current = delta;
-    setParams({ mes: shiftMonth(month, delta) }, { replace: true });
+    shift(delta);
   };
   const data = summary.data;
   if (data && firstMonth.current === null) firstMonth.current = data.month;
@@ -97,27 +94,7 @@ export function MonthSummary() {
 
   return (
     <section aria-label="resumo do mês" className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-extrabold tracking-tight">{formatMonth(month)}</h2>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            aria-label="mês anterior"
-            onClick={() => goTo(-1)}
-            className="size-10 rounded-full border border-line font-bold transition-transform hover:bg-raised active:scale-95"
-          >
-            ‹
-          </button>
-          <button
-            type="button"
-            aria-label="próximo mês"
-            onClick={() => goTo(1)}
-            className="size-10 rounded-full border border-line font-bold transition-transform hover:bg-raised active:scale-95"
-          >
-            ›
-          </button>
-        </div>
-      </div>
+      <MonthSwitcher month={month} onShift={goTo} />
       {summary.isPending && (
         <Loading label="carregando o resumo">
           <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
