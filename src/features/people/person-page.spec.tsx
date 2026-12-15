@@ -82,7 +82,10 @@ describe('PersonPage', () => {
     expect(within(due).getByText('JANTAR')).toBeInTheDocument();
     const upcoming = screen.getByRole('list', { name: 'a vencer' });
     expect(within(upcoming).getByText('LOJA DE TV')).toBeInTheDocument();
-    expect(within(upcoming).getByText('projetada')).toBeInTheDocument();
+    expect(within(upcoming).getByText('previsto').closest('[data-status]')).toHaveAttribute(
+      'data-status',
+      'projected',
+    );
     expect(within(upcoming).getByText(/parcela 3\/3/)).toBeInTheDocument();
     expect(
       within(screen.getByRole('list', { name: 'recebimentos' })).getByText('PIX ANA'),
@@ -170,6 +173,41 @@ describe('PersonPage', () => {
     expect(within(settled).getByRole('heading', { name: 'nada a cobrar' })).toBeInTheDocument();
     expect(within(settled).getByText('em dia')).toBeInTheDocument();
     expect(within(settled).queryByRole('button', { name: 'copiar' })).not.toBeInTheDocument();
+  });
+
+  it('a vencer mostra as 5 próximas e "ver as outras"; o estorno fica em verde', async () => {
+    const future = Array.from({ length: 7 }, (_, index) => ({
+      ...DETAIL.schedule[1]!,
+      key: `tv-${index}`,
+      description: `PARCELA ${index + 1}`,
+      dueDate: `2099-0${index + 1}-10`,
+    }));
+    mockGetRequest(`/people/${ANA.id}`, {
+      ...DETAIL,
+      schedule: [{ ...DETAIL.schedule[0]!, amountCents: -1500, description: 'ESTORNO' }, ...future],
+    });
+    const user = userEvent.setup();
+
+    renderPage();
+    const upcoming = await screen.findByRole('list', { name: 'a vencer' });
+    expect(within(upcoming).getAllByRole('listitem')).toHaveLength(5);
+    expect(screen.getByText(/^7 partes/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'ver as outras 2' }));
+    expect(within(upcoming).getAllByRole('listitem')).toHaveLength(7);
+    await user.click(screen.getByRole('button', { name: 'ver menos' }));
+    expect(within(upcoming).getAllByRole('listitem')).toHaveLength(5);
+
+    const refund = within(screen.getByRole('list', { name: 'já venceu' })).getByText('ESTORNO');
+    expect(refund.closest('li')?.querySelector('[data-meaning="good"], .text-good')).not.toBeNull();
+  });
+
+  it('editar e arquivar ficam ao lado do nome', async () => {
+    renderPage();
+
+    const title = await screen.findByRole('heading', { name: 'Ana', level: 1 });
+    const header = title.parentElement!;
+    expect(within(header).getByRole('button', { name: 'editar' })).toBeInTheDocument();
+    expect(within(header).getByRole('button', { name: 'arquivar' })).toBeInTheDocument();
   });
 
   it('mostra por que não dá para arquivar', async () => {
