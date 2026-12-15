@@ -12,6 +12,8 @@ import { SplitEditor } from '@features/people/split-editor';
 import { usePeople } from '@features/people/use-people';
 import { type IMovement, type IMovementMethod } from './movements-api';
 import { Money } from '@shared/ui/money';
+import { ArrowInIcon, ArrowOutIcon, SwapIcon } from '@shared/ui/icons';
+import { StatusBadge } from '@shared/ui/status-badge';
 
 const METHOD_LABEL: Record<IMovementMethod, string | null> = {
   PIX: 'pix',
@@ -27,6 +29,26 @@ const METHOD_LABEL: Record<IMovementMethod, string | null> = {
   REFUND: 'estorno',
   OTHER: null,
 };
+
+const DIRECTION = {
+  in: { Icon: ArrowInIcon, className: 'text-good', label: 'entrada' },
+  out: { Icon: ArrowOutIcon, className: 'text-ink-muted', label: 'saída' },
+  neutral: { Icon: SwapIcon, className: 'text-ink-muted', label: 'entre as suas contas' },
+} as const;
+
+/** Entrou, saiu ou só trocou de lugar: a seta diz antes da cor. */
+function DirectionIcon({ direction }: { readonly direction: keyof typeof DIRECTION }) {
+  const { Icon, className, label } = DIRECTION[direction];
+  return (
+    <span
+      data-direction={direction}
+      title={label}
+      className={clsx('grid size-6 place-items-center rounded-full bg-raised', className)}
+    >
+      <Icon className="size-3.5" strokeWidth={2.4} />
+    </span>
+  );
+}
 
 export interface IMovementRowProps {
   readonly movement: IMovement;
@@ -74,8 +96,10 @@ export function MovementRow({
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 font-semibold">
             <span className="truncate">{movement.description}</span>
-            {isFuture && <Badge>futuro</Badge>}
-            {!isFuture && movement.status === 'PENDING' && <Badge tone="brand">pendente</Badge>}
+            {isFuture && <StatusBadge status="projected">futuro</StatusBadge>}
+            {!isFuture && movement.status === 'PENDING' && (
+              <StatusBadge status="attention">pendente</StatusBadge>
+            )}
             {movement.isManual && <Badge>manual</Badge>}
           </p>
           <p className="truncate text-sm text-ink-muted">{details.join(' · ')}</p>
@@ -112,10 +136,13 @@ export function MovementRow({
         </div>
         <p
           className={clsx(
-            'shrink-0 font-bold whitespace-nowrap tabular-nums',
-            isNeutral ? 'text-ink-muted' : movement.amountCents > 0 ? 'text-positive' : 'text-ink',
+            'flex shrink-0 items-center gap-1.5 font-bold whitespace-nowrap tabular-nums',
+            isNeutral ? 'text-ink-muted' : movement.amountCents > 0 && 'text-good',
           )}
         >
+          <DirectionIcon
+            direction={isNeutral ? 'neutral' : movement.amountCents > 0 ? 'in' : 'out'}
+          />
           <Money cents={movement.amountCents} currency={account?.currencyCode} signed />
         </p>
       </div>

@@ -227,6 +227,58 @@ export function PlusIcon(props: IconProps) {
   );
 }
 
+export function SearchIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m20 20-4.2-4.2" />
+    </Icon>
+  );
+}
+
+export function FilterIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 6h16M7 12h10M10 18h4" />
+    </Icon>
+  );
+}
+
+export function CloseIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 6l12 12M18 6 6 18" />
+    </Icon>
+  );
+}
+
+/** Entrou: a seta chega. */
+export function ArrowInIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M17 7 7 17M7 9v8h8" />
+    </Icon>
+  );
+}
+
+/** Saiu: a seta vai embora. */
+export function ArrowOutIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M7 17 17 7M9 7h8v8" />
+    </Icon>
+  );
+}
+
+/** Nem entrou nem saiu: trocou de lugar (entre as minhas contas, pagamento de fatura). */
+export function SwapIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 8h14l-3-3M20 16H6l3 3" />
+    </Icon>
+  );
+}
+
 export function MinusIcon(props: IconProps) {
   return (
     <Icon {...props}>

@@ -62,6 +62,8 @@ export interface IMovementFilters {
   readonly classification?: IClassification;
   /** `none` = sem categoria. */
   readonly categoryId?: string;
+  /** Busca na descrição e em quem pagou ou recebeu. */
+  readonly q?: string;
 }
 
 export interface IMovementDaySummary {

@@ -3,30 +3,18 @@ import { Link } from 'react-router';
 import { clsx } from 'clsx';
 import { formatDayHeading, toCivilDate } from '@shared/lib/format';
 import { Button } from '@shared/ui/button';
-import { SelectField } from '@shared/ui/select-field';
-import { TextField } from '@shared/ui/text-field';
-import { accountLabel } from '@features/accounts/accounts-api';
 import { useAccounts } from '@features/accounts/use-accounts';
-import {
-  CHOOSABLE_CLASSIFICATIONS,
-  CLASSIFICATION_LABEL,
-} from '@features/classification/classification-labels';
 import { useCategories } from '@features/classification/use-classification';
 import { BulkBar } from './bulk-bar';
 import { ManualMovementForm } from './manual-movement-form';
 import { useMovementFilters } from './movement-filters';
 import { MovementRow } from './movement-row';
+import { MovementsToolbar } from './movements-toolbar';
 import { type IMovement, type IMovementDaySummary } from './movements-api';
 import { useMovementSummary, useMovements, useReviewCount } from './use-movements';
 import { PeriodSwitcher, StatementOverview } from './movements-summary';
 import { Money } from '@shared/ui/money';
 import { EmptyState, ErrorState, Loading, SkeletonList } from '@shared/ui/states';
-
-const STATUS_OPTIONS = [
-  { value: '', label: 'todos' },
-  { value: 'PENDING', label: 'pendentes' },
-  { value: 'POSTED', label: 'efetivados' },
-];
 
 function groupByDate(movements: readonly IMovement[]): [string, IMovement[]][] {
   const groups = new Map<string, IMovement[]>();
@@ -122,7 +110,6 @@ export function MovementsPage() {
   const hasNoAccount = accounts.isSuccess && accounts.data.length === 0;
   const allVisibleSelected = items.length > 0 && items.every((item) => selected.has(item.id));
   const dayTotals = new Map((summary.data?.days ?? []).map((day) => [day.date, day]));
-  const range = controls.period.kind === 'range' ? controls.period : null;
 
   const toggle = (id: string): void =>
     setSelected((current) => {
@@ -182,69 +169,20 @@ export function MovementsPage() {
         </div>
       )}
 
-      <ViewToggle
-        review={filters.review === true}
-        reviewCount={reviewCount.data}
-        onChange={(review) => setFilter('review', review ? '1' : '')}
+      <MovementsToolbar
+        filters={filters}
+        setFilter={setFilter}
+        controls={controls}
+        accounts={accountList}
+        categories={categoryList}
+        viewToggle={
+          <ViewToggle
+            review={filters.review === true}
+            reviewCount={reviewCount.data}
+            onChange={(review) => setFilter('review', review ? '1' : '')}
+          />
+        }
       />
-
-      <form
-        aria-label="Filtros do extrato"
-        className="grid grid-cols-1 gap-4 rounded-card border border-line bg-surface p-5 sm:grid-cols-3"
-        onSubmit={(event) => event.preventDefault()}
-      >
-        <SelectField
-          label="Conta"
-          value={filters.accountId ?? ''}
-          onChange={(event) => setFilter('accountId', event.target.value)}
-          options={[
-            { value: '', label: 'todas' },
-            ...accountList.map((account) => ({ value: account.id, label: accountLabel(account) })),
-          ]}
-        />
-        <TextField
-          label="De"
-          type="date"
-          value={range?.from ?? ''}
-          max={range?.to ?? undefined}
-          onChange={(event) => setFilter('from', event.target.value)}
-        />
-        <TextField
-          label="Até"
-          type="date"
-          value={range?.to ?? ''}
-          min={range?.from ?? undefined}
-          onChange={(event) => setFilter('to', event.target.value)}
-        />
-        <SelectField
-          label="Situação"
-          value={filters.status ?? ''}
-          onChange={(event) => setFilter('status', event.target.value)}
-          options={STATUS_OPTIONS}
-        />
-        <SelectField
-          label="Classificação"
-          value={filters.classification ?? ''}
-          onChange={(event) => setFilter('classification', event.target.value)}
-          options={[
-            { value: '', label: 'todas' },
-            ...[...CHOOSABLE_CLASSIFICATIONS, 'UNCLASSIFIED' as const].map((value) => ({
-              value,
-              label: CLASSIFICATION_LABEL[value],
-            })),
-          ]}
-        />
-        <SelectField
-          label="Categoria"
-          value={filters.categoryId ?? ''}
-          onChange={(event) => setFilter('categoryId', event.target.value)}
-          options={[
-            { value: '', label: 'todas' },
-            { value: 'none', label: 'sem categoria' },
-            ...categoryList.map((category) => ({ value: category.id, label: category.name })),
-          ]}
-        />
-      </form>
 
       {hasNoAccount && (
         <EmptyState
