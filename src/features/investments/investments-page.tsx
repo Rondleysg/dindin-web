@@ -15,7 +15,13 @@ import {
   SkeletonKpi,
   SkeletonList,
 } from '@shared/ui/states';
-import { HoldingsCard, InvestmentKpis, MonthCard, WhereCard } from './investment-cards';
+import {
+  EvolutionCard,
+  HoldingsCard,
+  InvestmentKpis,
+  MonthCard,
+  WhereCard,
+} from './investment-cards';
 import {
   formatCivilDate,
   investmentRateLabel,
@@ -223,6 +229,12 @@ export function InvestmentsPage() {
             <HoldingsCard overview={data} className="rounded-[2rem] sm:col-span-2 xl:row-span-2" />
             <InvestmentKpis overview={data} />
           </motion.div>
+
+          {data.evolution.length >= 2 && (
+            <Reveal>
+              <EvolutionCard overview={data} />
+            </Reveal>
+          )}
 
           {holding ? (
             <Reveal className="grid gap-4 lg:grid-cols-2">

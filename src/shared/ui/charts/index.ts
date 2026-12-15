@@ -12,3 +12,4 @@ export { projectPace } from './pace-projection';
 export { PlanVsActualBars, type IPlanMonth } from './plan-vs-actual-bars';
 export { RankBars, type IRankItem } from './rank-bars';
 export { InstallmentTrack, type ITrackItem, type ITrackStatus } from './installment-track';
+export { ProjectionChart, type IProjectionMark, type IProjectionPoint } from './projection-chart';

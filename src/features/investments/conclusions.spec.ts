@@ -1,6 +1,11 @@
 import { formatCents } from '@shared/lib/format';
 import { investmentOverview } from '@test/investment-fixtures';
-import { holdingsConclusion, monthConclusion, whereConclusion } from './conclusions';
+import {
+  evolutionConclusion,
+  holdingsConclusion,
+  monthConclusion,
+  whereConclusion,
+} from './conclusions';
 
 const money = (cents: number): string => formatCents(cents);
 const reserve = {
@@ -61,5 +66,19 @@ describe('frases-conclusão dos investimentos', () => {
     expect(monthConclusion({ ...month, appliedCents: 0, withdrawnCents: 0 }, money)).toBe(
       'nenhuma aplicação ou resgate',
     );
+  });
+
+  it('a evolução: quanto o saldo andou desde a primeira foto', () => {
+    const at = (date: string, cents: number) => ({ date, cents });
+    expect(evolutionConclusion([at('2026-12-01', 1_000), at('2026-12-08', 1_500)], money)).toBe(
+      'R$ 5,00 a mais que em 01/12',
+    );
+    expect(evolutionConclusion([at('2026-12-01', 1_500), at('2026-12-08', 1_000)], money)).toBe(
+      'R$ 5,00 a menos que em 01/12',
+    );
+    expect(evolutionConclusion([at('2026-12-01', 1_000), at('2026-12-08', 1_000)], money)).toBe(
+      'igual a 01/12',
+    );
+    expect(evolutionConclusion([at('2026-12-01', 1_000)], money)).toBeUndefined();
   });
 });

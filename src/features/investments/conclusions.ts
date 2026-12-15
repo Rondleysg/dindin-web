@@ -1,4 +1,4 @@
-import { plural } from '@shared/lib/format';
+import { formatShortDate, plural } from '@shared/lib/format';
 import { type IInvestmentOverview } from './investments-api';
 
 /**
@@ -42,4 +42,18 @@ export function monthConclusion(month: IInvestmentOverview['month'], money: Mone
   const withdrawn = month.withdrawnCents > 0 ? `resgatou ${money(month.withdrawnCents)}` : null;
   if (applied && withdrawn) return `${applied} e ${withdrawn}`;
   return applied ?? withdrawn ?? 'nenhuma aplicação ou resgate';
+}
+
+/** Quanto o saldo andou da primeira foto até a última. */
+export function evolutionConclusion(
+  points: IInvestmentOverview['evolution'],
+  money: Money,
+): string | undefined {
+  const first = points[0];
+  const last = points.at(-1);
+  if (!first || !last || points.length < 2) return undefined;
+  const diff = last.cents - first.cents;
+  const since = formatShortDate(first.date);
+  if (diff === 0) return `igual a ${since}`;
+  return `${money(Math.abs(diff))} a ${diff > 0 ? 'mais' : 'menos'} que em ${since}`;
 }

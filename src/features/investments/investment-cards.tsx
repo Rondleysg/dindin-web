@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { clsx } from 'clsx';
-import { formatRelativeDay, formatShortDate, plural, toCivilDate } from '@shared/lib/format';
-import { Donut, Sparkline } from '@shared/ui/charts';
+import {
+  formatCompactCents,
+  formatRelativeDay,
+  formatShortDate,
+  HIDDEN_MONEY,
+  plural,
+  toCivilDate,
+} from '@shared/lib/format';
+import { Donut, type IProjectionMark, ProjectionChart, Sparkline } from '@shared/ui/charts';
 import { MinusIcon, PlusIcon, TrendDownIcon, TrendUpIcon } from '@shared/ui/icons';
 import { KpiCard } from '@shared/ui/kpi-card';
 import { Money } from '@shared/ui/money';
@@ -9,6 +16,7 @@ import { Panel } from '@shared/ui/panel';
 import { StatusBadge } from '@shared/ui/status-badge';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
 import {
+  evolutionConclusion,
   holdingsConclusion,
   type IWhereKind,
   monthConclusion,
@@ -386,6 +394,57 @@ export function MonthCard({ month }: { readonly month: IInvestmentOverview['mont
           })}
         </ul>
       )}
+    </Panel>
+  );
+}
+
+/**
+ * As aplicações e os resgates que caem entre a primeira e a última foto, dos
+ * ativos e dos resgatados: as marcas que explicam os saltos do saldo.
+ */
+function marksOf(overview: IInvestmentOverview): IProjectionMark[] {
+  return [...overview.active, ...overview.closed].flatMap((investment) =>
+    investment.transactions.flatMap((t): IProjectionMark[] =>
+      t.type === 'BUY' || t.type === 'SELL'
+        ? [
+            {
+              date: t.date,
+              kind: t.type === 'BUY' ? 'in' : 'out',
+              label: `${t.type === 'BUY' ? 'aplicou em' : 'resgatou de'} ${shortEntityName(investment.name)}`,
+              cents: t.amountCents,
+            },
+          ]
+        : [],
+    ),
+  );
+}
+
+/** O saldo de cada dia com foto, com as aplicações e os resgates marcados. */
+export function EvolutionCard({ overview }: { readonly overview: IInvestmentOverview }) {
+  const { formatCents, hidden } = useMoneyFormat();
+  const points = overview.evolution;
+  const first = points[0];
+  const last = points.at(-1);
+  if (!first || !last || points.length < 2) return null;
+  const marks = marksOf(overview).filter((m) => m.date >= first.date && m.date <= last.date);
+  return (
+    <Panel
+      title="evolução"
+      conclusion={evolutionConclusion(points, formatCents)}
+      axis={
+        marks.length > 0
+          ? 'o saldo de cada dia; as bolinhas são aplicações e resgates'
+          : 'o saldo de cada dia, com as caixinhas'
+      }
+    >
+      <ProjectionChart
+        points={points}
+        marks={marks}
+        today={toCivilDate()}
+        format={formatCents}
+        axisFormat={hidden ? () => HIDDEN_MONEY : (cents) => formatCompactCents(cents)}
+        label={`o saldo de ${formatShortDate(first.date)} a ${formatShortDate(last.date)}`}
+      />
     </Panel>
   );
 }
