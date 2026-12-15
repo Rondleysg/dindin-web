@@ -30,7 +30,12 @@ export interface ICard {
   readonly id: string;
   readonly name: string;
   readonly numberLast4: string | null;
-  readonly institution: string | null;
+  /** O banco do cartão: nome, logo e cor (hex sem `#`). */
+  readonly institution: {
+    readonly name: string;
+    readonly imageUrl: string | null;
+    readonly primaryColor: string | null;
+  } | null;
   readonly brand: string | null;
   readonly limitCents: number | null;
   readonly availableCents: number | null;

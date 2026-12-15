@@ -56,20 +56,22 @@ function connectionStatusOf(status: string): Status {
 }
 
 export function InstitutionAvatar({
-  connection,
+  institution,
   size = 'md',
+  className,
 }: {
-  readonly connection: IConnection;
+  readonly institution: IConnection['institution'];
   readonly size?: 'sm' | 'md';
+  readonly className?: string;
 }) {
-  const { name, imageUrl, primaryColor } = connection.institution;
+  const { name, imageUrl, primaryColor } = institution;
   const box = size === 'sm' ? 'size-8' : 'size-12';
   if (imageUrl) {
     return (
       <img
         src={imageUrl}
         alt=""
-        className={clsx(box, 'shrink-0 rounded-full bg-raised object-contain p-1')}
+        className={clsx(box, 'shrink-0 rounded-full bg-raised object-contain p-1', className)}
       />
     );
   }
@@ -80,6 +82,7 @@ export function InstitutionAvatar({
         box,
         'grid shrink-0 place-items-center rounded-full bg-ink font-extrabold text-canvas',
         size === 'sm' ? 'text-sm' : 'text-lg',
+        className,
       )}
       style={primaryColor ? { backgroundColor: `#${primaryColor}` } : undefined}
     >
@@ -152,7 +155,7 @@ export function ConnectionCard({ connection }: { readonly connection: IConnectio
       className="scroll-mt-6 rounded-card border border-line bg-surface p-6"
     >
       <header className="flex flex-wrap items-center gap-4">
-        <InstitutionAvatar connection={connection} />
+        <InstitutionAvatar institution={connection.institution} />
         <div className="min-w-0 flex-1">
           <h2 id={`conexao-${connection.id}`} className="text-xl font-extrabold tracking-tight">
             {connection.institution.name}

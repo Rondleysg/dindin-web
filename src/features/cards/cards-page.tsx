@@ -1,3 +1,4 @@
+import { clsx } from 'clsx';
 import { Link } from 'react-router';
 import { motion, useReducedMotion } from 'motion/react';
 import { formatMonth } from '@shared/lib/format';
@@ -10,6 +11,7 @@ import { useMoneyFormat } from '@shared/ui/use-money-format';
 import { EmptyState, ErrorState, Loading, Skeleton, SkeletonKpi } from '@shared/ui/states';
 import { billStatus, LIMIT_THRESHOLDS } from './bill-labels';
 import { CardArt } from './card-art';
+import { cardColorOf } from './card-color';
 import { cardTotals, nextDueOf } from './card-totals';
 import { CardKpis, ToPayCard } from './cards-overview';
 import { type ICard, type IBillSummary, cardLabel } from './cards-api';
@@ -73,13 +75,31 @@ function BillLink({
   );
 }
 
+/**
+ * Um cartão da lista. Com a cor do banco, o tile inteiro fica na cor, como o
+ * cartão de plástico, e o limite e as faturas vão num painel translúcido por
+ * cima, para os tons do app (limiares, selos) continuarem lendo. Sem cor, neutro.
+ */
 function CardTile({ card }: { readonly card: ICard }) {
+  const bank = cardColorOf(card);
   return (
-    <li className="flex flex-col gap-5 rounded-card border border-line bg-surface p-5 md:flex-row">
+    <li
+      data-bank-color={bank?.color}
+      className={clsx(
+        'flex flex-col gap-5 rounded-card p-5 md:flex-row',
+        bank ? 'shadow-sm' : 'border border-line bg-surface',
+      )}
+      style={bank ? { backgroundColor: bank.color } : undefined}
+    >
       <div className="md:w-56 md:shrink-0">
         <CardArt card={card} />
       </div>
-      <div className="flex min-w-0 flex-1 flex-col justify-between gap-4">
+      <div
+        className={clsx(
+          'flex min-w-0 flex-1 flex-col justify-between gap-4',
+          bank && 'rounded-field bg-surface/90 p-4 text-ink backdrop-blur-sm',
+        )}
+      >
         <Limit card={card} />
         <div className="-mx-3 grid gap-1 lg:grid-cols-2">
           {card.openBill && <BillLink card={card} bill={card.openBill} title="aberta" />}

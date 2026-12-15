@@ -30,7 +30,7 @@ export function ConnectionsOverview({
                 }
                 className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-field py-3 text-left hover:bg-raised/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
-                <InstitutionAvatar connection={connection} size="sm" />
+                <InstitutionAvatar institution={connection.institution} size="sm" />
                 <span className="min-w-0 flex-1 truncate font-semibold">
                   {connection.institution.name}
                 </span>
