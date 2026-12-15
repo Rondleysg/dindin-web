@@ -61,6 +61,7 @@ describe('BillPage', () => {
     const items = screen.getByRole('list', { name: 'lançamentos da fatura' });
     expect(within(items).getByText('LOJA DE TV')).toBeInTheDocument();
     expect(within(items).getByText('ESTORNO MERCADO')).toBeInTheDocument();
+    expect(within(items).getByText(/22\/12 às 09:15/)).toBeInTheDocument();
     // O estorno é bom para mim: verde e com seta.
     expect(within(items).getByText(/^\+ R\$\s30,00$/).parentElement).toHaveClass('text-good');
   });
