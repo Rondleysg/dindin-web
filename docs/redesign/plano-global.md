@@ -401,7 +401,7 @@ Cada tela tem uma assinatura. Nenhum destaque se repete entre telas.
 | Configurações                  | —                                      | Sem destaque de dado: tela utilitária, só acabamento                                                                   | —                                      |
 | Entrar e página não encontrada | —                                      | O nome do Dindin grande, com entrada; sem dado                                                                         | —                                      |
 
-**Onde fica o `FlowBars`:** é um destaque secundário do início, abaixo da dobra, e substitui o bloco de texto de "detalhes do mês". Não conta como assinatura.
+**Onde fica o `FlowBars`:** é um destaque secundário do início, abaixo da dobra. Os quadros de "detalhes do mês" ficam recolhidos num "ver detalhes", logo abaixo dele (decidido no [plano do início](01-inicio.md)). Não conta como assinatura.
 
 ---
 
@@ -476,7 +476,7 @@ Cada etapa vira um plano de tela próprio (`docs/redesign/<tela>.md`) e um PR po
 
 ### 6.4 Dúvidas que ficam para o plano de cada tela
 
-1. O `FlowBars` no início vale o espaço, ou basta a rosca de categorias? Será decidido no plano do início, com protótipo.
+1. ~~O `FlowBars` no início vale o espaço?~~ Decidido no [plano do início](01-inicio.md): entra, com os detalhes do mês recolhidos embaixo.
 
 ---
 
