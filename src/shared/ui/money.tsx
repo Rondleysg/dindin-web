@@ -1,4 +1,4 @@
-import { clsx } from 'clsx';
+import { cn } from '@shared/lib/cn';
 import { AnimatedNumber } from './charts/animated-number';
 import { TrendDownIcon, TrendUpIcon } from './icons';
 import { useMoneyFormat } from './use-money-format';
@@ -7,12 +7,31 @@ type Size = 'hero' | 'kpi' | 'card' | 'list' | 'aux';
 
 /** A escala dos números (plano global, seção 2.3). `list` herda o tamanho do texto em volta. */
 const SIZES: Record<Size, string> = {
-  hero: 'text-5xl font-extrabold tracking-tight',
+  hero: 'text-[2.75rem] leading-none font-extrabold tracking-tight sm:text-6xl 2xl:text-7xl',
   kpi: 'text-3xl font-extrabold tracking-tight',
   card: 'text-2xl font-bold',
   list: '',
   aux: 'text-xs font-medium text-ink-muted',
 };
+
+/**
+ * O número herói em partes, como no will bank: o sinal, o "R$" e os centavos
+ * menores e mais leves; os reais grandes. O texto lido continua inteiro.
+ */
+function HeroParts({ text }: { readonly text: string }) {
+  const match = /^([+\-−]\s?)?(R\$\s?)(.+?)(,\d{2})?$/.exec(text);
+  if (!match) return text;
+  const [, sign = '', symbol, whole, cents = ''] = match;
+  const small = 'text-[0.6em] font-semibold';
+  return (
+    <>
+      {sign && <span className={small}>{sign}</span>}
+      <span className={small}>{symbol}</span>
+      {whole}
+      {cents && <span className={small}>{cents}</span>}
+    </>
+  );
+}
 
 /**
  * Um valor em dinheiro. Respeita o modo "ocultar valores" (vira `R$ ••••`,
@@ -51,11 +70,23 @@ export function Money({
     ? money.formatSignedCents(cents, currency)
     : money.formatCents(cents, currency);
   const Arrow = meaning === 'good' ? TrendUpIcon : meaning === 'bad' ? TrendDownIcon : null;
+  const content =
+    animate && !money.hidden ? (
+      <AnimatedNumber
+        value={cents}
+        format={format}
+        render={size === 'hero' ? (text) => <HeroParts text={text} /> : undefined}
+      />
+    ) : size === 'hero' ? (
+      <HeroParts text={format(cents)} />
+    ) : (
+      format(cents)
+    );
 
   return (
     <span
       title={compact && !money.hidden ? full : undefined}
-      className={clsx(
+      className={cn(
         'tabular-nums',
         SIZES[size],
         Arrow && 'inline-flex items-center gap-1',
@@ -65,7 +96,7 @@ export function Money({
       )}
     >
       {Arrow && <Arrow className="size-[0.9em] shrink-0" strokeWidth={2.4} />}
-      {animate && !money.hidden ? <AnimatedNumber value={cents} format={format} /> : format(cents)}
+      {Arrow ? <span>{content}</span> : content}
     </span>
   );
 }

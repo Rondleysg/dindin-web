@@ -18,7 +18,7 @@ import { UpcomingCard } from './home/upcoming-card';
 import { WealthCard } from './home/wealth-card';
 import { useMonthSummary } from './use-dashboard';
 import { DURATION, EASE_OUT, FIRST_LOAD } from '@shared/ui/motion/presets';
-import { ErrorState, Loading, SkeletonChart, SkeletonKpi } from '@shared/ui/states';
+import { ErrorState, Loading, Skeleton, SkeletonChart, SkeletonKpi } from '@shared/ui/states';
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -48,15 +48,26 @@ function DashboardBody({ summary }: { readonly summary: IDashboard }) {
       )}
       <InsightsStrip insights={summary.insights} />
       <IncomeSuggestions suggestions={summary.incomeSuggestions} />
-      {/* 7 cards sem buraco: as categorias ocupam duas colunas, e os próximos 7 dias também em 3 colunas. */}
+      {/*
+        Em cima, a sobra manda: larga e alta, com saldo e patrimônio ao lado.
+        No meio, `dense` preenche os buracos: nenhuma largura fica com espaço vazio.
+      */}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-        <LeftoverCard summary={summary} />
-        <CashCard cash={summary.cash} />
+        <LeftoverCard
+          summary={summary}
+          className="min-h-80 rounded-[2rem] md:col-span-2 xl:row-span-2"
+        />
+        <CashCard summary={summary} />
         <WealthCard wealth={summary.wealth} />
-        <PaceCard pace={summary.pace} />
-        <CategoriesCard summary={summary} className="md:col-span-2" />
+      </div>
+      <div className="grid grid-flow-row-dense gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <PaceCard pace={summary.pace} className="2xl:row-span-2" />
+        <CategoriesCard summary={summary} className="md:col-span-2 2xl:row-span-2" />
         <BillsCard bills={summary.bills} />
-        <UpcomingCard upcoming={summary.upcoming} className="xl:col-span-2 2xl:col-span-1" />
+        <UpcomingCard
+          upcoming={summary.upcoming}
+          className="md:col-span-2 xl:col-span-2 2xl:col-span-1"
+        />
       </div>
       {/* Abaixo da dobra: aparecem ao rolar até eles. */}
       <Reveal>
@@ -115,8 +126,8 @@ export function MonthSummary() {
       </div>
       {summary.isPending && (
         <Loading label="carregando o resumo">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <SkeletonKpi />
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <Skeleton className="h-80 rounded-[2rem] md:col-span-2 xl:row-span-2 xl:h-auto" />
             <SkeletonKpi />
             <SkeletonKpi />
           </div>

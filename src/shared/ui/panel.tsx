@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { clsx } from 'clsx';
+import { cn } from '@shared/lib/cn';
 import { DURATION, EASE_OUT, ENTER } from './motion/presets';
 
 type Tone = 'surface' | 'brand' | 'raised';
@@ -49,7 +50,7 @@ export function Panel({
       aria-label={as === 'div' ? undefined : label}
       whileHover={interactive ? { y: -2 } : undefined}
       transition={interactive ? { duration: DURATION.hover, ease: EASE_OUT } : undefined}
-      className={clsx(
+      className={cn(
         'flex min-w-0 flex-col gap-4 rounded-card p-6',
         TONES[tone],
         interactive && 'transition-colors hover:border-ink/25',

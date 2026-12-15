@@ -32,21 +32,29 @@ describe('Money', () => {
 
   it('com significado, ganha a cor e a seta', () => {
     render(<Money cents={500} meaning="bad" />);
-    const money = screen.getByText('R$ 5,00');
+    const money = screen.getByText('R$ 5,00').parentElement!;
     expect(money).toHaveClass('text-bad');
     expect(money.querySelector('svg')).toBeInTheDocument();
   });
 
   it('com os valores ocultos, troca o valor por R$ •••• e não deixa o cheio no title', () => {
     hideValues();
-    render(
+    const { container } = render(
       <>
         <Money cents={123456} size="hero" />
         <Money cents={123456} compact />
       </>,
     );
-    expect(screen.getAllByText('R$ ••••')).toHaveLength(2);
-    expect(screen.queryByText(/1\.234|1,2 mil/)).not.toBeInTheDocument();
-    expect(screen.getAllByText('R$ ••••')[1]).not.toHaveAttribute('title');
+    expect(container).toHaveTextContent(/^R\$\s••••R\$\s••••$/);
+    expect(container).not.toHaveTextContent(/1\.234|1,2 mil/);
+    expect(screen.getByText('R$ ••••')).not.toHaveAttribute('title');
+  });
+
+  it('no herói, o R$ e os centavos ficam menores, e o texto continua inteiro', () => {
+    const { container } = render(<Money cents={-123456} size="hero" signed animate={false} />);
+    expect(container).toHaveTextContent('− R$ 1.234,56');
+    expect(screen.getByText('1.234')).toBeInTheDocument();
+    expect(screen.getByText(',56')).toHaveClass('text-[0.6em]');
+    expect(screen.getByText(/R\$/)).toHaveClass('text-[0.6em]');
   });
 });

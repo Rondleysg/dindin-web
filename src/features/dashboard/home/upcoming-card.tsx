@@ -1,9 +1,10 @@
 import { Link } from 'react-router';
-import { clsx } from 'clsx';
-import { formatShortDate, toCivilDate } from '@shared/lib/format';
+import { formatRelativeDay, toCivilDate } from '@shared/lib/format';
 import { type IDashboard, type IUpcomingItem } from '../dashboard-api';
 import { Panel } from '@shared/ui/panel';
 import { Money } from '@shared/ui/money';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
+import { upcomingConclusion } from './conclusions';
 
 /** Para onde cada item leva. */
 function hrefOf(item: IUpcomingItem): string {
@@ -12,15 +13,6 @@ function hrefOf(item: IUpcomingItem): string {
   if (item.kind === 'LOAN' && ref.loanId) return `/emprestimos/${ref.loanId}`;
   if (item.kind === 'PERSON' && ref.personId) return `/pessoas/${ref.personId}`;
   return '/recorrentes';
-}
-
-/** `hoje`, `amanhã` ou a data. */
-function dayLabel(date: string, today: string): string {
-  if (date === today) return 'hoje';
-  const tomorrow = new Date(`${today}T12:00:00Z`);
-  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-  if (date === tomorrow.toISOString().slice(0, 10)) return 'amanhã';
-  return formatShortDate(date);
 }
 
 /** A agenda de hoje a 6 dias: o que vence, o que entra e o que sai. */
@@ -32,9 +24,11 @@ export function UpcomingCard({
   readonly className?: string;
 }) {
   const today = toCivilDate();
+  const { formatCents } = useMoneyFormat();
   return (
     <Panel
       title="próximos 7 dias"
+      conclusion={upcomingConclusion(upcoming, formatCents)}
       axis="de hoje a 6 dias, seja qual for o mês"
       className={className}
     >
@@ -63,16 +57,17 @@ export function UpcomingCard({
                 className="flex items-center justify-between gap-3 rounded-field px-2 py-1.5 text-sm hover:bg-raised"
               >
                 <span className="flex min-w-0 items-center gap-3">
-                  <span className="w-14 shrink-0 text-xs font-semibold text-ink-muted">
-                    {dayLabel(item.date, today)}
+                  <span className="w-16 shrink-0 text-xs font-semibold text-ink-muted">
+                    {formatRelativeDay(item.date, today)}
                   </span>
                   <span className="truncate">{item.title}</span>
                 </span>
-                <span
-                  className={clsx('shrink-0 tabular-nums', item.amountCents > 0 && 'text-positive')}
-                >
-                  <Money cents={item.amountCents} signed />
-                </span>
+                <Money
+                  cents={item.amountCents}
+                  signed
+                  meaning={item.amountCents > 0 ? 'good' : undefined}
+                  className="shrink-0"
+                />
               </Link>
             </li>
           ))}

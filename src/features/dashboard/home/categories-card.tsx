@@ -5,8 +5,11 @@ import { clsx } from 'clsx';
 import { Donut } from '@shared/ui/charts';
 import { type IDashboard } from '../dashboard-api';
 import { Panel } from '@shared/ui/panel';
-import { percentChange } from '@shared/lib/delta';
 import { Money } from '@shared/ui/money';
+import { Delta } from '@shared/ui/delta';
+import { StatusBadge } from '@shared/ui/status-badge';
+import { formatMonth } from '@shared/lib/format';
+import { categoriesConclusion } from './conclusions';
 
 /** Até 6 fatias; o resto vira "outras", em cinza, para nenhuma cor se repetir. */
 const MAX_SLICES = 6;
@@ -31,9 +34,7 @@ export function CategoriesCard({
       name: item.name,
       color: item.color,
       cents: item.cents,
-      change: before.has(item.categoryId)
-        ? percentChange(item.cents, before.get(item.categoryId)!)
-        : null,
+      before: before.get(item.categoryId) ?? null,
     })),
     ...(rest.length > 0
       ? [
@@ -42,17 +43,19 @@ export function CategoriesCard({
             name: 'outras',
             color: null,
             cents: rest.reduce((sum, item) => sum + item.cents, 0),
-            change: null,
+            before: null,
           },
         ]
       : []),
   ];
   const shown = rows.find((row) => row.key === active);
   const uncategorized = items.find((item) => item.categoryId === null)?.cents ?? 0;
+  const previousName = formatMonth(summary.previous.month).split(' ')[0]!;
 
   return (
     <Panel
       title="para onde foi o meu gasto"
+      conclusion={categoriesConclusion(summary.categories)}
       label="gasto por categoria"
       className={className}
       axis="pela data do lançamento"
@@ -98,11 +101,14 @@ export function CategoriesCard({
                   <span className="truncate">{row.name}</span>
                 </span>
                 <span className="flex shrink-0 items-baseline gap-2">
-                  {row.change !== null && row.change !== 0 && (
-                    <span className="text-xs text-ink-muted tabular-nums">
-                      {row.change > 0 ? '+' : '−'}
-                      {Math.abs(row.change)}%
-                    </span>
+                  {row.before !== null && (
+                    <Delta
+                      now={row.cents}
+                      before={row.before}
+                      meaning="higherIsBad"
+                      against={previousName}
+                      short
+                    />
                   )}
                   <span className="tabular-nums">
                     <Money cents={row.cents} />
@@ -114,14 +120,13 @@ export function CategoriesCard({
         </div>
       )}
       {uncategorized > 0 && (
-        <p className="mt-auto text-sm text-ink-muted">
-          <span className="tabular-nums">
-            <Money cents={uncategorized} />
-          </span>{' '}
-          ainda sem categoria.{' '}
+        <p className="mt-auto flex flex-wrap items-center gap-2 text-sm">
+          <StatusBadge status="attention">
+            <Money cents={uncategorized} /> ainda sem categoria
+          </StatusBadge>
           <Link
             to={uncategorizedLink(summary.month)}
-            className="font-semibold text-ink underline underline-offset-4"
+            className="font-semibold underline underline-offset-4"
           >
             categorizar
           </Link>

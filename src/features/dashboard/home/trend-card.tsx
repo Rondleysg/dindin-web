@@ -3,6 +3,7 @@ import { TrendBars } from '@shared/ui/charts';
 import { type IDashboard } from '../dashboard-api';
 import { Panel } from '@shared/ui/panel';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
+import { trendConclusion } from './conclusions';
 
 /** Os últimos 6 meses: a receita e o meu gasto, e a sobra e o saldo nas contas de cada um. */
 export function TrendCard({ summary }: { readonly summary: IDashboard }) {
@@ -11,6 +12,7 @@ export function TrendCard({ summary }: { readonly summary: IDashboard }) {
   return (
     <Panel
       title="últimos 6 meses"
+      conclusion={trendConclusion(summary.trend)}
       axis="a receita e o meu gasto; embaixo, a sobra e o saldo nas contas de cada mês"
     >
       <TrendBars
