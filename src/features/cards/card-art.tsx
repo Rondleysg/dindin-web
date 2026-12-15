@@ -26,6 +26,7 @@ export function CardArt({ card }: { readonly card: ICard }) {
           ? [TEXT_ON[bank.text], 'ring-1 ring-current/15']
           : 'bg-ink text-canvas dark:bg-raised dark:text-ink dark:ring-1 dark:ring-line',
       )}
+      data-bank-color={bank?.color}
       style={bank ? { backgroundColor: bank.color } : undefined}
     >
       <h2 className="sr-only">{cardLabel(card)}</h2>

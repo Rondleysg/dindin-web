@@ -158,7 +158,7 @@ describe('CardsPage', () => {
     );
   });
 
-  it('o cartão com cor fica na cor do banco, com o logo e o texto legível', async () => {
+  it('o cartãozinho fica na cor do banco, com o logo e o texto legível; o resto, neutro', async () => {
     mockGetRequest('/cards', {
       cards: [
         card({
@@ -176,8 +176,11 @@ describe('CardsPage', () => {
     const art = (await screen.findByRole('heading', { name: 'UNICLASS BLACK •• 9437' }))
       .parentElement!;
     const tile = art.closest('li')!;
-    expect(tile).toHaveAttribute('data-bank-color', '#820ad1');
-    expect(tile).toHaveStyle({ backgroundColor: '#820ad1' });
+    expect(art).toHaveAttribute('data-bank-color', '#820ad1');
+    expect(art).toHaveStyle({ backgroundColor: '#820ad1' });
+    // Só o cartãozinho leva a cor: o tile segue neutro.
+    expect(tile).toHaveClass('bg-surface');
+    expect(tile).not.toHaveAttribute('style');
     // Roxo escuro: texto claro.
     expect(art).toHaveClass('text-white');
     expect(art.querySelector('img')).toHaveAttribute('src', 'https://example.com/roxo.svg');
@@ -201,9 +204,9 @@ describe('CardsPage', () => {
     const yellow = (await screen.findByRole('heading', { name: 'UNICLASS BLACK •• 9437' }))
       .parentElement!;
     expect(yellow).toHaveClass('text-[#141414]');
-    const neutral = screen.getByRole('heading', { name: 'OUTRO •• 1111' }).closest('li')!;
+    const neutral = screen.getByRole('heading', { name: 'OUTRO •• 1111' }).parentElement!;
     expect(neutral).not.toHaveAttribute('data-bank-color');
-    expect(neutral).toHaveClass('bg-surface');
+    expect(neutral).toHaveClass('bg-ink');
   });
 
   it('avisa quando a API falha', async () => {
