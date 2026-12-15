@@ -5,6 +5,10 @@ import { useAccounts } from '@features/accounts/use-accounts';
 import { useCategories } from '@features/classification/use-classification';
 import { describeApiError } from '@shared/lib/describe-api-error';
 import { formatShortMonth, toCivilDate } from '@shared/lib/format';
+import { FIRST_LOAD } from '@shared/ui/motion/presets';
+import { motion, useReducedMotion } from 'motion/react';
+import { monthAgenda } from './month-agenda';
+import { AgendaCard, FixedMonthCard } from './recurrences-overview';
 import { Alert } from '@shared/ui/alert';
 import { Badge } from '@shared/ui/badge';
 import { Button } from '@shared/ui/button';
@@ -13,7 +17,14 @@ import { RecurrenceForm } from './recurrence-form';
 import { type IRecurrence, type IRecurrenceKind } from './recurrences-api';
 import { useDeleteRecurrence, useRecurrences } from './use-recurrences';
 import { Money } from '@shared/ui/money';
-import { EmptyState, ErrorState, Loading, SkeletonList } from '@shared/ui/states';
+import {
+  EmptyState,
+  ErrorState,
+  Loading,
+  SkeletonChart,
+  SkeletonKpi,
+  SkeletonList,
+} from '@shared/ui/states';
 
 const KINDS: readonly IRecurrenceKind[] = ['EXPENSE', 'INCOME'];
 
@@ -140,17 +151,37 @@ function RecurrenceTile({ recurrence }: { readonly recurrence: IRecurrence }) {
   );
 }
 
+function KindSection({
+  kind,
+  recurrences,
+}: {
+  readonly kind: IRecurrenceKind;
+  readonly recurrences: readonly IRecurrence[];
+}) {
+  const copy = KIND_COPY[kind];
+  const visible = recurrences.filter((recurrence) => recurrence.kind === kind);
+  return (
+    <section aria-label={copy.tab} className="space-y-4">
+      <h2 className="text-xl font-extrabold tracking-tight">{copy.tab}</h2>
+      {visible.length === 0 ? (
+        <EmptyState title={<>{copy.empty}</>} />
+      ) : (
+        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {visible.map((recurrence) => (
+            <RecurrenceTile key={recurrence.id} recurrence={recurrence} />
+          ))}
+        </ul>
+      )}
+      <RecurrenceForm kind={kind} />
+    </section>
+  );
+}
+
 export function RecurrencesPage() {
   const recurrences = useRecurrences();
-  const [kind, setKind] = useState<IRecurrenceKind>('EXPENSE');
-  const copy = KIND_COPY[kind];
-  const visible = (recurrences.data ?? []).filter((recurrence) => recurrence.kind === kind);
-  const monthlyCents = visible
-    .filter(
-      (recurrence) =>
-        recurrence.endMonth === null || recurrence.endMonth >= toCivilDate().slice(0, 7),
-    )
-    .reduce((sum, recurrence) => sum + recurrence.amountCents, 0);
+  const reduce = useReducedMotion();
+  const today = toCivilDate();
+  const agenda = monthAgenda(recurrences.data ?? [], today);
 
   return (
     <section className="space-y-8">
@@ -162,27 +193,14 @@ export function RecurrencesPage() {
         </p>
       </div>
 
-      <div role="tablist" aria-label="tipo" className="flex gap-2">
-        {KINDS.map((item) => (
-          <button
-            key={item}
-            type="button"
-            role="tab"
-            aria-selected={kind === item}
-            onClick={() => setKind(item)}
-            className={clsx(
-              'rounded-full px-4 py-2 text-sm font-semibold transition-colors',
-              kind === item ? 'bg-ink text-canvas' : 'text-ink-muted hover:bg-raised',
-            )}
-          >
-            {KIND_COPY[item].tab}
-          </button>
-        ))}
-      </div>
-
       {recurrences.isPending && (
         <Loading label="carregando as recorrentes">
-          <SkeletonList rows={4} />
+          <div className="grid gap-4 md:grid-cols-2">
+            <SkeletonKpi />
+            <SkeletonKpi />
+          </div>
+          <SkeletonChart />
+          <SkeletonList rows={3} />
         </Loading>
       )}
       {recurrences.isError && (
@@ -192,26 +210,31 @@ export function RecurrencesPage() {
         />
       )}
       {recurrences.isSuccess && (
-        <div role="tabpanel" aria-label={copy.tab} className="space-y-6">
-          {visible.length === 0 ? (
-            <EmptyState title={<>{copy.empty}</>} />
-          ) : (
-            <>
-              <p className="text-sm text-ink-muted">
-                {kind === 'EXPENSE' ? 'por mês, em assinaturas: ' : 'por mês, em receitas: '}
-                <span className="font-bold text-ink tabular-nums">
-                  <Money cents={monthlyCents} />
-                </span>
-              </p>
-              <ul className="grid gap-3 lg:grid-cols-2">
-                {visible.map((recurrence) => (
-                  <RecurrenceTile key={recurrence.id} recurrence={recurrence} />
-                ))}
-              </ul>
-            </>
-          )}
-          <RecurrenceForm key={kind} kind={kind} />
-        </div>
+        <>
+          <motion.div
+            variants={FIRST_LOAD}
+            initial={reduce ? false : 'hidden'}
+            animate="shown"
+            className="space-y-4"
+          >
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <FixedMonthCard
+                kind="EXPENSE"
+                totals={agenda.expense}
+                registered={recurrences.data.filter((item) => item.kind === 'EXPENSE').length}
+              />
+              <FixedMonthCard
+                kind="INCOME"
+                totals={agenda.income}
+                registered={recurrences.data.filter((item) => item.kind === 'INCOME').length}
+              />
+            </div>
+            <AgendaCard agenda={agenda} today={today} />
+          </motion.div>
+          {KINDS.map((kind) => (
+            <KindSection key={kind} kind={kind} recurrences={recurrences.data} />
+          ))}
+        </>
       )}
     </section>
   );

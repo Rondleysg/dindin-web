@@ -196,7 +196,7 @@ export function RecurrenceForm({
     >
       <h2 className="font-bold">{title}</h2>
       {submitError && <Alert>{submitError}</Alert>}
-      <div className="grid gap-3 sm:grid-cols-3 sm:items-start">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-start">
         <TextField label="Nome" error={errors.name?.message} {...register('name')} />
         <TextField
           label="Valor"
@@ -251,7 +251,7 @@ export function RecurrenceForm({
       {kind === 'EXPENSE' && choosablePeople.length > 0 && (
         <fieldset className="space-y-3">
           <legend className="text-sm font-medium">rateio padrão de cada cobrança</legend>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {choosablePeople.map((person) => (
               <TextField
                 key={person.id}
