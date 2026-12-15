@@ -3,7 +3,11 @@ import { type IDashboard, type IMonthSummary } from '@features/dashboard/dashboa
 import { type IOccurrence, type IRecurrence } from '@features/recurrences/recurrences-api';
 import { type IBalance, type IPerson } from '@features/people/people-api';
 import { type IConnection } from '@features/connections/connections-api';
-import { type IMovement, type IMovementPage } from '@features/movements/movements-api';
+import {
+  type IMovement,
+  type IMovementPage,
+  type IMovementSummary,
+} from '@features/movements/movements-api';
 import { type IAccountListItem } from '@features/accounts/accounts-api';
 import {
   type IBillDetail,
@@ -160,6 +164,10 @@ export function rule(overrides: Partial<IRule> = {}): IRule {
     createdAt: '2026-12-08T10:00:00.000Z',
     ...overrides,
   };
+}
+
+export function movementSummary(overrides: Partial<IMovementSummary> = {}): IMovementSummary {
+  return { inCents: 0, outCents: 0, count: 0, days: [], axis: 'MOVEMENT_DATE', ...overrides };
 }
 
 export function movementPage(

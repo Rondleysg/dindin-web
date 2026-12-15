@@ -14,3 +14,4 @@ export { RankBars, type IRankItem } from './rank-bars';
 export { InstallmentTrack, type ITrackItem, type ITrackStatus } from './installment-track';
 export { ProjectionChart, type IProjectionMark, type IProjectionPoint } from './projection-chart';
 export { MonthBars, type IMonthBar, type IMonthBarKind } from './month-bars';
+export { CalendarHeatmap, type IHeatDay } from './calendar-heatmap';

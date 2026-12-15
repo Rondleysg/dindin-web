@@ -16,8 +16,10 @@ import { BulkBar } from './bulk-bar';
 import { ManualMovementForm } from './manual-movement-form';
 import { useMovementFilters } from './movement-filters';
 import { MovementRow } from './movement-row';
-import { type IMovement } from './movements-api';
-import { useMovements, useReviewCount } from './use-movements';
+import { type IMovement, type IMovementDaySummary } from './movements-api';
+import { useMovementSummary, useMovements, useReviewCount } from './use-movements';
+import { PeriodSwitcher, StatementOverview } from './movements-summary';
+import { Money } from '@shared/ui/money';
 import { EmptyState, ErrorState, Loading, SkeletonList } from '@shared/ui/states';
 
 const STATUS_OPTIONS = [
@@ -76,8 +78,28 @@ function ViewToggle({
   );
 }
 
+/** O que saiu e entrou no dia, do resumo: bate mesmo com o dia partido entre duas páginas. */
+function DayTotal({ day }: { readonly day: IMovementDaySummary | undefined }) {
+  if (!day || (day.outCents === 0 && day.inCents === 0)) return null;
+  return (
+    <p className="flex gap-3 text-xs text-ink-muted tabular-nums">
+      {day.outCents > 0 && (
+        <span className="whitespace-nowrap">
+          saiu <Money cents={day.outCents} />
+        </span>
+      )}
+      {day.inCents > 0 && (
+        <span className="whitespace-nowrap text-good">
+          entrou <Money cents={day.inCents} />
+        </span>
+      )}
+    </p>
+  );
+}
+
 export function MovementsPage() {
-  const [filters, setFilter] = useMovementFilters();
+  const [filters, setFilter, controls] = useMovementFilters();
+  const summary = useMovementSummary(filters);
   const accounts = useAccounts();
   const categories = useCategories();
   const movements = useMovements(filters);
@@ -99,6 +121,8 @@ export function MovementsPage() {
   const total = movements.data?.pages[0]?.total ?? 0;
   const hasNoAccount = accounts.isSuccess && accounts.data.length === 0;
   const allVisibleSelected = items.length > 0 && items.every((item) => selected.has(item.id));
+  const dayTotals = new Map((summary.data?.days ?? []).map((day) => [day.date, day]));
+  const range = controls.period.kind === 'range' ? controls.period : null;
 
   const toggle = (id: string): void =>
     setSelected((current) => {
@@ -145,6 +169,19 @@ export function MovementsPage() {
         />
       )}
 
+      {!hasNoAccount && (
+        <div className="space-y-4">
+          <PeriodSwitcher controls={controls} filters={filters} />
+          <StatementOverview
+            controls={controls}
+            filters={filters}
+            summary={summary}
+            reviewCount={reviewCount.data}
+            onReview={() => setFilter('review', '1')}
+          />
+        </div>
+      )}
+
       <ViewToggle
         review={filters.review === true}
         reviewCount={reviewCount.data}
@@ -153,7 +190,7 @@ export function MovementsPage() {
 
       <form
         aria-label="Filtros do extrato"
-        className="grid gap-4 rounded-card border border-line bg-surface p-5 sm:grid-cols-3"
+        className="grid grid-cols-1 gap-4 rounded-card border border-line bg-surface p-5 sm:grid-cols-3"
         onSubmit={(event) => event.preventDefault()}
       >
         <SelectField
@@ -168,15 +205,15 @@ export function MovementsPage() {
         <TextField
           label="De"
           type="date"
-          value={filters.from ?? ''}
-          max={filters.to}
+          value={range?.from ?? ''}
+          max={range?.to ?? undefined}
           onChange={(event) => setFilter('from', event.target.value)}
         />
         <TextField
           label="Até"
           type="date"
-          value={filters.to ?? ''}
-          min={filters.from}
+          value={range?.to ?? ''}
+          min={range?.from ?? undefined}
           onChange={(event) => setFilter('to', event.target.value)}
         />
         <SelectField
@@ -255,7 +292,10 @@ export function MovementsPage() {
 
       {groupByDate(items).map(([date, group]) => (
         <section key={date} aria-label={formatDayHeading(date)} className="space-y-2">
-          <h2 className="px-1 text-sm font-semibold text-ink-muted">{formatDayHeading(date)}</h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-1 text-sm">
+            <h2 className="font-semibold text-ink-muted">{formatDayHeading(date)}</h2>
+            <DayTotal day={dayTotals.get(date)} />
+          </div>
           <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
             {group.map((movement) => (
               <MovementRow

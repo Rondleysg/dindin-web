@@ -179,6 +179,20 @@ export function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
+/** `2026-12` + 1 → `2027-01`. */
+export function shiftMonth(month: string, delta: number): string {
+  const [year, monthNumber] = month.split('-').map(Number) as [number, number];
+  const index = year * 12 + (monthNumber - 1) + delta;
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
+}
+
+/** O último dia do mês, como data civil: `2026-02` → `2026-02-28`. */
+export function lastDayOf(month: string): string {
+  const [year, monthNumber] = month.split('-').map(Number) as [number, number];
+  const day = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+  return `${month}-${String(day).padStart(2, '0')}`;
+}
+
 /** Quantos dias de `from` até `to` (negativo quando `to` vem antes). */
 export function daysBetween(from: string, to: string): number {
   return Math.round((civilToDate(to).getTime() - civilToDate(from).getTime()) / 86_400_000);
