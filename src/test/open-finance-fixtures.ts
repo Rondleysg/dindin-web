@@ -217,7 +217,7 @@ export function card(overrides: Partial<ICard> = {}): ICard {
     id: CARD.id,
     name: CARD.name,
     numberLast4: CARD.numberLast4,
-    institution: 'Pluggy Bank',
+    institution: { name: 'Pluggy Bank', imageUrl: null, primaryColor: null },
     brand: 'MASTERCARD',
     limitCents: 100000,
     availableCents: 55000,

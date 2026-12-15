@@ -65,6 +65,31 @@ describe('BillPage', () => {
     expect(within(items).getByText(/^\+ R\$\s30,00$/).parentElement).toHaveClass('text-good');
   });
 
+  it('o cabeçalho ganha a faixa na cor do banco', async () => {
+    mockGetRequest(
+      `${BILLS_PATH}/2027-01`,
+      billDetail({
+        card: card({ institution: { name: 'Banco Roxo', imageUrl: null, primaryColor: '820ad1' } }),
+      }),
+    );
+
+    const { container } = renderPage();
+
+    await screen.findByRole('heading', { name: 'UNICLASS BLACK •• 9437' });
+    expect(container.querySelector('[data-bank-color]')).toHaveStyle({
+      backgroundColor: '#820ad1',
+    });
+  });
+
+  it('sem cor do banco, sem faixa', async () => {
+    mockGetRequest(`${BILLS_PATH}/2027-01`, billDetail());
+
+    const { container } = renderPage();
+
+    await screen.findByRole('heading', { name: 'UNICLASS BLACK •• 9437' });
+    expect(container.querySelector('[data-bank-color]')).toBeNull();
+  });
+
   it('marca a fatura atual na faixa de meses, da mais velha para a mais nova', async () => {
     mockGetRequest(`${BILLS_PATH}/2027-01`, billDetail());
 

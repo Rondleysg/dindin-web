@@ -15,6 +15,7 @@ import { SplitEditor } from '@features/people/split-editor';
 import { usePeople } from '@features/people/use-people';
 import { PurchaseTimeline } from './purchase-timeline';
 import { useBill } from './use-cards';
+import { cardColorOf } from './card-color';
 import { Money } from '@shared/ui/money';
 import { StatusBadge } from '@shared/ui/status-badge';
 import { EmptyState, ErrorState, Loading, SkeletonKpi, SkeletonList } from '@shared/ui/states';
@@ -156,6 +157,7 @@ export function BillPage() {
   const categories = useCategories();
   const people = usePeople();
   const detail = bill.data;
+  const bankColor = detail ? (cardColorOf(detail.card)?.color ?? null) : null;
 
   return (
     <section className="space-y-6">
@@ -166,6 +168,14 @@ export function BillPage() {
         <h1 className="text-3xl font-extrabold tracking-tight">
           {detail ? cardLabel(detail.card) : 'fatura'}
         </h1>
+        {bankColor && (
+          <span
+            aria-hidden
+            data-bank-color={bankColor}
+            className="mt-2 block h-1.5 w-16 rounded-full"
+            style={{ backgroundColor: bankColor }}
+          />
+        )}
         <p className="text-ink-muted">fatura de {formatMonth(month)}</p>
       </div>
 
