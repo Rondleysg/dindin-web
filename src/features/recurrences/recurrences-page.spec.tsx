@@ -72,24 +72,33 @@ describe('RecurrencesPage', () => {
     expect(await within(netflix).findByText(/UNICLASS BLACK/)).toBeInTheDocument();
     const spotify = screen.getByRole('listitem', { name: 'Spotify' });
     expect(within(spotify).getByText(/^atrasada/)).toBeInTheDocument();
-    // A receita fica na outra aba.
-    expect(screen.queryByRole('listitem', { name: 'Salário' })).not.toBeInTheDocument();
-    expect(screen.getByText(/^R\$\s77,80$/)).toBeInTheDocument();
+    // A receita fica na seção dela.
+    const expenses = screen.getByRole('region', { name: 'assinaturas' });
+    expect(within(expenses).queryByRole('listitem', { name: 'Salário' })).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'receitas' })).getByRole('listitem', {
+        name: 'Salário',
+      }),
+    ).toBeInTheDocument();
   });
 
-  it('mostra as receitas na aba delas', async () => {
-    const user = userEvent.setup();
-
+  it('mostra as receitas na seção delas', async () => {
     renderPage();
-    await user.click(await screen.findByRole('tab', { name: 'receitas' }));
 
-    const salary = screen.getByRole('listitem', { name: 'Salário' });
+    const salary = await screen.findByRole('listitem', { name: 'Salário' });
     expect(within(salary).getByText(/^chegou em/)).toBeInTheDocument();
-    expect(screen.queryByRole('listitem', { name: 'Netflix' })).not.toBeInTheDocument();
+    const incomes = screen.getByRole('region', { name: 'receitas' });
+    expect(within(incomes).queryByRole('listitem', { name: 'Netflix' })).not.toBeInTheDocument();
     // Só categorias de receita no formulário.
     const form = screen.getByRole('form', { name: 'nova receita recorrente' });
-    const options = within(within(form).getByLabelText('Categoria')).getAllByRole('option');
-    expect(options.map((option) => option.textContent)).toEqual(['sem categoria', SALARY.name]);
+    const category = within(form).getByLabelText('Categoria');
+    await waitFor(() =>
+      expect(
+        within(category)
+          .getAllByRole('option')
+          .map((option) => option.textContent),
+      ).toEqual(['sem categoria', SALARY.name]),
+    );
   });
 
   it('cadastra uma assinatura com rateio padrão', async () => {
@@ -134,8 +143,7 @@ describe('RecurrencesPage', () => {
     const user = userEvent.setup();
 
     renderPage();
-    await user.click(await screen.findByRole('tab', { name: 'receitas' }));
-    const form = screen.getByRole('form', { name: 'nova receita recorrente' });
+    const form = await screen.findByRole('form', { name: 'nova receita recorrente' });
     expect(within(form).queryByLabelText('Parte de Ana')).not.toBeInTheDocument();
     // O cartão não recebe salário.
     expect(
@@ -159,6 +167,49 @@ describe('RecurrencesPage', () => {
         startMonth: '2026-12',
       }),
     );
+  });
+
+  it('mostra o fixo do mês: o que já caiu de cada tipo e a agenda', async () => {
+    renderPage();
+
+    const expenses = await screen.findByRole('region', { name: 'assinaturas do mês' });
+    expect(
+      within(expenses).getByRole('heading', { name: '1 cobrança atrasou' }),
+    ).toBeInTheDocument();
+    expect(within(expenses).getByText(/^R\$\s77,80$/)).toBeInTheDocument();
+    expect(
+      within(expenses).getByRole('meter', { name: 'assinaturas já cobradas' }),
+    ).toHaveAttribute('aria-valuenow', '0');
+    expect(within(expenses).getByText(/1 atrasada$/)).toBeInTheDocument();
+
+    const incomes = screen.getByRole('region', { name: 'receitas do mês' });
+    expect(within(incomes).getByRole('heading', { name: 'tudo já chegou' })).toBeInTheDocument();
+    expect(within(incomes).getByRole('meter', { name: 'receitas já recebidas' })).toHaveAttribute(
+      'aria-valuenow',
+      '100',
+    );
+
+    const agenda = screen.getByRole('region', { name: 'o mês' });
+    expect(
+      within(agenda).getByRole('heading', { name: /^Spotify atrasou, era/ }),
+    ).toBeInTheDocument();
+    const marks = within(agenda).getAllByRole('button');
+    expect(marks.map((mark) => mark.getAttribute('data-status'))).toEqual(['late', 'done', 'due']);
+    expect(
+      within(agenda).getByRole('button', { name: /^Salário · dia 5 · chegou/ }),
+    ).toHaveAttribute('data-kind', 'in');
+  });
+
+  it('sem nada no mês, os cards dizem e a agenda some', async () => {
+    mockGetRequest('/recurrences', { recurrences: [] });
+
+    renderPage();
+
+    const expenses = await screen.findByRole('region', { name: 'assinaturas do mês' });
+    expect(
+      within(expenses).getByRole('heading', { name: 'nenhuma assinatura este mês' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'o mês' })).not.toBeInTheDocument();
   });
 
   it('confere o formulário antes de mandar', async () => {

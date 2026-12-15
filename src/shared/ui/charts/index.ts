@@ -15,3 +15,4 @@ export { InstallmentTrack, type ITrackItem, type ITrackStatus } from './installm
 export { ProjectionChart, type IProjectionMark, type IProjectionPoint } from './projection-chart';
 export { MonthBars, type IMonthBar, type IMonthBarKind } from './month-bars';
 export { CalendarHeatmap, type IHeatDay } from './calendar-heatmap';
+export { MonthAgenda, type IAgendaMark, type IAgendaMarkStatus } from './month-agenda';
