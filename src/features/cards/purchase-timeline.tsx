@@ -1,9 +1,15 @@
-import { clsx } from 'clsx';
-import { formatFullDate, formatShortMonth } from '@shared/lib/format';
-import { type IPurchase } from './cards-api';
+import { formatFullDate, formatShortMonth, toCivilDate } from '@shared/lib/format';
+import { InstallmentTrack, type ITrackItem } from '@shared/ui/charts';
 import { Money } from '@shared/ui/money';
+import { useMoneyFormat } from '@shared/ui/use-money-format';
+import { type IPurchase } from './cards-api';
 
-/** As parcelas de uma compra: em que fatura caiu cada uma, e as que ainda vão cair. */
+/**
+ * As parcelas de uma compra na trilha do kit: as já lançadas cheias, as que
+ * ainda vão cair tracejadas, e a da fatura na tela com um anel. A fatura vence
+ * no mês dela, então a parcela "vence" por volta do dia 10 desse mês: é o que
+ * põe o "hoje" no lugar certo.
+ */
 export function PurchaseTimeline({
   purchase,
   currentMonth,
@@ -13,9 +19,26 @@ export function PurchaseTimeline({
   readonly currentMonth: string;
   readonly currentYear: string;
 }) {
+  const { formatCents } = useMoneyFormat();
   const first = purchase.installments[0]?.number ?? 1;
+  const items: ITrackItem[] = purchase.installments.flatMap((installment) =>
+    installment.month
+      ? [
+          {
+            key: String(installment.number),
+            label: `${installment.number}/${purchase.totalInstallments}`,
+            date: `${installment.month}-10`,
+            dateLabel: formatShortMonth(installment.month, currentYear),
+            cents: Math.abs(installment.amountCents),
+            paidCents: 0,
+            status: installment.kind === 'REAL' ? 'PAID' : 'PENDING',
+          },
+        ]
+      : [],
+  );
+  const current = purchase.installments.find((i) => i.month === currentMonth);
   return (
-    <div className="space-y-2 rounded-field bg-raised p-4 text-sm">
+    <div className="space-y-3 rounded-field bg-raised p-4 text-sm">
       <p className="text-ink-muted">
         {purchase.purchaseDate
           ? `compra de ${formatFullDate(`${purchase.purchaseDate}T15:00:00Z`)} `
@@ -34,24 +57,14 @@ export function PurchaseTimeline({
           histórico.
         </p>
       )}
-      <ol aria-label={`parcelas de ${purchase.description}`} className="flex flex-wrap gap-1.5">
-        {purchase.installments.map((installment) => (
-          <li
-            key={installment.number}
-            className={clsx(
-              'rounded-full px-2.5 py-1 text-xs tabular-nums',
-              installment.kind === 'PROJECTED'
-                ? 'border border-dashed border-line text-ink-muted'
-                : 'bg-surface',
-              installment.month === currentMonth && 'ring-2 ring-brand',
-            )}
-          >
-            {installment.number}/{purchase.totalInstallments}
-            {installment.month && ` · ${formatShortMonth(installment.month, currentYear)}`}
-            {installment.kind === 'PROJECTED' && ' · projetada'}
-          </li>
-        ))}
-      </ol>
+      <InstallmentTrack
+        items={items}
+        today={toCivilDate()}
+        format={formatCents}
+        label={`parcelas de ${purchase.description}`}
+        words={{ PAID: 'lançada', PENDING: 'projetada' }}
+        current={current ? String(current.number) : undefined}
+      />
     </div>
   );
 }

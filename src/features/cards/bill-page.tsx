@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { clsx } from 'clsx';
 import { formatMonth, formatShortDate, toCivilDate } from '@shared/lib/format';
-import { Badge } from '@shared/ui/badge';
 import { AnnotationChips } from '@features/classification/annotation-chips';
 import { type ICategory } from '@features/classification/classification-api';
 import { NEUTRAL_CLASSIFICATIONS } from '@features/classification/classification-labels';
@@ -17,6 +16,7 @@ import { usePeople } from '@features/people/use-people';
 import { PurchaseTimeline } from './purchase-timeline';
 import { useBill } from './use-cards';
 import { Money } from '@shared/ui/money';
+import { StatusBadge } from '@shared/ui/status-badge';
 import { EmptyState, ErrorState, Loading, SkeletonKpi, SkeletonList } from '@shared/ui/states';
 
 const CURRENT_YEAR = toCivilDate().slice(0, 4);
@@ -29,7 +29,7 @@ function ExpectedRow({ item }: { readonly item: Extract<IBillItem, { kind: 'EXPE
         <div className="min-w-0 flex-1 space-y-1">
           <p className="flex items-center gap-2 font-semibold">
             <span className="truncate">{item.description}</span>
-            <Badge>assinatura prevista</Badge>
+            <StatusBadge status="projected">assinatura prevista</StatusBadge>
           </p>
           <p className="text-sm text-ink-muted">esperada em {formatShortDate(item.date)}</p>
         </div>
@@ -62,15 +62,17 @@ function ItemRow({
   const installment = projected ? item.installment : item.movement.installment;
   const neutral =
     !projected && NEUTRAL_CLASSIFICATIONS.has(item.movement.annotation.classification);
+  // Estorno e crédito são bons para mim; pagamento da fatura e transferência, não.
+  const credit = !projected && !neutral && amountCents > 0;
   return (
     <li className={clsx('px-5 py-4', projected && 'bg-raised/40')}>
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1 space-y-1">
           <p className="flex items-center gap-2 font-semibold">
             <span className="truncate">{description}</span>
-            {projected && <Badge>projetada</Badge>}
+            {projected && <StatusBadge status="projected">projetada</StatusBadge>}
             {!projected && item.movement.status === 'PENDING' && (
-              <Badge tone="brand">pendente</Badge>
+              <StatusBadge status="attention">pendente</StatusBadge>
             )}
           </p>
           <p className="text-sm text-ink-muted">
@@ -119,14 +121,10 @@ function ItemRow({
         <p
           className={clsx(
             'shrink-0 font-bold whitespace-nowrap tabular-nums',
-            projected || neutral
-              ? 'text-ink-muted'
-              : amountCents > 0
-                ? 'text-positive'
-                : 'text-ink',
+            (projected || neutral) && 'text-ink-muted',
           )}
         >
-          <Money cents={amountCents} signed />
+          <Money cents={amountCents} signed meaning={credit ? 'good' : undefined} />
         </p>
       </div>
       {open && purchase && (

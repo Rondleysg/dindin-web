@@ -131,8 +131,8 @@ MonthBars({
 - **Etiquetas:** "pendente" vira `StatusBadge attention`; "projetada" e "assinatura prevista" viram `StatusBadge projected`.
 - **Valores:** créditos com `Money meaning="good"`; projetados e neutros continuam em `ink-muted`.
 - **Parcelas de uma compra:** o `PurchaseTimeline` passa a usar o `InstallmentTrack` do kit, no tom de superfície.
-  - As parcelas já lançadas contam como "paga" e as projetadas como "a vencer".
-  - O "hoje" é a fatura da tela.
+  - As parcelas já lançadas aparecem como "lançada" e as projetadas como "projetada" (o `InstallmentTrack` aceita outras palavras para os estados).
+  - O "hoje" é o de verdade (cada parcela vence por volta do dia 10 do mês da fatura), e a parcela da fatura na tela ganha um anel.
   - O `InstallmentTrack` ganha um `dateLabel` opcional por item, para mostrar "jan/27" no lugar do dia.
 - A frase de compra ("compra de 05/09, em 10 parcelas, total estimado R$ X") continua em cima da trilha.
 

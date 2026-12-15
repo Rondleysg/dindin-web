@@ -61,7 +61,8 @@ describe('BillPage', () => {
     const items = screen.getByRole('list', { name: 'lançamentos da fatura' });
     expect(within(items).getByText('LOJA DE TV')).toBeInTheDocument();
     expect(within(items).getByText('ESTORNO MERCADO')).toBeInTheDocument();
-    expect(within(items).getByText(/^\+ R\$\s30,00$/)).toBeInTheDocument();
+    // O estorno é bom para mim: verde e com seta.
+    expect(within(items).getByText(/^\+ R\$\s30,00$/).parentElement).toHaveClass('text-good');
   });
 
   it('marca a fatura atual na faixa de meses, da mais velha para a mais nova', async () => {
@@ -88,18 +89,23 @@ describe('BillPage', () => {
     await user.click(toggle);
 
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    const chips = within(screen.getByRole('list', { name: 'parcelas de LOJA DE TV' })).getAllByRole(
-      'listitem',
-    );
-    expect(chips.map((chip) => chip.textContent)).toEqual([
-      '2/3 · jan/27',
-      '3/3 · fev/27 · projetada',
+    const track = screen.getByRole('group', { name: 'parcelas de LOJA DE TV' });
+    const dots = within(track).getAllByRole('button');
+    expect(dots.map((dot) => dot.getAttribute('aria-label'))).toEqual([
+      '2/3, jan/27, R$ 150,00, lançada',
+      '3/3, fev/27, R$ 150,00, projetada',
     ]);
+    expect(dots.map((dot) => dot.dataset.status)).toEqual(['PAID', 'PENDING']);
+    // A parcela desta fatura ganha o anel.
+    expect(dots[0]).toHaveClass('outline-brand');
+    expect(within(track.parentElement!).getByRole('status')).toHaveTextContent(
+      /próxima: 3\/3 · fev\/27 · R\$\s150,00 · projetada/,
+    );
     expect(screen.getByText('a 1ª parcela é de antes do histórico.')).toBeInTheDocument();
     expect(screen.getByText(/total estimado/)).toHaveTextContent('R$ 450,00');
 
     await user.click(toggle);
-    expect(screen.queryByRole('list', { name: 'parcelas de LOJA DE TV' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'parcelas de LOJA DE TV' })).not.toBeInTheDocument();
   });
 
   it('mostra a parcela projetada numa fatura futura', async () => {
@@ -135,7 +141,10 @@ describe('BillPage', () => {
     renderPage('2027-02');
 
     const items = await screen.findByRole('list', { name: 'lançamentos da fatura' });
-    expect(within(items).getByText('projetada')).toBeInTheDocument();
+    expect(within(items).getByText('projetada').closest('[data-status]')).toHaveAttribute(
+      'data-status',
+      'projected',
+    );
     expect(within(items).getByRole('button', { name: 'parcela 3/3' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /→/ })).not.toBeInTheDocument();
   });
@@ -174,7 +183,10 @@ describe('BillPage', () => {
 
     const items = await screen.findByRole('list', { name: 'lançamentos da fatura' });
     expect(within(items).getByText('Netflix')).toBeInTheDocument();
-    expect(within(items).getByText('assinatura prevista')).toBeInTheDocument();
+    expect(within(items).getByText('assinatura prevista').closest('[data-status]')).toHaveAttribute(
+      'data-status',
+      'projected',
+    );
     expect(within(items).getByText('esperada em 20/01')).toBeInTheDocument();
     expect(within(items).getByText(/^− R\$\s55,90$/)).toBeInTheDocument();
     // A prevista não se rateia nem se classifica: ainda não é um lançamento.

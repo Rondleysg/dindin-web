@@ -16,6 +16,8 @@ export interface ITrackItem {
   readonly cents: number;
   readonly paidCents: number;
   readonly status: ITrackStatus;
+  /** Como dizer a data, no lugar do dia: `jan/27` numa parcela de fatura. */
+  readonly dateLabel?: string;
 }
 
 const STATUS_WORD: Record<ITrackStatus, string> = {
@@ -50,6 +52,8 @@ const ICON: Partial<Record<ITrackStatus, typeof CheckIcon>> = {
   OVERDUE: WarningIcon,
 };
 
+const dateOf = (item: ITrackItem): string => item.dateLabel ?? formatShortDate(item.date);
+
 /** Onde fica o "hoje": entre a última parcela até hoje e a primeira depois. */
 function todayIndex(items: readonly ITrackItem[], today: string): number {
   const after = items.findIndex((item) => item.date > today);
@@ -61,7 +65,8 @@ function todayIndex(items: readonly ITrackItem[], today: string): number {
  * (paga, parcial, atrasada, a vencer), ligadas por uma linha cheia até a
  * última paga e tracejada depois. Um marcador diz onde está hoje. Passar,
  * tocar ou andar com as setas mostra o detalhe da parcela embaixo; sem
- * nada escolhido, ele mostra a próxima a pagar.
+ * nada escolhido, ele mostra a próxima a pagar. Com `current`, a parcela
+ * dessa chave ganha um anel (a da fatura na tela, por exemplo).
  */
 export function InstallmentTrack({
   items,
@@ -69,13 +74,19 @@ export function InstallmentTrack({
   format,
   label,
   tone = 'surface',
+  words,
+  current,
 }: {
   readonly items: readonly ITrackItem[];
   readonly today: string;
   readonly format: (cents: number) => string;
   readonly label: string;
   readonly tone?: 'brand' | 'surface';
+  /** Outras palavras para os estados, como "lançada" no lugar de "paga". */
+  readonly words?: Partial<Record<ITrackStatus, string>>;
+  readonly current?: string;
 }) {
+  const word = (status: ITrackStatus): string => words?.[status] ?? STATUS_WORD[status];
   const reduce = useReducedMotion();
   const [active, setActive] = useState<number | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -182,7 +193,7 @@ export function InstallmentTrack({
                   <motion.button
                     type="button"
                     tabIndex={-1}
-                    aria-label={`${item.label}, ${formatShortDate(item.date)}, ${format(item.cents)}, ${STATUS_WORD[item.status]}`}
+                    aria-label={`${item.label}, ${dateOf(item)}, ${format(item.cents)}, ${word(item.status)}`}
                     data-status={item.status}
                     onPointerEnter={() => setActive(index)}
                     onClick={() => setActive((now) => (now === index ? null : index))}
@@ -192,6 +203,7 @@ export function InstallmentTrack({
                       tone === 'brand' && item.status === 'PENDING' && 'bg-brand',
                       tone === 'surface' && item.status === 'PENDING' && 'bg-surface',
                       active === index && 'scale-125',
+                      current === item.key && 'outline-2 outline-offset-2 outline-brand',
                     )}
                     initial={reduce ? false : { scale: 0 }}
                     animate={{ scale: 1 }}
@@ -211,8 +223,8 @@ export function InstallmentTrack({
         </div>
       </div>
       <div className={clsx('flex justify-between text-[11px]', muted)} aria-hidden>
-        <span>{formatShortDate(items[0]!.date)}</span>
-        <span>{formatShortDate(items[count - 1]!.date)}</span>
+        <span>{dateOf(items[0]!)}</span>
+        <span>{dateOf(items[count - 1]!)}</span>
       </div>
       {shown && (
         <p role="status" className="text-sm">
@@ -220,12 +232,13 @@ export function InstallmentTrack({
             {active === null ? 'próxima: ' : ''}
             {shown.label}
           </span>{' '}
-          · {shown.date === today ? 'hoje' : formatShortDate(shown.date)}
+          · {shown.dateLabel ?? (shown.date === today ? 'hoje' : formatShortDate(shown.date))}
           {active === null &&
+            !shown.dateLabel &&
             shown.date > today &&
-            ` (${formatRelativeDay(shown.date, today)})`} ·{' '}
-          <span className="font-semibold tabular-nums">{format(shown.cents)}</span> ·{' '}
-          {STATUS_WORD[shown.status]}
+            ` (${formatRelativeDay(shown.date, today)})`}{' '}
+          · <span className="font-semibold tabular-nums">{format(shown.cents)}</span> ·{' '}
+          {word(shown.status)}
           {shown.paidCents > 0 && shown.status !== 'PAID' && (
             <>
               {' '}
