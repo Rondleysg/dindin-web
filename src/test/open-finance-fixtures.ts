@@ -369,7 +369,7 @@ export const SALARY_RECURRENCE = recurrence({
 });
 
 /** O mês `back` meses antes de THIS_MONTH, como `AAAA-MM`. */
-function monthsBefore(back: number): string {
+export function monthsBefore(back: number): string {
   const [year, month] = THIS_MONTH.split('-').map(Number) as [number, number];
   const index = year * 12 + month - 1 - back;
   return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;

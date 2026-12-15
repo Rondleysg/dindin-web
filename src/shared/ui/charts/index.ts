@@ -16,3 +16,4 @@ export { ProjectionChart, type IProjectionMark, type IProjectionPoint } from './
 export { MonthBars, type IMonthBar, type IMonthBarKind } from './month-bars';
 export { CalendarHeatmap, type IHeatDay } from './calendar-heatmap';
 export { MonthAgenda, type IAgendaMark, type IAgendaMarkStatus } from './month-agenda';
+export { AmountHistory, type IAmountMonth, type IAmountStatus } from './amount-history';
