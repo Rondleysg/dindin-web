@@ -4,9 +4,8 @@ import { FIRST_LOAD } from '@shared/ui/motion/presets';
 import { balanceHistory } from './balance-history';
 import { BalanceCard, ChargeCard, HistoryCard } from './person-overview';
 import { Link, useParams } from 'react-router';
-import { clsx } from 'clsx';
 import { describeApiError } from '@shared/lib/describe-api-error';
-import { centsToInput, formatShortDate, parseCents, toCivilDate } from '@shared/lib/format';
+import { centsToInput, formatShortDate, parseCents, plural, toCivilDate } from '@shared/lib/format';
 import { Alert } from '@shared/ui/alert';
 import { Badge } from '@shared/ui/badge';
 import { Button } from '@shared/ui/button';
@@ -18,56 +17,84 @@ import { type IPerson, type IScheduleEntry } from './people-api';
 import { openingCentsOf } from './people-labels';
 import { usePerson, useUpdatePerson } from './use-people';
 import { Money } from '@shared/ui/money';
-import { useMoneyFormat } from '@shared/ui/use-money-format';
-import { EmptyState, ErrorState, Loading, SkeletonKpi, SkeletonList } from '@shared/ui/states';
+import {
+  EmptyState,
+  ErrorState,
+  Loading,
+  SkeletonChart,
+  SkeletonKpi,
+  SkeletonList,
+} from '@shared/ui/states';
+import { StatusBadge } from '@shared/ui/status-badge';
+
+/** Quantas partes a vencer aparecem antes do "ver as outras". */
+const UPCOMING_SHOWN = 5;
 
 function EntryRow({ entry }: { readonly entry: IScheduleEntry }) {
-  const { formatCents } = useMoneyFormat();
   return (
     <li className="flex items-start justify-between gap-3 px-5 py-3">
       <div className="min-w-0">
         <p className="flex items-center gap-2 font-semibold">
           <span className="truncate">{entry.description}</span>
-          {entry.projected && <Badge>projetada</Badge>}
+          {entry.projected && <StatusBadge status="projected">previsto</StatusBadge>}
         </p>
         <p className="text-sm text-ink-muted">
           vence {formatShortDate(entry.dueDate)}
           {entry.installment && ` · parcela ${entry.installment.number}/${entry.installment.total}`}
         </p>
       </div>
-      <p
-        className={clsx(
-          'shrink-0 font-bold tabular-nums',
-          entry.amountCents < 0 && 'text-positive',
+      <p className="shrink-0 font-bold whitespace-nowrap tabular-nums">
+        {entry.amountCents < 0 ? (
+          <Money cents={entry.amountCents} signed meaning="good" />
+        ) : (
+          <Money cents={entry.amountCents} />
         )}
-      >
-        {entry.amountCents < 0
-          ? `− ${formatCents(-entry.amountCents)}`
-          : formatCents(entry.amountCents)}
       </p>
     </li>
   );
 }
 
+/** Uma lista de partes, com o total no cabeçalho. Com `limit`, mostra as primeiras e um "ver as outras". */
 function EntryList({
   label,
   entries,
+  limit,
 }: {
   readonly label: string;
   readonly entries: readonly IScheduleEntry[];
+  readonly limit?: number;
 }) {
+  const [all, setAll] = useState(false);
   if (entries.length === 0) return null;
+  const hidden = limit === undefined || all ? 0 : Math.max(0, entries.length - limit);
+  const shown = hidden > 0 ? entries.slice(0, limit) : entries;
+  const total = entries.reduce((sum, entry) => sum + entry.amountCents, 0);
   return (
     <section className="space-y-2">
-      <h2 className="font-bold">{label}</h2>
+      <div className="flex items-baseline justify-between gap-3 px-1">
+        <h2 className="font-bold">{label}</h2>
+        <p className="text-sm text-ink-muted tabular-nums">
+          {plural(entries.length, 'parte', 'partes')} · <Money cents={total} />
+        </p>
+      </div>
       <ul
         aria-label={label}
         className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface"
       >
-        {entries.map((entry) => (
+        {shown.map((entry) => (
           <EntryRow key={`${entry.key}-${entry.installment?.number ?? 0}`} entry={entry} />
         ))}
       </ul>
+      {(hidden > 0 || all) && (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
+          className="px-1 text-sm font-semibold text-ink-muted underline underline-offset-4 hover:text-ink"
+        >
+          {all ? 'ver menos' : `ver ${hidden === 1 ? 'a outra' : `as outras ${hidden}`}`}
+        </button>
+      )}
     </section>
   );
 }
@@ -171,15 +198,43 @@ export function PersonPage() {
         <Link to="/pessoas" className="text-sm font-semibold text-ink-muted hover:text-ink">
           ← pessoas
         </Link>
-        <h1 className="flex items-center gap-3 text-3xl font-extrabold tracking-tight">
-          {data?.person.name ?? 'pessoa'}
-          {data?.person.archived && <Badge>arquivada</Badge>}
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="flex items-center gap-3 text-3xl font-extrabold tracking-tight">
+            {data?.person.name ?? 'pessoa'}
+            {data?.person.archived && <Badge>arquivada</Badge>}
+          </h1>
+          {data && (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="ghost"
+                className="h-10"
+                aria-expanded={editing}
+                onClick={() => setEditing(!editing)}
+              >
+                editar
+              </Button>
+              <Button
+                variant="ghost"
+                className="h-10"
+                loading={update.isPending}
+                onClick={() => void archive(!data.person.archived)}
+              >
+                {data.person.archived ? 'desarquivar' : 'arquivar'}
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
+      {archiveError && <Alert>{archiveError}</Alert>}
+      {data && editing && <EditPerson person={data.person} onClose={() => setEditing(false)} />}
 
       {detail.isPending && (
         <Loading label="carregando a pessoa">
-          <SkeletonKpi />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <SkeletonKpi />
+            <SkeletonKpi />
+          </div>
+          <SkeletonChart />
           <SkeletonList rows={4} />
         </Loading>
       )}
@@ -204,22 +259,6 @@ export function PersonPage() {
               today={today}
             />
           </motion.div>
-
-          <div className="flex flex-wrap items-start gap-2">
-            <Button variant="ghost" className="h-10" onClick={() => setEditing(!editing)}>
-              editar
-            </Button>
-            <Button
-              variant="ghost"
-              className="h-10"
-              loading={update.isPending}
-              onClick={() => void archive(!data.person.archived)}
-            >
-              {data.person.archived ? 'desarquivar' : 'arquivar'}
-            </Button>
-          </div>
-          {archiveError && <Alert>{archiveError}</Alert>}
-          {editing && <EditPerson person={data.person} onClose={() => setEditing(false)} />}
 
           {(loans.data?.length ?? 0) > 0 && (
             <section className="space-y-2">
@@ -249,6 +288,7 @@ export function PersonPage() {
           <EntryList
             label="a vencer"
             entries={data.schedule.filter((entry) => entry.dueDate > today)}
+            limit={UPCOMING_SHOWN}
           />
           {data.repayments.length > 0 && (
             <section className="space-y-2">
@@ -265,8 +305,8 @@ export function PersonPage() {
                         {formatShortDate(repayment.date)}
                       </span>
                     </span>
-                    <span className="shrink-0 font-bold text-positive tabular-nums">
-                      <Money cents={repayment.amountCents} />
+                    <span className="shrink-0 font-bold whitespace-nowrap tabular-nums">
+                      <Money cents={repayment.amountCents} meaning="good" />
                     </span>
                   </li>
                 ))}
