@@ -39,6 +39,8 @@ A pasta `dist/` pode ser servida por qualquer servidor de arquivos, como Caddy, 
 
 A tela e o servidor precisam estar no mesmo domínio, como `dindin.exemplo.com` e `api.dindin.exemplo.com`, e os dois com HTTPS. Sem isso, o navegador não guarda o login. O resto da configuração está no [guia de instalação num servidor](https://github.com/Rondleysg/dindin-api/blob/main/DEPLOY.md).
 
+Na Vercel, o `vercel.json` já faz isso: ele repassa `/api` e `/mcp` para o servidor e serve o resto como a própria tela. Troque nele o endereço do servidor pelo seu e ponha em `VITE_API_URL` o endereço da própria tela terminado em `/api`, como `https://seu-dindin.vercel.app/api`. Para o navegador, tela e servidor ficam no mesmo endereço, e o login se mantém.
+
 ## Para quem quer desenvolver
 
 Estrutura, convenções, testes e o que cada etapa entregou estão em [docs/DESENVOLVIMENTO.md](docs/DESENVOLVIMENTO.md).

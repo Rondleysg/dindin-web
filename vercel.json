@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://dindin-api-4cno.onrender.com/api/:path*" },
+    { "source": "/mcp", "destination": "https://dindin-api-4cno.onrender.com/mcp" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
