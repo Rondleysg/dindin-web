@@ -512,6 +512,7 @@ export function monthSummary(overrides: Partial<IDashboard> = {}): IDashboard {
         text: 'a fatura UNICLASS BLACK vence em 2 dias e falta R$ 2.012,40',
       },
     ],
+    assistantInsights: [],
     ...monthBase(),
     ...overrides,
   };

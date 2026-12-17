@@ -11,6 +11,7 @@ import { CashCard } from './home/cash-card';
 import { CategoriesCard } from './home/categories-card';
 import { IncomeSuggestions } from './home/income-suggestions';
 import { InsightsStrip } from './home/insights-strip';
+import { AssistantQueue } from './home/assistant-queue';
 import { LeftoverCard } from './home/leftover-card';
 import { NextMonthCard } from './home/next-month-card';
 import { FlowCard } from './home/flow-card';
@@ -40,6 +41,7 @@ function DashboardBody({ summary }: { readonly summary: IDashboard }) {
         </p>
       )}
       <InsightsStrip insights={summary.insights} />
+      <AssistantQueue insights={summary.assistantInsights} />
       <IncomeSuggestions suggestions={summary.incomeSuggestions} />
       {/*
         Em cima, a sobra manda. Até o `2xl` ela ocupa a linha inteira, com saldo

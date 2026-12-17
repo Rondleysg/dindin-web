@@ -1,18 +1,11 @@
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { clsx } from 'clsx';
-import { AttentionIcon, TrendDownIcon, TrendUpIcon } from '@shared/ui/icons';
-import { type Status, STATUS_TONES } from '@shared/ui/status-tones';
-import { type IDashboard, type IInsightTone } from '../dashboard-api';
+import { STATUS_TONES } from '@shared/ui/status-tones';
+import { TONES } from './insight-tones';
+import { type IDashboard } from '../dashboard-api';
 import { EASE_OUT } from '@shared/ui/motion/presets';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
-
-/** O tom vai em ícone e em palavra, além da cor do significado. */
-const TONES: Record<IInsightTone, { Mark: typeof TrendUpIcon; word: string; status: Status }> = {
-  POSITIVE: { Mark: TrendUpIcon, word: 'boa notícia', status: 'good' },
-  ATTENTION: { Mark: AttentionIcon, word: 'atenção', status: 'attention' },
-  NEGATIVE: { Mark: TrendDownIcon, word: 'cuidado', status: 'bad' },
-};
 
 /** Quantas frases o celular mostra antes do "ver mais": os números vêm logo depois. */
 const PHONE_LIMIT = 2;
