@@ -12,6 +12,7 @@ import { CategoriesCard } from './home/categories-card';
 import { IncomeSuggestions } from './home/income-suggestions';
 import { InsightsStrip } from './home/insights-strip';
 import { LeftoverCard } from './home/leftover-card';
+import { NextMonthCard } from './home/next-month-card';
 import { FlowCard } from './home/flow-card';
 import { PaceCard } from './home/pace-card';
 import { TrendCard } from './home/trend-card';
@@ -50,6 +51,7 @@ function DashboardBody({ summary }: { readonly summary: IDashboard }) {
         <CashCard summary={summary} />
         <WealthCard wealth={summary.wealth} />
       </div>
+      {summary.nextMonth && <NextMonthCard next={summary.nextMonth} />}
       {/*
         No meio, cada linha junta cards de altura parecida, para nenhum ficar
         esticado e vazio. Até o `2xl`, `dense` põe o ritmo ao lado das faturas

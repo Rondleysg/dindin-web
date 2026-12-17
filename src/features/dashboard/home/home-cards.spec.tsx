@@ -3,7 +3,7 @@ import { mockGetRequest, mockPostRequest } from '@mocks/server';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '@test/render-with-providers';
 import { mockSignedIn } from '@test/auth-fixtures';
-import { ANA, CARD, monthSummary, THIS_MONTH } from '@test/open-finance-fixtures';
+import { ANA, CARD, monthSummary, monthsBefore, THIS_MONTH } from '@test/open-finance-fixtures';
 import { routes } from '@app/routes';
 import { api } from '@shared/lib/api-client';
 import { paceMessage } from './pace-message';
@@ -172,6 +172,55 @@ describe('início: os cards do mês', () => {
         /R\$\s1\.999,07 foram para caixinhas ou contas suas fora do Dindin e não contam aqui/,
       ),
     ).toBeInTheDocument();
+  });
+
+  it('mostra o quanto do mês que vem já está comprometido, só com a minha parte das faturas', async () => {
+    renderWithProviders(routes);
+
+    const next = await screen.findByRole('region', { name: 'o mês que vem' });
+    expect(
+      await within(next).findByText(/^R\$\s3\.400,00 livres depois do já comprometido$/),
+    ).toBeInTheDocument();
+    expect(within(next).getByText('já comprometido').nextElementSibling).toHaveTextContent(
+      /^R\$\s2\.000,00$/,
+    );
+    expect(within(next).getByText(/^37% de/)).toHaveTextContent(/R\$\s5\.400,00 que entram/);
+    expect(within(next).getByText('parcelas de empréstimo').nextElementSibling).toHaveTextContent(
+      /\+ R\$\s400,00/,
+    );
+    expect(within(next).getByText('sua parte das faturas').nextElementSibling).toHaveTextContent(
+      /− R\$\s1\.800,00/,
+    );
+    expect(within(next).getByRole('link', { name: /^Cartão, vence/ })).toHaveAttribute(
+      'href',
+      `/cartoes/${CARD.id}/${monthsBefore(-1)}`,
+    );
+    expect(within(next).getByText(/das faturas, que são dos outros/)).toHaveTextContent(
+      /^fora R\$\s1\.200,00 das faturas, que são dos outros\.$/,
+    );
+  });
+
+  it('quando o comprometido passa do que entra, o mês que vem diz quanto falta', async () => {
+    const base = monthSummary().nextMonth!;
+    mockGetRequest(
+      '/dashboard',
+      monthSummary({ nextMonth: { ...base, committedCents: 600_000, freeCents: -60_000 } }),
+    );
+    renderWithProviders(routes);
+
+    const next = await screen.findByRole('region', { name: 'o mês que vem' });
+    expect(
+      await within(next).findByText(/^faltam R\$\s600,00 para fechar o mês$/),
+    ).toBeInTheDocument();
+    expect(within(next).getByText('falta').nextElementSibling).toHaveTextContent(/R\$\s600,00/);
+  });
+
+  it('fora do mês corrente, o mês que vem não aparece', async () => {
+    mockGetRequest('/dashboard', monthSummary({ nextMonth: null }));
+    renderWithProviders(routes);
+
+    await screen.findByRole('region', { name: 'sobra do mês' });
+    expect(screen.queryByRole('region', { name: 'o mês que vem' })).not.toBeInTheDocument();
   });
 
   it('sem nada entrando nem saindo, o saldo do mês diz isso', async () => {

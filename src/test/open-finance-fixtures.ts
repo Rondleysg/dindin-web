@@ -474,6 +474,25 @@ export function monthSummary(overrides: Partial<IDashboard> = {}): IDashboard {
       outCents: 201240,
     },
     incomeSuggestions: [],
+    nextMonth: {
+      month: monthsBefore(-1),
+      incomeCents: 500000,
+      loansCents: 40000,
+      bills: [
+        {
+          cardId: CARD.id,
+          cardName: 'Cartão',
+          dueDate: `${monthsBefore(-1)}-10`,
+          totalCents: 300000,
+          othersCents: 120000,
+          myCents: 180000,
+        },
+      ],
+      myBillsCents: 180000,
+      otherExpensesCents: 20000,
+      committedCents: 200000,
+      freeCents: 340000,
+    },
     avoidableCosts: {
       items: [],
       monthCents: 0,
