@@ -121,6 +121,28 @@ export interface IUpcomingItem {
 export type IInsightTone = 'POSITIVE' | 'ATTENTION' | 'NEGATIVE';
 
 /** O início: o resumo do mês e o que dá retorno sobre ele. */
+/**
+ * O mês que vem: a receita e as parcelas de empréstimo que vencem nele, menos
+ * a minha parte das faturas que vencem nele e as contas fora do cartão.
+ */
+export interface INextMonth {
+  readonly month: string;
+  readonly incomeCents: number;
+  readonly loansCents: number;
+  readonly bills: readonly {
+    readonly cardId: string;
+    readonly cardName: string;
+    readonly dueDate: string;
+    readonly totalCents: number;
+    readonly othersCents: number;
+    readonly myCents: number;
+  }[];
+  readonly myBillsCents: number;
+  readonly otherExpensesCents: number;
+  readonly committedCents: number;
+  readonly freeCents: number;
+}
+
 export interface IDashboard extends IMonthSummary {
   readonly previous: {
     readonly month: string;
@@ -168,6 +190,8 @@ export interface IDashboard extends IMonthSummary {
   }[];
   /** Agora: entradas sem classificação que voltam todo mês e parecem receita. */
   readonly incomeSuggestions: readonly IIncomeSuggestion[];
+  /** Só no mês corrente: quanto do mês que vem já está comprometido. */
+  readonly nextMonth: INextMonth | null;
   /** O que dava para não pagar: o mês e os 12 meses até ele. */
   readonly avoidableCosts: {
     readonly items: readonly {

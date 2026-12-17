@@ -1,4 +1,4 @@
-import { type IDashboard, type ISummaryBill } from '../dashboard-api';
+import { type IDashboard, type INextMonth, type ISummaryBill } from '../dashboard-api';
 import { type IMonthFlow } from './flow';
 
 /**
@@ -95,4 +95,10 @@ export function flowConclusion(flow: IMonthFlow): string | undefined {
   if (!top || total <= 0) return undefined;
   const share = Math.round((top.cents / total) * 100);
   return `${share}% do que entra vai para ${FLOW_TARGETS[top.key] ?? top.label}`;
+}
+
+/** O mês que vem: quanto fica livre, ou quanto falta, depois do já comprometido. */
+export function nextMonthConclusion(next: INextMonth, money: Money): string {
+  if (next.freeCents < 0) return `faltam ${money(-next.freeCents)} para fechar o mês`;
+  return `${money(next.freeCents)} livres depois do já comprometido`;
 }
