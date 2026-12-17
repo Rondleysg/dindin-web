@@ -15,6 +15,7 @@ import { PersonPage } from '@features/people/person-page';
 import { RecurrencesPage } from '@features/recurrences/recurrences-page';
 import { SettingsPage } from '@features/settings/settings-page';
 import { LoginPage } from '@features/auth/login-page';
+import { AuthorizePage } from '@features/auth/authorize-page';
 import { SessionGate } from '@features/auth/session-gate';
 import { ProtectedRoute, PublicOnlyRoute } from '@features/auth/route-guards';
 
@@ -30,6 +31,8 @@ export const routes: RouteObject[] = [
       {
         element: <ProtectedRoute />,
         children: [
+          // Fora do layout: é a tela que o app abre para pedir acesso.
+          { path: '/autorizar', element: <AuthorizePage /> },
           {
             element: <AppLayout />,
             children: [

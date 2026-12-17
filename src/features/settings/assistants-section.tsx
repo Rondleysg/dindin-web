@@ -151,6 +151,10 @@ export function AssistantsSection() {
           <code className="text-ink">{MCP_URL}</code>.
         </p>
         <p className="text-sm text-ink-muted">
+          no claude na web, no celular ou no claude duet, adicione um conector personalizado com
+          esse endereço: o claude abre o dindin para você autorizar, sem chave.
+        </p>
+        <p className="text-sm text-ink-muted">
           o que o assistente lê vai para a empresa que o oferece. crie uma chave por assistente e
           revogue a que não usar mais.
         </p>
