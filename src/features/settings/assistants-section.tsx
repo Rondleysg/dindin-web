@@ -17,7 +17,7 @@ const ACCESS: Record<'read' | 'annotate', { label: string; hint: string }> = {
   read: { label: 'só ler', hint: 'vê o extrato, o resumo, cartões, pessoas e empréstimos' },
   annotate: {
     label: 'ler e anotar',
-    hint: 'também classifica, põe categoria, divide e cria regras. nunca apaga nada',
+    hint: 'também classifica, põe categoria, divide, cria regras e escreve avisos no início. nunca apaga nada do extrato',
   },
 };
 

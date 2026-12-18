@@ -92,6 +92,51 @@ describe('início: os cards do mês', () => {
     expect(items[1]).toHaveTextContent('atenção: a fatura UNICLASS BLACK vence em 2 dias');
   });
 
+  it('sem avisos do assistente, a fila não aparece', async () => {
+    renderWithProviders(routes);
+
+    await screen.findByRole('region', { name: 'o que chama atenção' });
+    expect(screen.queryByRole('region', { name: 'avisos do assistente' })).not.toBeInTheDocument();
+  });
+
+  it('mostra a fila do assistente do mais recente ao mais antigo, com quem escreveu e quando', async () => {
+    const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+    mockGetRequest(
+      '/dashboard',
+      monthSummary({
+        assistantInsights: [
+          {
+            id: 'b',
+            tone: 'NEGATIVE',
+            text: 'o iFood deste mês já passou o do mês passado inteiro',
+            author: 'Claude',
+            createdAt: hoursAgo(2),
+            expiresOn: '2099-12-31',
+          },
+          {
+            id: 'a',
+            tone: 'POSITIVE',
+            text: 'o mercado caiu R$ 80,00 desde a troca de loja',
+            author: 'Claude',
+            createdAt: hoursAgo(30),
+            expiresOn: '2099-12-31',
+          },
+        ],
+      }),
+    );
+    renderWithProviders(routes);
+
+    const queue = await screen.findByRole('region', { name: 'avisos do assistente' });
+    const items = within(queue).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent(
+      'cuidado: o iFood deste mês já passou o do mês passado inteiro Claude · há 2 h',
+    );
+    expect(items[1]).toHaveTextContent(
+      'boa notícia: o mercado caiu R$ 80,00 desde a troca de loja Claude · ontem',
+    );
+  });
+
   it('as entradas a classificar aparecem na sobra e na receita, com link para o extrato do mês', async () => {
     const base = monthSummary();
     mockGetRequest(

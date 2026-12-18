@@ -120,6 +120,18 @@ export interface IUpcomingItem {
 
 export type IInsightTone = 'POSITIVE' | 'ATTENTION' | 'NEGATIVE';
 
+/** Um aviso que um assistente (o Claude, pelo MCP) deixou na tela inicial. */
+export interface IAssistantInsight {
+  readonly id: string;
+  readonly tone: IInsightTone;
+  readonly text: string;
+  /** O nome da chave ou do app que escreveu. */
+  readonly author: string;
+  readonly createdAt: string;
+  /** O último dia na fila, AAAA-MM-DD. */
+  readonly expiresOn: string;
+}
+
 /** O início: o resumo do mês e o que dá retorno sobre ele. */
 /**
  * O mês que vem: a receita e as parcelas de empréstimo que vencem nele, menos
@@ -188,6 +200,8 @@ export interface IDashboard extends IMonthSummary {
     readonly tone: IInsightTone;
     readonly text: string;
   }[];
+  /** Agora: os avisos que um assistente escreveu pelo MCP, do mais recente ao mais antigo. */
+  readonly assistantInsights: readonly IAssistantInsight[];
   /** Agora: entradas sem classificação que voltam todo mês e parecem receita. */
   readonly incomeSuggestions: readonly IIncomeSuggestion[];
   /** Só no mês corrente: quanto do mês que vem já está comprometido. */
