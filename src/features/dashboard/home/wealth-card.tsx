@@ -5,7 +5,7 @@ import { Money } from '@shared/ui/money';
 import { useMoneyFormat } from '@shared/ui/use-money-format';
 import { wealthConclusion } from './conclusions';
 
-/** Quanto tenho agora: contas, investimentos e o que tenho a receber, menos as faturas em aberto. */
+/** Quanto tenho agora: o que está nas contas e investido. */
 export function WealthCard({
   wealth,
   className,
@@ -21,18 +21,6 @@ export function WealthCard({
       name: 'investimentos',
       value: wealth.investmentsCents,
       className: 'bg-series-2',
-    },
-    {
-      key: 'loans',
-      name: 'empréstimos a receber',
-      value: wealth.loansCents,
-      className: 'bg-series-3',
-    },
-    {
-      key: 'people',
-      name: 'pessoas a receber',
-      value: wealth.peopleCents,
-      className: 'bg-series-4',
     },
   ];
   return (
@@ -68,15 +56,6 @@ export function WealthCard({
             </dd>
           </div>
         ))}
-        <div className="flex items-center justify-between gap-3 border-t border-line pt-1.5">
-          <dt className="flex items-center gap-2 text-ink-muted">
-            <span aria-hidden className="size-2.5 rounded-sm border border-ink-muted" />
-            faturas em aberto
-          </dt>
-          <dd className="tabular-nums">
-            <Money cents={-wealth.cardsOwedCents} signed />
-          </dd>
-        </div>
       </dl>
     </Panel>
   );

@@ -442,18 +442,18 @@ describe('início: os cards do mês', () => {
     expect(screen.queryByRole('region', { name: 'pessoas' })).not.toBeInTheDocument();
   });
 
-  it('mostra o patrimônio e do que ele é feito, com as faturas em aberto descontadas', async () => {
+  it('mostra o patrimônio só com contas e investimentos, sem o que há a receber nem as faturas', async () => {
     renderWithProviders(routes);
 
     const wealth = await screen.findByRole('region', { name: 'patrimônio' });
-    expect(await within(wealth).findByText(/^R\$\s17\.927,60$/)).toBeInTheDocument();
+    expect(await within(wealth).findByText(/^R\$\s18\.000,00$/)).toBeInTheDocument();
     expect(within(wealth).getByText(/^R\$\s15\.000,00$/)).toBeInTheDocument();
     expect(within(wealth).getByText('investimentos').closest('div')).toHaveTextContent(
       /R\$\s3\.000,00/,
     );
-    expect(within(wealth).getByText(/^R\$\s1\.040,00$/)).toBeInTheDocument();
-    expect(within(wealth).getByText(/^R\$\s900,00$/)).toBeInTheDocument();
-    expect(within(wealth).getByText(/^− R\$\s2\.012,40$/)).toBeInTheDocument();
+    expect(within(wealth).queryByText('empréstimos a receber')).not.toBeInTheDocument();
+    expect(within(wealth).queryByText('pessoas a receber')).not.toBeInTheDocument();
+    expect(within(wealth).queryByText('faturas em aberto')).not.toBeInTheDocument();
   });
 
   it('compara o ritmo de gasto com a média dos meses anteriores', async () => {

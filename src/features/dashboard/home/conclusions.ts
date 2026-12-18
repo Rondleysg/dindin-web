@@ -38,7 +38,7 @@ export function cashConclusion(cash: IDashboard['cash']): string | undefined {
 export function wealthConclusion(wealth: IDashboard['wealth'], money: Money): string {
   return wealth.netCents >= 0
     ? `você tem ${money(wealth.netCents)} hoje`
-    : `as dívidas passam o que você tem em ${money(-wealth.netCents)}`;
+    : `suas contas estão ${money(-wealth.netCents)} no negativo`;
 }
 
 /** A categoria que mais pesa no gasto do mês, sem contar o gasto sem categoria. */
