@@ -60,7 +60,7 @@ describe('frases-conclusão do início', () => {
       'você tem R$ 1.234,56 hoje',
     );
     expect(wealthConclusion({ ...wealth, netCents: -1000 }, money)).toBe(
-      'as dívidas passam o que você tem em R$ 10,00',
+      'suas contas estão R$ 10,00 no negativo',
     );
   });
 

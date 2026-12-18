@@ -182,9 +182,7 @@ export interface IDashboard extends IMonthSummary {
     readonly accountsCents: number;
     /** O saldo dos investimentos lidos do banco, não resgatados. */
     readonly investmentsCents: number;
-    readonly cardsOwedCents: number;
-    readonly loansCents: number;
-    readonly peopleCents: number;
+    /** Contas + investimentos: o que há a receber e as faturas ficam de fora. */
     readonly netCents: number;
   };
   /** De hoje a 6 dias, seja qual for o mês escolhido. */
